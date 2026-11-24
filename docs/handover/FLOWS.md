@@ -105,3 +105,8 @@ Photo identification shows a five-result Top 5 screen with a location panel and 
 ## Top 5 database image autoplay — 24 November 2026
 
 Top 5 match cards display all available database/reference image URLs from the match payload (including nested match.imageUrls/images and defaultImageUrl). Rockzy/Shroomzy resolve database filenames using the existing storage URL helper. Uploaded identification photos and local file/content/Photos URIs are excluded. No sample images or static species image lists are added. Each 100pt image carousel advances every four seconds and wraps; touching/dragging/pressing that carousel stops automatic movement for that card until its image list changes. Manual swiping and details/wishlist actions remain available. Single-image cards stay still; failed images are removed independently and all-failed/empty sets show No image. Autoplay pauses off-screen/on background and is disabled for reduced motion.
+
+
+## Birdzy capture — 24 November 2026
+
+Camera/gallery → shared themed crop → one/two-photo review. Add Another Photo requests a one-time icon-free closer-photo tip and then captures another image. Both photos submit together; a confirmed new crop at the two-photo cap replaces the second without losing the first on cancellation. See [capture guide](../capture-2026-11-24.md).

@@ -129,3 +129,8 @@ Shared rules now implemented:
 - Sound recording/no-match/crop, permission and relevant popup bodies scroll when content exceeds the viewport. Home rows stack under the same compact/enlarged-text policy; nearby banner text has intrinsic flow instead of absolute height anchoring.
 
 New tests under `__tests__/responsive` exercise callbacks and geometry contracts using the repository's existing renderer. They do not run Yoga/native glyph measurement or establish device visual acceptance. Native generated headers were regenerated locally while attempting simulator validation; no native source, Podfile/lockfile or generated tracked artifact changed. Further simulator checks were stopped at requester direction.
+
+
+## Birdzy capture — 24 November 2026
+
+Capture exports through the local modules/bird-crop module registered in react-native.config.js. CropEditorHost is mounted once under the app providers. Run pod install and rebuild native apps; no environment changes. See [capture guide](../capture-2026-11-24.md).

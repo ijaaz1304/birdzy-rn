@@ -6,11 +6,15 @@ import { isScanAllowanceStorageKey } from "../services/session/scanAllowance";
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { UI_STATE_KEYS } from "../constants/storageConstants";
+import {
+  UI_STATE_KEYS,
+  SCREEN_STORAGE_KEYS,
+} from "../constants/storageConstants";
 
 /** Keys kept when clearing session storage (not tied to a user account). */
 export const PRESERVED_STORAGE_KEYS_ON_LOGOUT = [
   UI_STATE_KEYS.THEME,
+  SCREEN_STORAGE_KEYS.HAS_SEEN_CLOSER_PHOTO,
   "identificationUsageCount",
   "photoIdentificationUsageCount",
   "soundIdentificationUsageCount",

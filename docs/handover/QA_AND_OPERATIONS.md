@@ -174,3 +174,8 @@ Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final
 ## Top 5 database image autoplay — 24 November 2026
 
 On iOS and Android, identify a subject whose match has multiple database photos; confirm each Top 5 card cycles every four seconds, then swipe/touch a carousel and confirm it stays manual. Verify Light/Dark, details/wishlist navigation, background/foreground, leaving/returning, System reduced motion, one/zero photos and broken URLs. Live API/database contents and device gesture/visual acceptance are unverified; owner unassigned.
+
+
+## Birdzy capture — 24 November 2026
+
+Capture regressions: 12 suites / 58 tests passed, TypeScript bundler-resolution check passed, scoped ESLint zero errors (31 warnings), Android crop module compile and Swift parse passed. Full iOS/app builds and device/backend acceptance remain open. See [capture guide](../capture-2026-11-24.md).

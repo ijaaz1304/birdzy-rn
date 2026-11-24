@@ -1,5 +1,11 @@
 # Birdzy — handover change history
 
+## 2026-11-24 — Shared crop and two-photo capture
+
+- Applied Mushroom-style light/dark crop, vertical one/two-photo review and Add Another Photo replacement/cancellation handling. Added BirdCrop native edited-JPEG exporter, kept existing multi-image API and added submit/busy guards. Birdzy's closer-photo popup has no illustration and shows only once per install after Add Another Photo; its seen flag survives account changes. Updated flow, source, setup, data, QA and handover docs.
+- Validation: 12 focused Jest suites / 58 tests passed; diagnostic TypeScript bundler-resolution check passed; scoped ESLint zero errors / 31 warnings. Android module Kotlin compile, Swift syntax parse and native autolinking inspection and pod installation passed. Full app/iOS builds, device visual/EXIF/export and live backend acceptance not run; owner unassigned. Native pod setup result recorded in the capture guide.
+
+
 ## 2026-11-24 — Top 5 database image autoplay
 
 - Top 5 match cards display all available database/reference image URLs from the match payload (including nested match.imageUrls/images and defaultImageUrl). Rockzy/Shroomzy resolve database filenames using the existing storage URL helper. Uploaded identification photos and local file/content/Photos URIs are excluded. No sample images or static species image lists are added. Each 100pt image carousel advances every four seconds and wraps; touching/dragging/pressing that carousel stops automatic movement for that card until its image list changes. Manual swiping and details/wishlist actions remain available. Single-image cards stay still; failed images are removed independently and all-failed/empty sets show No image. Autoplay pauses off-screen/on background and is disabled for reduced motion.

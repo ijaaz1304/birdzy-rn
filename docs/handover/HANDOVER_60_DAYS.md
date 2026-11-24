@@ -159,3 +159,8 @@ Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final
 
 - [x] Added database-image carousels and automated timer/interaction/failure/lifecycle regressions.
 - [ ] Owner unassigned: accept live payloads and iOS/Android gesture/visual behavior using QA_AND_OPERATIONS.md.
+
+
+## Birdzy capture — 24 November 2026
+
+Implemented Mushroom-style crop and two-photo flow with an icon-free Birdzy tip. Automated regressions and Android module compilation passed. Owner unassigned: accept light/dark UI, first-time tip across restart/account changes, exported pixels/EXIF and live two-photo identification on iOS and Android. See [capture guide](../capture-2026-11-24.md).

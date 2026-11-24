@@ -1,0 +1,13 @@
+{
+  "name": "bird-crop",
+  "version": "1.0.0",
+  "description": "Birdzy edited photo crop export",
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "license": "MIT",
+  "author": "Trackzio",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  }
+}

@@ -105,3 +105,8 @@ Explore uses `POST /core/archetypes/explore-map-geojson` with no request body; e
 `flattenBirdSpecimenUpdate` now preserves explicit empty arrays for editable list fields, instead of silently discarding clearing requests. Unknown/immutable fields remain excluded. Mock contract regressions cover this; live clearing semantics still require backend acceptance.
 
 Notification-list refresh uses `feedService.fetchFeedNotificationDocuments` and the existing Firestore subscription remains active. Refresh results are scoped to the current owner/generation; stale responses cannot repopulate a different account's state. No new HTTP endpoint was invented.
+
+
+## Birdzy capture — 24 November 2026
+
+The existing multi-photo identify request still receives up to two raw selected image URIs via DiagnosisLoading. No endpoint or schema changes. The local has_seen_closer_photo_v1 preference is per install, retained across logout. See [capture guide](../capture-2026-11-24.md).

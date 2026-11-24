@@ -1,0 +1,549 @@
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  NativeModules,
+  PanResponder,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FONTS } from "../../../common/typography";
+import Back from "../../../assets/capture-figma/back.svg";
+import Retake from "../../../assets/capture-figma/retake.svg";
+import Rotate from "../../../assets/capture-figma/rotate.svg";
+import Tick from "../../../assets/capture-figma/tick.svg";
+import Confirm from "../../../assets/capture-figma/confirm.svg";
+import ConfirmDark from "../../../assets/capture-figma/confirm-dark.svg";
+import TickDark from "../../../assets/capture-figma/tick-dark.svg";
+import { useIsDark } from "../../../hooks/useTheme";
+import Frame from "../../../assets/capture-figma/frame.svg";
+import {
+  cropGeometry,
+  INITIAL_CROP,
+  type CropTransform,
+  type ImageSize,
+} from "./geometry";
+import { useCropEditorStore, type EditedCrop } from "./cropEditor.store";
+
+type Touch = { pageX: number; pageY: number };
+function touchState(touches: readonly Touch[]) {
+  const a = touches[0];
+  const b = touches[1];
+  return {
+    x: b ? (a.pageX + b.pageX) / 2 : a.pageX,
+    y: b ? (a.pageY + b.pageY) / 2 : a.pageY,
+    distance: b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0,
+    count: touches.length,
+  };
+}
+
+export function CropEditorHost() {
+  const request = useCropEditorStore((s) => s.request);
+  const isDark = useIsDark();
+  const ConfirmAsset = isDark ? ConfirmDark : Confirm;
+  const TickAsset = isDark ? TickDark : Tick;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [size, setSize] = useState<ImageSize | null>(null);
+  const [transform, setTransform] = useState<CropTransform>(INITIAL_CROP);
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const current = useRef(INITIAL_CROP);
+  const saving = useRef(false);
+  const pendingDismiss = useRef<(() => void) | null>(null);
+  const viewport = useRef<View>(null);
+  const center = useRef({ x: 0, y: 0 });
+  const gesture = useRef<
+    (ReturnType<typeof touchState> & { value: CropTransform }) | null
+  >(null);
+  // 335pt crop at the 375pt reference width; keep controls clear on short/landscape screens.
+  const frame = Math.max(
+    80,
+    Math.min(
+      width - 40,
+      (height - insets.top - insets.bottom - 180) / 1.27,
+      520
+    )
+  );
+  const viewportHeight = frame * 1.27;
+  const apply = useCallback(
+    (next: CropTransform) => {
+      if (!size) return;
+      const clamped = cropGeometry(size, frame, next).transform;
+      current.current = clamped;
+      setTransform(clamped);
+    },
+    [size, frame]
+  );
+
+  useEffect(() => {
+    setSize(null);
+    setLoadError(false);
+    setBusy(false);
+    saving.current = false;
+    current.current = INITIAL_CROP;
+    setTransform(INITIAL_CROP);
+    if (!request) return;
+    let active = true;
+    Image.getSize(
+      request.uri,
+      (w, h) => {
+        if (active) setSize({ width: w, height: h });
+      },
+      () => {
+        if (active) setLoadError(true);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [request]);
+
+  const previousFrame = useRef(frame);
+  useEffect(() => {
+    const ratio = frame / previousFrame.current;
+    previousFrame.current = frame;
+    if (size)
+      apply({
+        ...current.current,
+        x: current.current.x * ratio,
+        y: current.current.y * ratio,
+      });
+  }, [frame, size, apply]);
+
+  const finish = useCallback(
+    (result: EditedCrop | null) => {
+      if (!request || pendingDismiss.current) return;
+      pendingDismiss.current = () => request.resolve(result);
+      useCropEditorStore.setState({ request: null, closing: true });
+      // Android does not emit Modal.onDismiss. No animation; resolve after native removal.
+      if (Platform.OS !== "ios")
+        setTimeout(() => {
+          const done = pendingDismiss.current;
+          pendingDismiss.current = null;
+          useCropEditorStore.setState({ closing: false });
+          done?.();
+        }, 50);
+    },
+    [request]
+  );
+
+  useEffect(
+    () => () => {
+      const pending = pendingDismiss.current;
+      pendingDismiss.current = null;
+      pending?.();
+      const active = useCropEditorStore.getState().request;
+      useCropEditorStore.setState({ request: null, closing: false });
+      active?.resolve(null);
+    },
+    []
+  );
+
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => Boolean(size) && !saving.current,
+        onMoveShouldSetPanResponder: () => Boolean(size) && !saving.current,
+        onPanResponderGrant: (e) => {
+          viewport.current?.measureInWindow((x, y, w, h) => {
+            center.current = { x: x + w / 2, y: y + h / 2 };
+          });
+          gesture.current = {
+            ...touchState(e.nativeEvent.touches),
+            value: current.current,
+          };
+        },
+        onPanResponderMove: (e) => {
+          if (!e.nativeEvent.touches.length || saving.current) return;
+          const touch = touchState(e.nativeEvent.touches);
+          const start = gesture.current;
+          if (!start || touch.count !== start.count) {
+            gesture.current = { ...touch, value: current.current };
+            return;
+          }
+          const zoom = Math.min(
+            6,
+            Math.max(
+              1,
+              start.distance > 0
+                ? (start.value.zoom * touch.distance) / start.distance
+                : start.value.zoom
+            )
+          );
+          const ratio = zoom / start.value.zoom;
+          apply({
+            ...start.value,
+            zoom,
+            x:
+              start.value.x * ratio +
+              (1 - ratio) * (start.x - center.current.x) +
+              touch.x -
+              start.x,
+            y:
+              start.value.y * ratio +
+              (1 - ratio) * (start.y - center.current.y) +
+              touch.y -
+              start.y,
+          });
+        },
+        onPanResponderRelease: () => {
+          gesture.current = null;
+        },
+        onPanResponderTerminate: () => {
+          gesture.current = null;
+        },
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [apply, size]
+  );
+
+  const submit = async () => {
+    if (!request || !size || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      if (!NativeModules.BirdCrop?.exportEditedCrop)
+        throw new Error("Crop editor requires the updated app build.");
+      const { rect } = cropGeometry(size, frame, current.current);
+      const image: EditedCrop = await NativeModules.BirdCrop.exportEditedCrop(
+        request.uri,
+        {
+          ...rect,
+          turns: current.current.turns,
+          maxSide: request.options.maxSide ?? 1920,
+          quality: request.options.quality ?? 0.92,
+        }
+      );
+      if (!image?.path) throw new Error("No cropped image returned");
+      finish(image);
+    } catch {
+      Alert.alert(
+        "Unable to crop photo",
+        "Please try again or retake the photo."
+      );
+      saving.current = false;
+      setBusy(false);
+    }
+  };
+  const base = size ? frame / Math.min(size.width, size.height) : 1;
+  return (
+    <Modal
+      visible={Boolean(request)}
+      animationType="none"
+      presentationStyle="fullScreen"
+      onRequestClose={() => {
+        if (!saving.current) finish(null);
+      }}
+      onDismiss={() => {
+        const done = pendingDismiss.current;
+        pendingDismiss.current = null;
+        useCropEditorStore.setState({ closing: false });
+        done?.();
+      }}
+    >
+      <View
+        style={[
+          styles.screen,
+          { paddingTop: insets.top, paddingBottom: insets.bottom },
+        ]}
+      >
+        <StatusBar barStyle="light-content" backgroundColor="#111111" />
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            disabled={busy}
+            onPress={() => finish(null)}
+            style={styles.back}
+            hitSlop={8}
+          >
+            <View style={styles.iconSlot}>
+              <Back />
+            </View>
+          </Pressable>
+          <Text style={styles.title}>Crop or Zoom</Text>
+        </View>
+        <View style={styles.stage}>
+          <View
+            style={{
+              width: frame,
+              height: viewportHeight,
+              transform: [
+                {
+                  translateY:
+                    (isDark ? -1 : 1) *
+                    Math.min(
+                      isDark ? 4 : 16,
+                      Math.max(
+                        0,
+                        (height -
+                          insets.top -
+                          insets.bottom -
+                          172 -
+                          viewportHeight) /
+                          2
+                      )
+                    ),
+                },
+              ],
+            }}
+          >
+            <View
+              ref={viewport}
+              style={styles.photoViewport}
+              {...responder.panHandlers}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel="Photo crop area. Drag to reposition, pinch to zoom."
+              accessibilityActions={[
+                { name: "increment", label: "Zoom in" },
+                { name: "decrement", label: "Zoom out" },
+              ]}
+              onAccessibilityAction={(event) => {
+                if (!saving.current)
+                  apply({
+                    ...current.current,
+                    zoom:
+                      current.current.zoom +
+                      (event.nativeEvent.actionName === "increment"
+                        ? 0.25
+                        : -0.25),
+                  });
+              }}
+            >
+              {size && request ? (
+                <Image
+                  source={{ uri: request.uri }}
+                  resizeMode="contain"
+                  onError={() => setLoadError(true)}
+                  style={{
+                    position: "absolute",
+                    width: size.width * base,
+                    height: size.height * base,
+                    left: (frame - size.width * base) / 2,
+                    top: (viewportHeight - size.height * base) / 2,
+                    transform: [
+                      { translateX: transform.x },
+                      { translateY: transform.y },
+                      { rotate: `${transform.turns * 90}deg` },
+                      { scale: transform.zoom },
+                    ],
+                  }}
+                />
+              ) : null}
+            </View>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.crop,
+                {
+                  width: frame,
+                  height: frame,
+                  top: (viewportHeight - frame) / 2,
+                },
+              ]}
+            >
+              {[1, 2].map((n) => (
+                <React.Fragment key={n}>
+                  <View
+                    style={[styles.gridVertical, { left: (frame * n) / 3 }]}
+                  />
+                  <View
+                    style={[styles.gridHorizontal, { top: (frame * n) / 3 }]}
+                  />
+                </React.Fragment>
+              ))}
+              <View
+                style={[
+                  styles.frameAsset,
+                  { transform: [{ scale: frame / 339 }] },
+                ]}
+              >
+                <Frame />
+              </View>
+            </View>
+            {!size && !loadError ? (
+              <ActivityIndicator
+                style={StyleSheet.absoluteFill}
+                color="white"
+              />
+            ) : null}
+            {loadError ? (
+              <Text style={styles.error}>
+                Unable to load photo. Please retake it.
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <View style={styles.toolbar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retake photo"
+            disabled={busy}
+            onPress={() => finish(null)}
+            style={styles.tool}
+          >
+            <View style={styles.toolCircle}>
+              <View style={styles.iconSlot}>
+                <Retake />
+              </View>
+            </View>
+            <Text style={styles.caption}>Retake</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Confirm crop"
+            accessibilityState={{ disabled: busy || !size || loadError, busy }}
+            disabled={busy || !size || loadError}
+            onPress={submit}
+            style={styles.confirm}
+          >
+            {busy ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <>
+                <ConfirmAsset />
+                <View style={styles.tick}>
+                  <TickAsset />
+                </View>
+              </>
+            )}
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Rotate photo clockwise"
+            disabled={busy || !size}
+            onPress={() =>
+              apply({ ...INITIAL_CROP, turns: (current.current.turns + 1) % 4 })
+            }
+            style={styles.tool}
+          >
+            <View style={styles.toolCircle}>
+              <View style={styles.iconSlot}>
+                <Rotate />
+              </View>
+            </View>
+            <Text style={styles.caption}>Rotate</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#111111" },
+  header: { height: 68, paddingHorizontal: 20, justifyContent: "center" },
+  back: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  iconSlot: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: {
+    position: "absolute",
+    left: 64,
+    right: 64,
+    textAlign: "center",
+    color: "#FFFFFF",
+    fontFamily: FONTS.bold,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  stage: { flex: 1, alignItems: "center", justifyContent: "center" },
+  photoViewport: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  crop: { position: "absolute" },
+  frameAsset: {
+    position: "absolute",
+    width: 339,
+    height: 339,
+    left: "50%",
+    top: "50%",
+    marginLeft: -169.5,
+    marginTop: -169.5,
+  },
+  gridVertical: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: "#B0B0B0",
+    opacity: 0.6,
+  },
+  gridHorizontal: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 1,
+    backgroundColor: "#B0B0B0",
+    opacity: 0.6,
+  },
+  toolbar: {
+    height: 104,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  tool: { width: 50, height: 72, alignItems: "center", gap: 10 },
+  toolCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  caption: {
+    color: "#E7E7E7",
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  confirm: {
+    width: 60,
+    height: 60,
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tick: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 24,
+    height: 24,
+  },
+  error: {
+    color: "#FFFFFF",
+    textAlign: "center",
+    padding: 20,
+    fontFamily: FONTS.regular,
+  },
+});
