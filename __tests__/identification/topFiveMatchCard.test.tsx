@@ -1,6 +1,7 @@
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { StyleSheet, Text } from "react-native";
+import { Image, StyleSheet, Text } from "react-native";
 import { TopFiveMatchCard } from "../../src/features/camera/components/TopFiveMatchCard";
 let mockDark = false;
 jest.mock("../../src/hooks/useTheme", () => ({
@@ -21,7 +22,7 @@ const open = jest.fn(),
 const props = {
   name: "House Sparrow",
   scientificName: "Passer domesticus",
-  imageUri: "https://example.com/bird.jpg",
+  imageUrls: ["https://example.com/bird.jpg"],
   wishlisted: false,
   onPress: open,
   onWishlistPress: wishlist,
@@ -41,7 +42,7 @@ it("keeps the photo/details and wishlist touch actions independent", async () =>
   await act(async () =>
     tree.root
       .findByProps({
-        accessibilityLabel: "Open photo details for House Sparrow",
+        accessibilityLabel: "View House Sparrow photo 1 of 1",
       })
       .props.onPress()
   );
@@ -71,7 +72,7 @@ it.each([false, true])("uses the Figma CTA in dark mode %s", async (dark) => {
 it("recovers when a failed image URI is replaced and leaves long names available", async () => {
   await mount();
   await act(async () =>
-    tree.root.findByType("CachedRemoteImage" as never).props.onError()
+    tree.root.findByType(Image).props.onError()
   );
   expect(
     tree.root
@@ -84,11 +85,11 @@ it("recovers when a failed image URI is replaced and leaves long names available
       <TopFiveMatchCard
         {...props}
         name={name}
-        imageUri="https://example.com/new.jpg"
+        imageUrls={["https://example.com/new.jpg"]}
       />
     )
   );
-  expect(tree.root.findByType("CachedRemoteImage" as never).props.uri).toBe(
+  expect(tree.root.findByType(Image).props.source.uri).toBe(
     "https://example.com/new.jpg"
   );
   expect(

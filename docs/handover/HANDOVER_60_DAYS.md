@@ -154,3 +154,8 @@ See [implementation, design references and validation](../identification-figma-2
 Automated validation (2026-11-13): focused Jest passed 8 suites / 51 tests, including mounted sound/wizard screens and their preserved not-found sections; changed-file lint passed with 0 errors (81 warnings); native Babel/SVG transforms passed for 9 source modules / 8 assets. Handover checker passed 14 pages / 312 links and blank templates; whitespace checks passed.
 
 Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final implementation; the unchanged responsiveness baseline also passed. Production iOS JavaScript bundle passed and copied 292 assets. This verifies JavaScript packaging, not a signed native build or device rendering.
+
+## Top 5 database image autoplay — 24 November 2026
+
+- [x] Added database-image carousels and automated timer/interaction/failure/lifecycle regressions.
+- [ ] Owner unassigned: accept live payloads and iOS/Android gesture/visual behavior using QA_AND_OPERATIONS.md.

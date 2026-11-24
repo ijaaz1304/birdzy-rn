@@ -1,3 +1,4 @@
+import { topMatchImageUrls } from '../../../utils/topMatchImageUrls';
 /**
  * Possible Matches Screen (post-identification)
  * Figma: Mushroom App — Possible matches (8672:87227), location banner (8728:31542)
@@ -540,7 +541,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
 
     if (useNewMatchCards) {
       const archetypeId = getMatchArchetypeId(item);
-      return <TopFiveMatchCard name={displayName} scientificName={scientific} imageUri={imageUri}
+      return <TopFiveMatchCard name={displayName} scientificName={scientific} imageUrls={topMatchImageUrls(item)}
         wishlisted={archetypeId != null && favorites.includes(archetypeId)}
         onPress={() => handleMatchPress(item, index)} onWishlistPress={() => { void handleWishlistPress(item); }}
         accessory={<View style={styles.soundCardAccessory}>
@@ -639,7 +640,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         ...nested, ...item,
         scientificName: item?.scientificName ?? nested.scientificName ?? nested.verbatimScientificName,
       });
-      return <TopFiveMatchCard name={displayName} scientificName={scientificName} imageUri={imageUri}
+      return <TopFiveMatchCard name={displayName} scientificName={scientificName} imageUrls={topMatchImageUrls(item)}
         wishlisted={isWishlisted} onPress={() => handleMatchPress(item, index)}
         onWishlistPress={() => { void handleWishlistPress(item); }} />;
     }

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { TopMatchImageCarousel } from '../../../components/TopMatchImageCarousel';
+import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppImage, CachedRemoteImage } from "../../../components/AppImage";
+import { AppImage } from "../../../components/AppImage";
 import { Text } from "../../../atoms/Text";
 import { Images } from "../../../assets";
 import { FONTS } from "../../../common/typography";
@@ -14,7 +15,7 @@ type Props = {
   accessory?: React.ReactNode;
   name: string;
   scientificName?: string;
-  imageUri?: string | null;
+  imageUrls: string[];
   wishlisted: boolean;
   onPress: () => void;
   onWishlistPress: () => void;
@@ -23,16 +24,13 @@ export function TopFiveMatchCard({
   accessory,
   name,
   scientificName,
-  imageUri,
+  imageUrls,
   wishlisted,
   onPress,
   onWishlistPress,
 }: Props) {
   const { colors } = useTheme();
   const isDark = useIsDark();
-  const uri = imageUri?.trim();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [uri]);
   const Details = isDark ? DetailsDark : DetailsLight;
   const Star = isDark ? StarDark : StarLight;
   return (
@@ -42,30 +40,7 @@ export function TopFiveMatchCard({
         { backgroundColor: colors.surfacePrimary, borderColor: colors.border0 },
       ]}
     >
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`Open photo details for ${name}`}
-      >
-        {uri && !failed ? (
-          <CachedRemoteImage
-            uri={uri}
-            style={styles.photo}
-            resizeMode="cover"
-            onError={() => setFailed(true)}
-          />
-        ) : (
-          <View
-            style={[
-              styles.photo,
-              styles.empty,
-              { backgroundColor: colors.surfaceSecondary },
-            ]}
-          >
-            <Text style={{ color: colors.textSecondary }}>No image</Text>
-          </View>
-        )}
-      </Pressable>
+      <TopMatchImageCarousel imageUrls={imageUrls} name={name} onPress={onPress} />
       <View style={styles.body}>
         <View style={styles.names}>
           <Text style={[styles.name, { color: colors.textPrimary }]}>
