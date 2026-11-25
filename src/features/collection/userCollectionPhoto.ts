@@ -1,11 +1,23 @@
 /**
  * User photo saved with Add to Collection.
- * Storage writes must use posts/images (rules deny other folders without Firebase Auth).
+ * User photo uploads are grouped under posts/images/{userId}/.
+ * This app permits nested posts paths; no Storage rules are changed.
  * PATCH /specimen/update rejects imageUrls. fetchAll may glue the catalogue folder
  * onto a full photo URL; display keeps the inner URL that actually loads.
  */
 
 export const USER_COLLECTION_PHOTO_STORAGE_PATH = "posts/images";
+
+/** Writable folder for a user's collection photo (matches posts/images/{userId}/{fileName}). */
+export function userCollectionPhotoStoragePath(
+  userId: string | number | null | undefined
+): string {
+  const id =
+    String(userId ?? "")
+      .trim()
+      .replace(/[\/]/g, "") || "anonymous";
+  return `${USER_COLLECTION_PHOTO_STORAGE_PATH}/${id}`;
+}
 
 const REMOTE_URL = /^https?:\/\//i;
 const FIREBASE_DOWNLOAD_URL =
@@ -47,21 +59,53 @@ export function unwrapEmbeddedImageUrl(uri: string): string {
   }
 }
 
+const PUBLIC_STORAGE_URL =
+  /^https:\/\/storage\.googleapis\.com\/([^/]+)\/([^?#]+)/i;
+const USER_PHOTO_PREFIX = `${USER_COLLECTION_PHOTO_STORAGE_PATH}/`;
+
+/**
+ * Readable URL for a user-uploaded photo. posts/images objects are not public
+ * on storage.googleapis.com (HTTP 403); storage.rules allow reads through the
+ * Firebase media endpoint, which needs no token.
+ */
+export function firebaseMediaUrl(bucket: string, objectPath: string): string {
+  return `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(
+    objectPath
+  )}?alt=media`;
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    // Keep the encoded path when it is not valid percent-encoding.
+    return path;
+  }
+}
+
 /**
  * Token download URLs paint blank. Public storage.googleapis.com URLs match
- * the catalogue photos that already render.
+ * the catalogue photos that already render. User photos under posts/images are
+ * private on that host, so they use the Firebase media URL instead.
  */
 export function toPublicStorageDisplayUrl(uri: string): string {
   const unwrapped = unwrapEmbeddedImageUrl(uri.trim());
-  const match = unwrapped.match(FIREBASE_DOWNLOAD_URL);
-  if (!match) return unwrapped;
-  let objectPath = match[2];
-  try {
-    objectPath = decodeURIComponent(objectPath);
-  } catch {
-    // Keep the encoded path when it is not valid percent-encoding.
+  const firebase = unwrapped.match(FIREBASE_DOWNLOAD_URL);
+  if (firebase) {
+    const objectPath = decodePath(firebase[2]);
+    if (objectPath.startsWith(USER_PHOTO_PREFIX)) {
+      return firebaseMediaUrl(firebase[1], objectPath);
+    }
+    return `https://storage.googleapis.com/${firebase[1]}/${objectPath}`;
   }
-  return `https://storage.googleapis.com/${match[1]}/${objectPath}`;
+  const publicUrl = unwrapped.match(PUBLIC_STORAGE_URL);
+  if (publicUrl) {
+    const objectPath = decodePath(publicUrl[2]);
+    if (objectPath.startsWith(USER_PHOTO_PREFIX)) {
+      return firebaseMediaUrl(publicUrl[1], objectPath);
+    }
+  }
+  return unwrapped;
 }
 
 export function publicUrlForUploadedPath(

@@ -1114,6 +1114,7 @@ export const CameraScreen: React.FC = () => {
             ]}
           >
             <CameraImageSlots
+              onSlotPress={() => setIsAddingAnotherPhoto(false)}
               images={selectedImages}
               maxImages={MAX_CAMERA_IDENTIFY_IMAGES}
               onRemove={removePhoto}
@@ -1532,6 +1533,7 @@ export const CameraScreen: React.FC = () => {
                 pointerEvents="box-none"
               >
                 <CameraImageSlots
+                  onSlotPress={() => setIsAddingAnotherPhoto(false)}
                   images={selectedImages}
                   maxImages={MAX_CAMERA_IDENTIFY_IMAGES}
                   onRemove={removePhoto}

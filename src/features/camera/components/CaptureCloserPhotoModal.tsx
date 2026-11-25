@@ -23,8 +23,7 @@ export function CaptureCloserPhotoModal({ visible, onClose, onShow }: Props) {
       visible={visible}
       onClose={onClose}
       onShow={onShow}
-      backdropOpacity={0.6}
-      backdropColor="#000000"
+      backdropColor="rgba(0,0,0,0.6)"
       closeOnBackdropPress={false}
       contentStyle={StyleSheet.flatten([
         styles.card,

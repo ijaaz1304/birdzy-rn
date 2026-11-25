@@ -1,3 +1,4 @@
+import { APP_COLORS } from "../../../config/colors";
 /**
  * Two-image capture slots (Figma 8890:124162 / 8717:62309).
  * Filled thumbnails are 40px; the next empty slot is 48px with a cyan border.
@@ -11,16 +12,17 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import MaterialIcons from "react-native-vector-icons/MaterialIcons";
+import ThumbRemove from "../../../assets/capture-figma/thumb-remove.svg";
+import ThumbRemoveDark from "../../../assets/capture-figma/thumb-remove-dark.svg";
+import { useIsDark } from "../../../hooks/useTheme";
 import { AppImage } from "@/components/AppImage";
 import type { CroppedImageObject } from "../cropImageAndReturnObject";
-import { APP_COLORS } from "../../../config/colors";
 
 const SLOT_FILLED_SIZE = 40;
 const SLOT_EMPTY_SIZE = 48;
 const SLOT_RADIUS = 8;
 const SLOT_GAP = 16;
-const ACTIVE_BORDER = "#41EDE9";
+const ACTIVE_BORDER = "#DCA50D";
 
 type Props = {
   images: CroppedImageObject[];
@@ -39,6 +41,8 @@ export const CameraImageSlots: React.FC<Props> = ({
   onSlotPress,
   style,
 }) => {
+  const dark = useIsDark();
+  const RemoveIcon = dark ? ThumbRemoveDark : ThumbRemove;
   const slots = Array.from({ length: maxImages }, (_, index) => images[index]);
   const resolvedActiveIndex =
     activeIndex ?? Math.max(0, Math.min(images.length - 1, images.length - 1));
@@ -51,8 +55,8 @@ export const CameraImageSlots: React.FC<Props> = ({
         const size = filled
           ? SLOT_FILLED_SIZE
           : isNextEmpty
-            ? SLOT_EMPTY_SIZE
-            : SLOT_FILLED_SIZE;
+          ? SLOT_EMPTY_SIZE
+          : SLOT_FILLED_SIZE;
         const isActive = filled && index === resolvedActiveIndex;
 
         return (
@@ -105,11 +109,7 @@ export const CameraImageSlots: React.FC<Props> = ({
                 accessibilityRole="button"
                 accessibilityLabel={`Remove photo ${index + 1}`}
               >
-                <MaterialIcons
-                  name="close"
-                  size={10}
-                  color={APP_COLORS.textPrimaryDark}
-                />
+                <RemoveIcon />
               </Pressable>
             ) : null}
           </Pressable>

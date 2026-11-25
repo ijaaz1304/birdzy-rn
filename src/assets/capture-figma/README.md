@@ -17,3 +17,12 @@ Slots: CropEditorHost uses back/retake/rotate/frame/confirm/tick; the popup uses
 - `rotate.svg`: 21.5 × 21.5; viewBox 0 0 21.5 21.5.
 - `tick-dark.svg`: 15.5 × 12.5; viewBox 0 0 15.5 12.5.
 - `tick.svg`: 15.5 × 12.5; viewBox 0 0 15.5 12.5.
+
+## 25 November 2026 source-commit port
+
+Unmodified SVGs from Mushroom commit 902ec0b. Review frame and thumbnail badges are used by photo review/selected-photo slots. Bookmark-add artwork, where present, is used by the detail dropdown. User photos remain dynamic.
+- `src/assets/capture-figma/review-frame.svg`: 341 × 341; viewBox 0 0 341 341.
+- `src/assets/capture-figma/thumb-remove.svg`: 6.16667 × 6.16667; viewBox 0 0 6.16667 6.16667.
+- `src/assets/capture-figma/thumb-remove-dark.svg`: 6.16667 × 6.16667; viewBox 0 0 6.16667 6.16667.
+- `src/assets/iconfix/details_more/light/add_collection.svg`: 20 × 20; viewBox 0 0 20 20.
+- `src/assets/iconfix/details_more/dark/add_collection.svg`: 20 × 20; viewBox 0 0 20 20.

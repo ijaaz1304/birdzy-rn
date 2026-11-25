@@ -179,3 +179,8 @@ On iOS and Android, identify a subject whose match has multiple database photos;
 ## Birdzy capture — 24 November 2026
 
 Capture regressions: 12 suites / 58 tests passed, TypeScript bundler-resolution check passed, scoped ESLint zero errors (31 warnings), Android crop module compile and Swift parse passed. Full iOS/app builds and device/backend acceptance remain open. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+Port regressions passed (8 suites / 49 tests). Device visual, gesture/EXIF/export, live upload/feedback and native build acceptance remain open. See [scope and acceptance](../top5-crop-port-2026-11-25.md).

@@ -198,3 +198,9 @@ See [implementation, design references and validation](../identification-figma-2
 Automated validation (2026-11-13): focused Jest passed 8 suites / 51 tests, including mounted sound/wizard screens and their preserved not-found sections; changed-file lint passed with 0 errors (81 warnings); native Babel/SVG transforms passed for 9 source modules / 8 assets. Handover checker passed 14 pages / 312 links and blank templates; whitespace checks passed.
 
 Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final implementation; the unchanged responsiveness baseline also passed. Production iOS JavaScript bundle passed and copied 292 assets. This verifies JavaScript packaging, not a signed native build or device rendering.
+
+
+## 2026-11-25 — Port Mushroom crop and UI corrections (902ec0b)
+
+- Applied full-photo initial crop, resizable corners and the applicable review, popup/report/menu and saved-photo corrections, adapted to Birdzy native/storage/navigation contracts. Updated the flow/data/QA and owner acceptance documentation where present. No environment or native dependency changes.
+- Actual validation: focused Jest passed 8 suites / 49 tests. TypeScript passed with --noEmit --moduleResolution bundler --module esnext. Scoped ESLint has zero errors. Handover checker passed (14 pages / 323 local links). Native builds, device visual/export, live backend and release acceptance not run; owner unassigned. See [port guide](../top5-crop-port-2026-11-25.md).

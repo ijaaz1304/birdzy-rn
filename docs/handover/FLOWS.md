@@ -110,3 +110,8 @@ Top 5 match cards display all available database/reference image URLs from the m
 ## Birdzy capture — 24 November 2026
 
 Camera/gallery → shared themed crop → one/two-photo review. Add Another Photo requests a one-time icon-free closer-photo tip and then captures another image. Both photos submit together; a confirmed new crop at the two-photo cap replaces the second without losing the first on cancellation. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+Crop starts with the full photo and supports resizable corner bounds. Identification Top 5 now exposes Report no matches through the app’s existing feedback form; old notes saying it stays hidden are superseded. See [scope and acceptance](../top5-crop-port-2026-11-25.md).

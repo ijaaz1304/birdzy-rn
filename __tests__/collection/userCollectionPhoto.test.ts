@@ -35,13 +35,17 @@ it("uses the inner photo when the list glues it onto a catalogue path", () => {
     "https://storage.googleapis.com/birdzy-app.firebasestorage.app/scraped/birds/robin/" +
     photo;
   expect(unwrapEmbeddedImageUrl(glued)).toBe(photo);
-  expect(toPublicStorageDisplayUrl(glued)).toBe(photo);
+  expect(toPublicStorageDisplayUrl(glued)).toBe(
+    "https://firebasestorage.googleapis.com/v0/b/birdzy-app.firebasestorage.app/o/posts%2Fimages%2Fspecimen-capture-1.jpg?alt=media"
+  );
 });
 
-it("turns a token download URL into the public storage URL", () => {
+it("uses the Firebase media endpoint for saved user photos", () => {
   const download =
     "https://firebasestorage.googleapis.com/v0/b/birdzy-app.firebasestorage.app/o/posts%2Fimages%2Fspecimen-capture-1.jpg?alt=media&token=abc";
-  expect(toPublicStorageDisplayUrl(download)).toBe(photo);
+  expect(toPublicStorageDisplayUrl(download)).toBe(
+    "https://firebasestorage.googleapis.com/v0/b/birdzy-app.firebasestorage.app/o/posts%2Fimages%2Fspecimen-capture-1.jpg?alt=media"
+  );
 });
 
 it("never sends image fields on specimen update", () => {

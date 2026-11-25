@@ -164,3 +164,8 @@ Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final
 ## Birdzy capture — 24 November 2026
 
 Implemented Mushroom-style crop and two-photo flow with an icon-free Birdzy tip. Automated regressions and Android module compilation passed. Owner unassigned: accept light/dark UI, first-time tip across restart/account changes, exported pixels/EXIF and live two-photo identification on iOS and Android. See [capture guide](../capture-2026-11-24.md).
+
+
+## 2026-11-25 — Mushroom correction port
+
+Implemented the applicable crop, review/report/menu and saved-photo fixes from 902ec0b on the Top 5 branch; 8 suites / 49 tests passed. Owner unassigned: device/backend/native/release acceptance remains open in [the port guide](../top5-crop-port-2026-11-25.md).

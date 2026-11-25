@@ -1,3 +1,15 @@
+jest.mock(
+  "../../src/assets/capture-figma/review-frame.svg",
+  () => "review-frame"
+);
+jest.mock(
+  "../../src/assets/capture-figma/thumb-remove.svg",
+  () => "thumb-remove"
+);
+jest.mock(
+  "../../src/assets/capture-figma/thumb-remove-dark.svg",
+  () => "thumb-remove-dark"
+);
 jest.mock("../../src/assets/capture-figma/back.svg", () => "back");
 jest.mock("../../src/assets/capture-figma/retake.svg", () => "retake");
 jest.mock("../../src/assets/capture-figma/rotate.svg", () => "rotate");
@@ -112,7 +124,7 @@ it.each([false, true])(
         <CaptureCloserPhotoModal visible onClose={onClose} onShow={onShow} />
       );
     });
-    const modal = tree.root.findByProps({ backdropOpacity: 0.6 });
+    const modal = tree.root.findByProps({ backdropColor: "rgba(0,0,0,0.6)" });
     expect(StyleSheet.flatten(modal.props.contentStyle).backgroundColor).toBe(
       dark ? "#111111" : "#FFFFFF"
     );
@@ -155,4 +167,36 @@ it("disables photo mutation and identification while submission is busy", async 
     tree.root.findByProps({ accessibilityLabel: "Identify Bird" }).props
       .disabled
   ).toBe(true);
+});
+
+it("shows the single-photo review with an empty add slot and preserves removal identity", async () => {
+  const add = jest.fn(),
+    remove = jest.fn();
+  await act(async () => {
+    tree = create(
+      <CapturePhotoReview
+        images={[images[0]]}
+        onBack={jest.fn()}
+        onRemove={remove}
+        onAddAnother={add}
+        onIdentify={jest.fn()}
+      />
+    );
+  });
+  expect(
+    tree.root.findByProps({ accessibilityLabel: "Selected bird photo 1" }).props
+      .source.uri
+  ).toBe(images[0].uri);
+  await act(async () =>
+    tree.root
+      .findByProps({ accessibilityLabel: "Add another photo" })
+      .props.onPress()
+  );
+  expect(add).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    tree.root
+      .findByProps({ accessibilityLabel: "Remove photo 1" })
+      .props.onPress()
+  );
+  expect(remove).toHaveBeenCalledWith(0);
 });

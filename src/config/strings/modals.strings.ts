@@ -164,7 +164,7 @@ export const MODAL_STRINGS = {
     reportBird: {
       title: "Report this species",
       description:
-        "Let us know if the bird info doesn't look right so we can fix it for everyone.",
+        "We only remove content that goes against our Community Standards",
       placeholder: "Message",
       submitButton: "Send report",
     },
@@ -172,7 +172,7 @@ export const MODAL_STRINGS = {
     reportMushroom: {
       title: "Report this species",
       description:
-        "Let us know if the bird info doesn't look right so we can fix it for everyone.",
+        "We only remove content that goes against our Community Standards",
       placeholder: "Message",
       submitButton: "Send report",
     },

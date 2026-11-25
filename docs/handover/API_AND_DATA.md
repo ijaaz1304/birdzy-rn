@@ -110,3 +110,8 @@ Notification-list refresh uses `feedService.fetchFeedNotificationDocuments` and 
 ## Birdzy capture — 24 November 2026
 
 The existing multi-photo identify request still receives up to two raw selected image URIs via DiagnosisLoading. No endpoint or schema changes. The local has_seen_closer_photo_v1 preference is per install, retained across logout. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+No endpoint/schema changes. No-match feedback includes the user message and shown candidate names, sent through the existing product feedback service. Saved user-photo paths/URLs follow the app-specific policy documented in the port guide. See [scope and acceptance](../top5-crop-port-2026-11-25.md).

@@ -33,11 +33,39 @@ import { useIsDark } from "../../../hooks/useTheme";
 import Frame from "../../../assets/capture-figma/frame.svg";
 import {
   cropGeometry,
+  cropLimits,
+  fitScale,
+  fullImageBox,
+  initialCropBox,
+  VIEWPORT_RATIO,
   INITIAL_CROP,
+  moveCropCorner,
+  type CropBox,
+  type CropCorner,
   type CropTransform,
   type ImageSize,
 } from "./geometry";
+
+const CORNERS: CropCorner[] = [
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+];
+const CORNER_LABELS: Record<CropCorner, string> = {
+  topLeft: "Top left crop corner",
+  topRight: "Top right crop corner",
+  bottomLeft: "Bottom left crop corner",
+  bottomRight: "Bottom right crop corner",
+};
+/** Frame asset is 339pt for the 335pt Figma crop square (2pt stroke overhang). */
+const FRAME_ASSET = 339;
+const FRAME_SQUARE = 335;
+const FRAME_ARM = 48; // asset units that cover one corner bracket incl. stroke
+const HANDLE = 48;
+const HANDLE_OUTSET = 12;
 import { useCropEditorStore, type EditedCrop } from "./cropEditor.store";
+import { identifyFlowError } from "../identifyFlowLog";
 
 type Touch = { pageX: number; pageY: number };
 function touchState(touches: readonly Touch[]) {
@@ -75,20 +103,34 @@ export function CropEditorHost() {
     80,
     Math.min(
       width - 40,
-      (height - insets.top - insets.bottom - 180) / 1.27,
+      (height - insets.top - insets.bottom - 180) / VIEWPORT_RATIO,
       520
     )
   );
-  const viewportHeight = frame * 1.27;
+  const viewportHeight = frame * VIEWPORT_RATIO;
+  const [box, setBoxState] = useState<CropBox>(() => initialCropBox(frame));
+  const boxRef = useRef(box);
+  const setBox = useCallback((next: CropBox) => {
+    boxRef.current = next;
+    setBoxState(next);
+  }, []);
   const apply = useCallback(
     (next: CropTransform) => {
       if (!size) return;
-      const clamped = cropGeometry(size, frame, next).transform;
+      const clamped = cropGeometry(
+        size,
+        frame,
+        next,
+        boxRef.current,
+        viewportHeight
+      ).transform;
       current.current = clamped;
       setTransform(clamped);
     },
-    [size, frame]
+    [size, frame, viewportHeight]
   );
+  const frameRef = useRef(frame);
+  frameRef.current = frame;
 
   useEffect(() => {
     setSize(null);
@@ -97,12 +139,23 @@ export function CropEditorHost() {
     saving.current = false;
     current.current = INITIAL_CROP;
     setTransform(INITIAL_CROP);
+    setBox(initialCropBox(frameRef.current));
     if (!request) return;
     let active = true;
     Image.getSize(
       request.uri,
       (w, h) => {
-        if (active) setSize({ width: w, height: h });
+        if (!active) return;
+        // Start with the complete photo selected.
+        setBox(
+          fullImageBox(
+            { width: w, height: h },
+            frameRef.current,
+            frameRef.current * VIEWPORT_RATIO,
+            0
+          )
+        );
+        setSize({ width: w, height: h });
       },
       () => {
         if (active) setLoadError(true);
@@ -111,19 +164,58 @@ export function CropEditorHost() {
     return () => {
       active = false;
     };
-  }, [request]);
+  }, [request, setBox]);
 
   const previousFrame = useRef(frame);
   useEffect(() => {
     const ratio = frame / previousFrame.current;
     previousFrame.current = frame;
+    if (ratio !== 1) {
+      const b = boxRef.current;
+      setBox({
+        left: b.left * ratio,
+        top: b.top * ratio,
+        right: b.right * ratio,
+        bottom: b.bottom * ratio,
+      });
+    }
     if (size)
       apply({
         ...current.current,
         x: current.current.x * ratio,
         y: current.current.y * ratio,
       });
-  }, [frame, size, apply]);
+  }, [frame, size, apply, setBox]);
+
+  const cornerResponders = useMemo(() => {
+    const make = (corner: CropCorner) => {
+      let start: CropBox = boxRef.current;
+      return PanResponder.create({
+        onStartShouldSetPanResponder: () => Boolean(size) && !saving.current,
+        onMoveShouldSetPanResponder: () => Boolean(size) && !saving.current,
+        onPanResponderGrant: () => {
+          start = boxRef.current;
+        },
+        onPanResponderMove: (_e, g) => {
+          if (!size || saving.current) return;
+          setBox(
+            moveCropCorner(
+              start,
+              corner,
+              g.dx,
+              g.dy,
+              cropLimits(size, frame, viewportHeight, current.current)
+            )
+          );
+        },
+        onPanResponderTerminationRequest: () => false,
+      });
+    };
+    return Object.fromEntries(CORNERS.map((c) => [c, make(c)])) as Record<
+      CropCorner,
+      ReturnType<typeof PanResponder.create>
+    >;
+  }, [size, frame, viewportHeight, setBox]);
 
   const finish = useCallback(
     (result: EditedCrop | null) => {
@@ -219,7 +311,13 @@ export function CropEditorHost() {
     try {
       if (!NativeModules.BirdCrop?.exportEditedCrop)
         throw new Error("Crop editor requires the updated app build.");
-      const { rect } = cropGeometry(size, frame, current.current);
+      const { rect } = cropGeometry(
+        size,
+        frame,
+        current.current,
+        boxRef.current,
+        viewportHeight
+      );
       const image: EditedCrop = await NativeModules.BirdCrop.exportEditedCrop(
         request.uri,
         {
@@ -231,7 +329,11 @@ export function CropEditorHost() {
       );
       if (!image?.path) throw new Error("No cropped image returned");
       finish(image);
-    } catch {
+    } catch (err) {
+      identifyFlowError("IFLOW-010", "Crop export failed", {
+        message: String((err as Error)?.message ?? err),
+        code: (err as { code?: string })?.code,
+      });
       Alert.alert(
         "Unable to crop photo",
         "Please try again or retake the photo."
@@ -240,7 +342,9 @@ export function CropEditorHost() {
       setBusy(false);
     }
   };
-  const base = size ? frame / Math.min(size.width, size.height) : 1;
+  const base = size
+    ? fitScale(size, frame, viewportHeight, transform.turns)
+    : 1;
   return (
     <Modal
       visible={Boolean(request)}
@@ -347,36 +451,14 @@ export function CropEditorHost() {
                 />
               ) : null}
             </View>
-            <View
-              pointerEvents="none"
-              style={[
-                styles.crop,
-                {
-                  width: frame,
-                  height: frame,
-                  top: (viewportHeight - frame) / 2,
-                },
-              ]}
-            >
-              {[1, 2].map((n) => (
-                <React.Fragment key={n}>
-                  <View
-                    style={[styles.gridVertical, { left: (frame * n) / 3 }]}
-                  />
-                  <View
-                    style={[styles.gridHorizontal, { top: (frame * n) / 3 }]}
-                  />
-                </React.Fragment>
-              ))}
-              <View
-                style={[
-                  styles.frameAsset,
-                  { transform: [{ scale: frame / 339 }] },
-                ]}
-              >
-                <Frame />
-              </View>
-            </View>
+            {size && !loadError ? (
+              <CropOverlay
+                box={box}
+                frame={frame}
+                viewportHeight={viewportHeight}
+                responders={cornerResponders}
+              />
+            ) : null}
             {!size && !loadError ? (
               <ActivityIndicator
                 style={StyleSheet.absoluteFill}
@@ -428,9 +510,12 @@ export function CropEditorHost() {
             accessibilityRole="button"
             accessibilityLabel="Rotate photo clockwise"
             disabled={busy || !size}
-            onPress={() =>
-              apply({ ...INITIAL_CROP, turns: (current.current.turns + 1) % 4 })
-            }
+            onPress={() => {
+              const turns = (current.current.turns + 1) % 4;
+              if (size)
+                setBox(fullImageBox(size, frame, viewportHeight, turns));
+              apply({ ...INITIAL_CROP, turns });
+            }}
             style={styles.tool}
           >
             <View style={styles.toolCircle}>
@@ -445,7 +530,111 @@ export function CropEditorHost() {
     </Modal>
   );
 }
+/** Dimmed surround, thirds grid and the Figma corner brackets around `box`. */
+function CropOverlay({
+  box,
+  frame,
+  viewportHeight,
+  responders,
+}: {
+  box: CropBox;
+  frame: number;
+  viewportHeight: number;
+  responders: Record<CropCorner, ReturnType<typeof PanResponder.create>>;
+}) {
+  // Convert centre-relative edges to overlay coordinates.
+  const left = box.left + frame / 2;
+  const top = box.top + viewportHeight / 2;
+  const width = box.right - box.left;
+  const height = box.bottom - box.top;
+  // Scale the 339pt asset so its 335pt crop square maps to `frame`.
+  const k = frame / FRAME_SQUARE;
+  const asset = FRAME_ASSET * k;
+  const arm = FRAME_ARM * k;
+  const overhang = ((FRAME_ASSET - FRAME_SQUARE) / 2) * k;
+  return (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View
+          style={[styles.dim, { left: 0, right: 0, top: 0, height: top }]}
+        />
+        <View
+          style={[
+            styles.dim,
+            { left: 0, right: 0, top: top + height, bottom: 0 },
+          ]}
+        />
+        <View style={[styles.dim, { left: 0, width: left, top, height }]} />
+        <View
+          style={[styles.dim, { left: left + width, right: 0, top, height }]}
+        />
+        <View style={[styles.crop, { left, top, width, height }]}>
+          {[1, 2].map((n) => (
+            <React.Fragment key={n}>
+              <View style={[styles.gridVertical, { left: (width * n) / 3 }]} />
+              <View
+                style={[styles.gridHorizontal, { top: (height * n) / 3 }]}
+              />
+            </React.Fragment>
+          ))}
+        </View>
+        {CORNERS.map((corner) => {
+          const isLeft = corner === "topLeft" || corner === "bottomLeft";
+          const isTop = corner === "topLeft" || corner === "topRight";
+          return (
+            <View
+              key={corner}
+              style={{
+                position: "absolute",
+                overflow: "hidden",
+                width: arm,
+                height: arm,
+                left: isLeft ? left - overhang : left + width + overhang - arm,
+                top: isTop ? top - overhang : top + height + overhang - arm,
+              }}
+            >
+              <View
+                style={{
+                  position: "absolute",
+                  left: isLeft ? 0 : arm - asset,
+                  top: isTop ? 0 : arm - asset,
+                }}
+              >
+                <Frame width={asset} height={asset} />
+              </View>
+            </View>
+          );
+        })}
+      </View>
+      {CORNERS.map((corner) => {
+        const isLeft = corner === "topLeft" || corner === "bottomLeft";
+        const isTop = corner === "topLeft" || corner === "topRight";
+        return (
+          <View
+            key={corner}
+            accessibilityLabel={CORNER_LABELS[corner]}
+            hitSlop={8}
+            style={{
+              position: "absolute",
+              width: HANDLE,
+              height: HANDLE,
+              left: isLeft
+                ? left - HANDLE_OUTSET
+                : left + width + HANDLE_OUTSET - HANDLE,
+              top: isTop
+                ? top - HANDLE_OUTSET
+                : top + height + HANDLE_OUTSET - HANDLE,
+            }}
+            {...responders[corner].panHandlers}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dim: { position: "absolute", backgroundColor: "rgba(17,17,17,0.5)" },
   screen: { flex: 1, backgroundColor: "#111111" },
   header: { height: 68, paddingHorizontal: 20, justifyContent: "center" },
   back: {
@@ -476,15 +665,6 @@ const styles = StyleSheet.create({
   stage: { flex: 1, alignItems: "center", justifyContent: "center" },
   photoViewport: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   crop: { position: "absolute" },
-  frameAsset: {
-    position: "absolute",
-    width: 339,
-    height: 339,
-    left: "50%",
-    top: "50%",
-    marginLeft: -169.5,
-    marginTop: -169.5,
-  },
   gridVertical: {
     position: "absolute",
     top: 0,

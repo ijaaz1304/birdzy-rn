@@ -1,4 +1,4 @@
-import { TopMatchImageCarousel } from '../../../components/TopMatchImageCarousel';
+import { TopMatchImageCarousel } from "../../../components/TopMatchImageCarousel";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppImage } from "../../../components/AppImage";
@@ -40,14 +40,24 @@ export function TopFiveMatchCard({
         { backgroundColor: colors.surfacePrimary, borderColor: colors.border0 },
       ]}
     >
-      <TopMatchImageCarousel imageUrls={imageUrls} name={name} onPress={onPress} />
+      <TopMatchImageCarousel
+        imageUrls={imageUrls}
+        name={name}
+        onPress={onPress}
+      />
       <View style={styles.body}>
         <View style={styles.names}>
-          <Text style={[styles.name, { color: colors.textPrimary }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.name, { color: colors.textPrimary }]}
+          >
             {name}
           </Text>
           {scientificName ? (
-            <Text style={[styles.scientific, { color: colors.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.scientific, { color: colors.textSecondary }]}
+            >
               {scientificName}
             </Text>
           ) : null}
