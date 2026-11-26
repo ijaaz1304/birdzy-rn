@@ -275,7 +275,6 @@ export const CatalogueDetailCarousel: React.FC<
                     style={[imageStyle, StyleSheet.absoluteFillObject]}
                     resizeMode="cover"
                     blurRadius={Platform.OS === "ios" ? 28 : 12}
-                    pointerEvents="none"
                   />
                   <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.18)" }]} />
                 </>

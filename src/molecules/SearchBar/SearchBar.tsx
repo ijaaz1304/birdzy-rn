@@ -26,7 +26,7 @@ import { CancelIconLight, CancelIconDark } from "../../assets";
 import { spacing } from "../../design-system/spacing";
 import { FONTS } from "../../common/typography";
 import { UI_COLORS } from "../../constants/colorConstants";
-import { DARK_SURFACE_BRAND_1 } from "../../theme/colors/dark";
+import CatalogueSearch from "../../assets/dark/figma/catalogue_search.svg";
 
 export type SearchBarState =
   | "normal"
@@ -62,7 +62,7 @@ const getBorderColor = (
 ): string => {
   switch (state) {
     case "focus":
-      return isDark ? DARK_SURFACE_BRAND_1 : theme.borderBrand;
+      return isDark ? theme.borderBrandInvert : theme.borderBrand;
     case "error":
       return theme.borderError;
     case "success":
@@ -70,9 +70,7 @@ const getBorderColor = (
     case "disabled":
       return "transparent";
     default:
-      return isDark
-        ? DARK_SURFACE_BRAND_1
-        : theme.textFieldBorder ?? theme.border0;
+      return isDark ? theme.border0 : theme.textFieldBorder ?? theme.border0;
   }
 };
 
@@ -83,6 +81,7 @@ const getBackgroundColor = (
   if (state === "disabled") {
     return theme.colors.surfaceSecondary;
   }
+  if (theme.mode === "dark") return state === "focus" ? theme.colors.textFieldBackground : theme.colors.surfacePrimary;
   return theme.colors.textFieldBackground ?? theme.colors.surfacePrimary;
 };
 
@@ -164,7 +163,7 @@ export const SearchBar = forwardRef<SearchBarRef, SearchBarProps>(
       >
         {/* Left Icon */}
         {leftIcon && (
-          <Icon
+          isDark && leftIcon === "search" ? <View style={styles.darkSearchIcon}><CatalogueSearch /></View> : <Icon
             name={leftIcon}
             size={SEARCH_ICON_SIZE}
             color={theme.colors.textTertiary}
@@ -181,50 +180,52 @@ export const SearchBar = forwardRef<SearchBarRef, SearchBarProps>(
             drawn as an overlay Text while the field is empty (screen readers still get it
             via accessibilityLabel on the input).
           */}
-            {!hasValue ? (
-              <View style={styles.placeholderOverlay} pointerEvents="none">
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  style={[
-                    styles.input,
-                    styles.placeholderText,
-                    { color: theme.colors.textTertiary },
-                    inputStyle,
-                  ]}
-                >
-                  {placeholder}
-                </Text>
-              </View>
-            ) : null}
-            <TextInput
-              ref={inputRef}
-              accessibilityLabel={props.accessibilityLabel ?? placeholder}
-              /* Figma: cursor uses the brand colour (text-icon-brand-1) */
-              cursorColor={theme.colors.borderBrand}
-              selectionColor={theme.colors.borderBrand}
-              style={[
-                styles.input,
-                {
-                  color: textColor,
-                },
-                inputStyle,
-              ]}
-              placeholder=""
-              editable={editable && !disabled}
-              value={value}
-              onChangeText={onChangeText}
-              onFocus={(e) => {
-                setIsFocused(true);
-                onFocusProp?.(e);
-              }}
-              onBlur={(e) => {
-                setIsFocused(false);
-                onBlurProp?.(e);
-              }}
-              pointerEvents={editable && !disabled ? "auto" : "none"}
-              {...props}
-            />
+          {!hasValue ? (
+            <View style={styles.placeholderOverlay} pointerEvents="none">
+              <Text
+                allowFontScaling={false}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  styles.input,
+                  styles.placeholderText,
+                  { color: theme.colors.textTertiary },
+                  inputStyle,
+                ]}
+              >
+                {placeholder}
+              </Text>
+            </View>
+          ) : null}
+          <TextInput
+            ref={inputRef}
+            accessibilityLabel={props.accessibilityLabel ?? placeholder}
+            allowFontScaling={false}
+            /* Figma: cursor uses the brand colour (text-icon-brand-1) */
+            cursorColor={isDark ? theme.colors.borderBrandInvert : theme.colors.borderBrand}
+            selectionColor={isDark ? theme.colors.borderBrandInvert : theme.colors.borderBrand}
+            style={[
+              styles.input,
+              {
+                color: textColor,
+              },
+              inputStyle,
+            ]}
+            placeholder=""
+            editable={editable && !disabled}
+            value={value}
+            onChangeText={onChangeText}
+            onFocus={(e) => {
+              setIsFocused(true);
+              onFocusProp?.(e);
+            }}
+            onBlur={(e) => {
+              setIsFocused(false);
+              onBlurProp?.(e);
+            }}
+            pointerEvents={editable && !disabled ? "auto" : "none"}
+            {...props}
+          />
           </View>
         ) : (
           <TouchableOpacity
@@ -311,6 +312,7 @@ const styles = StyleSheet.create({
     width: "100%",
     overflow: "hidden",
   },
+  darkSearchIcon: { width: 24, height: 24, marginRight: 12, alignItems: "center", justifyContent: "center" },
   leftIcon: {
     marginRight: 12,
   },

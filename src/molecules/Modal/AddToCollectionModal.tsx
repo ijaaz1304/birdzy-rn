@@ -60,7 +60,7 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
   const addNewTextColor = APP_COLORS.surfaceWhite;
 
   const sheetBg = isDark
-    ? APP_COLORS.surfaceDark
+    ? APP_COLORS.homeSurfaceDark
     : APP_COLORS.modalTextOnPrimary;
 
   return (
@@ -162,7 +162,11 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
           size="large"
           onPress={handleDone}
           disabled={!selectedId}
-          style={[styles.doneButton, getPopupPrimaryCtaStyle(theme), { opacity: selectedId ? 1 : 0.5 }]}
+          style={[
+            styles.doneButton,
+            getPopupPrimaryCtaStyle(theme),
+            { opacity: selectedId ? 1 : 0.5 },
+          ]}
         />
       </ModalCard>
     </Modal>

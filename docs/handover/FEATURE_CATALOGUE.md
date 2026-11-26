@@ -106,3 +106,11 @@ Add its purpose, product entry point, happy/error flows, source ownership, API/p
 ## Birdzy capture — 24 November 2026
 
 Capture: src/features/camera/cropEditor, captureReview.ts, useCloserPhotoPrompt.ts and components/CapturePhotoReview.tsx / CaptureCloserPhotoModal.tsx. Native export: modules/bird-crop. The Birdzy popup has no illustration. See [capture guide](../capture-2026-11-24.md).
+
+## Sheet gallery and comment actions — 20 November 2026
+
+- Settings → Bottom sheets: [gallery screen](../../src/features/settings/screens/BottomSheetGalleryScreen.tsx), registered in [SettingsStack](../../src/navigation/SettingsStack.tsx). Exposes registered and standalone sheets using local preview actions.
+- Preview isolation: [SheetPreviewContext](../../src/components/AppSheet/SheetPreviewContext.tsx), consumed by AppSheet and standalone removal/location sheets.
+- Post details comment/reply actions: [CommentActionSheet](../../src/features/feed/components/CommentActionSheet.tsx). Reply and Copy text; no delete/report endpoint added.
+
+- Home inactive-discount offer: [HomeFullPriceBanner](../../src/features/home/components/HomeFullPriceBanner.tsx), selected by HomeScreen for the dark full-price state; uses existing annual store-price and subscription-navigation contracts.

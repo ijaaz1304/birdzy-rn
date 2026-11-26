@@ -16,6 +16,7 @@ import { Images } from "../../../assets";
 import { HOME_STRINGS } from "../../../config/strings/home.strings";
 import { FONTS } from "../../../common/typography";
 import { useTheme, useIsDark } from "../../../hooks/useTheme";
+import { APP_COLORS } from "../../../../theme/colors";
 import { Radius } from "../../../design";
 
 /** Identify by sound card background */
@@ -41,7 +42,8 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
   const theme = useTheme();
   const isDark = useIsDark();
   const strings = HOME_STRINGS.discovery;
-  const cardBg = isDark ? theme.colors.surfaceSecondary : "#EBE4EE";
+  /** Figma 9375:212475 dark: surface-brand-1-accent #072C38 */
+  const cardBg = isDark ? APP_COLORS.homeCardDark : "#EBE4EE";
   const titleColor = theme.colors.textPrimary;
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const stacked = getResponsiveGridColumns(windowWidth, fontScale) === 1;
@@ -52,12 +54,16 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={onSoundPress}
-        style={styles.soundCard}
+        style={[
+          styles.soundCard,
+          isDark && { backgroundColor: APP_COLORS.ctaPrimaryDark },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={strings.soundIdentify.title}
       >
         <View style={styles.soundHeader}>
           <AppText
+            allowFontScaling={false}
             variant="body14"
             style={[styles.soundTitle, isCompact && styles.titleCompact]}
           >
@@ -67,7 +73,12 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
             <IdentifySoundArrow />
           </View>
         </View>
-        <View style={styles.soundPanel}>
+        <View
+          style={[
+            styles.soundPanel,
+            isDark && { backgroundColor: "rgba(255,255,255,0.6)" },
+          ]}
+        >
           <View style={styles.wave}>
             <IdentifySoundWave />
           </View>
@@ -84,6 +95,7 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
       >
         <View style={styles.cardHeader}>
           <AppText
+            allowFontScaling={false}
             variant="body14"
             style={[
               styles.cardTitle,
@@ -95,9 +107,14 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
           </AppText>
           <MaterialIcons name="chevron-right" size={20} color={titleColor} />
         </View>
-        <View style={styles.photoIllustration}>
+        <View
+          style={[
+            styles.photoIllustration,
+            isDark && { backgroundColor: "rgba(255,255,255,0.1)" },
+          ]}
+        >
           <AppImage
-            source={Images.homeIdentifyByPhoto}
+            source={isDark ? Images.homeIdentifyByPhotoDark : Images.homeIdentifyByPhoto}
             style={styles.illustrationImage}
             resizeMode="contain"
           />

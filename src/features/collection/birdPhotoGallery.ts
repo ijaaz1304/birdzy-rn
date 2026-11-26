@@ -23,10 +23,12 @@ export function buildBirdPhotoGallery(
     )
       continue;
     seen.add(uri);
+    let decodedUri = uri;
+    try { decodedUri = decodeURIComponent(uri); } catch { /* Keep malformed URLs readable. */ }
     const isUser =
       known.has(uri) ||
       !/^https?:\/\//i.test(uri) ||
-      /\/posts\/(?:[^/?]+\/)*images\//i.test(uri);
+      /\/posts\/(?:[^/?]+\/)*images\//i.test(decodedUri);
     photos.push({ id: `photo-${photos.length}`, uri, isReference: !isUser });
   }
   return photos;

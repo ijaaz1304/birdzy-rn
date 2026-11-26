@@ -14,7 +14,7 @@ export function AuthScreenBackground({
 }: AuthScreenBackgroundProps) {
   return (
     <AppImage
-      source={Images.commonBg}
+      source={isDark ? Images.authBgDark : Images.commonBg}
       style={styles.background}
       resizeMode="cover"
       pointerEvents="none"

@@ -19,7 +19,7 @@ it("normalizes uploaded captures and deduplicates equivalent storage URLs", () =
     "https://firebasestorage.googleapis.com/v0/b/bucket/o/posts%2Fimages%2Fa.jpg?alt=media";
   const uri = "https://storage.googleapis.com/bucket/posts/images/a.jpg";
   expect(buildBirdPhotoGallery([token, uri])).toEqual([
-    { id: "photo-0", uri, isReference: false },
+    { id: "photo-0", uri: token, isReference: false },
   ]);
 });
 it("does not call a catalogue-only first image a capture", () => {

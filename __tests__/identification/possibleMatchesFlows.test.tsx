@@ -1,3 +1,5 @@
+jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: require("react-native").View, useSafeAreaInsets: () => ({ top: 0, bottom: 34, left: 0, right: 0 }) }));
+jest.mock("../../src/components/shared/CloseIcon", () => ({ CloseIcon: () => null }));
 import React from "react";
 import {act,create,type ReactTestRenderer} from "react-test-renderer";
 import {FlatList} from "react-native";

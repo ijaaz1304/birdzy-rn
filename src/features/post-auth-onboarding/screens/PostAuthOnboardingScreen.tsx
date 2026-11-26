@@ -129,13 +129,9 @@ export const PostAuthOnboardingScreen: React.FC = () => {
   const colors = useMemo(() => getPostAuthOnboardingColors(isDark), [isDark]);
   const onboardingImages = useMemo(
     () => ({
-      notification: isDark
-        ? Images.onboardingNotificationDark
-        : Images.onboardingNotification,
+      notification: isDark ? Images.onboardingNotificationDark : Images.onboardingNotification,
       gift: isDark ? Images.onboardingGiftDark : Images.onboardingGift,
-      discount: isDark
-        ? Images.onboarding50PercentDark
-        : Images.onboarding50Percent,
+      discount: isDark ? Images.onboarding50PercentDark : Images.onboarding50Percent,
     }),
     [isDark]
   );
@@ -587,6 +583,7 @@ export const PostAuthOnboardingScreen: React.FC = () => {
         title="Enable Location Access"
         subtitle="Our identification accuracy exceeds 90% with location access"
         heroDesignSize={LOCATION_HERO_DESIGN_SIZE}
+        heroAlign="center"
         continueLabel="Allow"
         secondaryLabel="Maybe later"
         onSecondaryPress={handleLocationMaybeLater}

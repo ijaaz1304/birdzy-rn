@@ -48,7 +48,6 @@ export function TopFiveMatchCard({
       <View style={styles.body}>
         <View style={styles.names}>
           <Text
-            numberOfLines={1}
             style={[styles.name, { color: colors.textPrimary }]}
           >
             {name}
