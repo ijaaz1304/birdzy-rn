@@ -204,3 +204,8 @@ Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final
 
 - Applied full-photo initial crop, resizable corners and the applicable review, popup/report/menu and saved-photo corrections, adapted to Birdzy native/storage/navigation contracts. Updated the flow/data/QA and owner acceptance documentation where present. No environment or native dependency changes.
 - Actual validation: focused Jest passed 8 suites / 49 tests. TypeScript passed with --noEmit --moduleResolution bundler --module esnext. Scoped ESLint has zero errors. Handover checker passed (14 pages / 323 local links). Native builds, device visual/export, live backend and release acceptance not run; owner unassigned. See [port guide](../top5-crop-port-2026-11-25.md).
+
+## 2026-11-26 — Sharp user photos with blurred carousel backdrop
+
+Birdzy user-photo details slides now contain the full sharp photo over its own blurred cover backdrop. Reference photos retain cover rendering. Updated `../top5-crop-port-2026-11-25.md` with behavior and QA. Focused Jest: 7 tests in 2 suites passed; device/native validation not run. Commit and push authorized on 2026-11-26. Device acceptance and owner assignment remain open.
+Documentation link check passed (optional sibling portfolio links unavailable). Diff whitespace check passed.

@@ -1,6 +1,6 @@
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { ScrollView, Text, View, StyleSheet } from "react-native";
+import { Image, ScrollView, Text, View, StyleSheet } from "react-native";
 import { CatalogueDetailCarousel } from "../../src/features/collection/components/CatalogueDetailCarousel";
 jest.mock("../../src/hooks/useTheme", () => ({
   useTheme: () => require("../../src/design-system/themes").lightTheme,
@@ -105,4 +105,15 @@ it("uses the dark reference colour and displays a neutral failed-image state", a
       .findAllByType(Text)
       .some((node) => node.props.children === "No image")
   ).toBe(true);
+});
+
+it("keeps the full capture sharp over a blurred backdrop without changing reference photos", async () => {
+  await mount();
+  const user = tree.root.findAllByType(Image).filter(node => node.props.source.uri === images[0].uri);
+  expect(user.map(node => [node.props.resizeMode, node.props.blurRadius])).toEqual([
+    ["cover", expect.any(Number)], ["contain", undefined],
+  ]);
+  const references = tree.root.findAllByType("CachedRemoteImage" as never);
+  expect(references).toHaveLength(1);
+  expect(references[0].props.resizeMode).toBe("cover");
 });

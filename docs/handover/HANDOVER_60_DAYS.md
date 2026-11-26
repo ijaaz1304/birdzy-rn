@@ -169,3 +169,5 @@ Implemented Mushroom-style crop and two-photo flow with an icon-free Birdzy tip.
 ## 2026-11-25 — Mushroom correction port
 
 Implemented the applicable crop, review/report/menu and saved-photo fixes from 902ec0b on the Top 5 branch; 8 suites / 49 tests passed. Owner unassigned: device/backend/native/release acceptance remains open in [the port guide](../top5-crop-port-2026-11-25.md).
+
+- 2026-11-26: Birdzy local carousel backdrop fix implemented; focused Jest 7 tests in 2 suites passed. iOS/Android visual acceptance and reviewer ownership remain open/unassigned. See [carousel behavior and QA](../top5-crop-port-2026-11-25.md#2026-11-26--user-photo-carousel-backdrop). Commit and push authorized on 2026-11-26.

@@ -25,3 +25,11 @@ No device visual comparison, gesture/EXIF/exported-pixel test, live upload/feedb
 ## Open acceptance — owner unassigned
 
 On iOS and Android verify light/dark and small screens; tall, wide and thin photo initial selection; dragging all corners, pan/pinch and all rotations; export/cancel/retry; first/second review and removal/replacement where available; selected thumbnails and free-scan banner; report form/keyboard and successful/failed delivery on an approved test backend; wishlist/menu eligibility; saved user photos and unaffected catalogue/feed images. Native and release acceptance remain open.
+
+## 2026-11-26 — User-photo carousel backdrop
+
+The details carousel now renders user photos fully contained and sharp over a blurred, cover-sized copy of the same photo, with a subtle dark scrim. Only the backdrop is blurred (iOS radius 28; Android radius 12). Existing provenance selects user photos; reference/database photos keep their cover display. Paging, labels and controls remain in place. No upload/compression changes are included.
+
+Validation: focused Jest regression tests passed (7 tests in 2 suites), including user/reference layer assertions. Command: `node node_modules/jest/bin/jest.js __tests__/identification/photoCarouselFigma.test.tsx __tests__/responsive/carouselResize.test.tsx --runInBand --silent --testTimeout=30000`. Birdzy and Mushroom initially hit the default 5-second timeout during concurrent cold startup; reruns with the explicit timeout passed. Native builds and device visual checks were not run.
+
+Open QA: verify portrait/landscape and local/uploaded photos, light/dark mode, loading/failure, swipe/arrows and rotation on iOS and Android. Confirm blur never obscures the foreground subject. Owner and acceptance remain unassigned. Commit and push authorized on 2026-11-26.

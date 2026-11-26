@@ -18,6 +18,8 @@ import React, {
 } from "react";
 import {
   View,
+  Image,
+  Platform,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -217,6 +219,7 @@ export const CatalogueDetailCarousel: React.FC<
         style={[styles.scroll, { width: slideWidth, height: imageHeight }]}
       >
         {images.map((img, index) => {
+          const isUserPhoto = img.isReference === false;
           const uriStr = typeof img.uri === "string" ? img.uri : "";
           const isRemote =
             typeof img.uri === "string" &&
@@ -265,15 +268,36 @@ export const CatalogueDetailCarousel: React.FC<
                 },
               ]}
             >
+              {isUserPhoto && !failedById[img.id] ? (
+                <>
+                  <Image
+                    source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
+                    style={[imageStyle, StyleSheet.absoluteFillObject]}
+                    resizeMode="cover"
+                    blurRadius={Platform.OS === "ios" ? 28 : 12}
+                    pointerEvents="none"
+                  />
+                  <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.18)" }]} />
+                </>
+              ) : null}
               {figmaDesign && failedById[img.id] ? (
                 <View style={[imageStyle, { alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "#091421" : "#F6F6F6" }]}>
                   <Text style={{ color: isDark ? "#D1D1D1" : "#5D5D5D" }}>No image</Text>
                 </View>
+              ) : isUserPhoto ? (
+                <Image
+                  source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
+                  style={imageStyle}
+                  resizeMode="contain"
+                  onLoadEnd={markDone}
+                  onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
+                />
               ) : isRemote ? (
                 <CachedRemoteImage
                   uri={uriStr}
                   style={imageStyle}
                   borderRadius={imageRadius}
+                  resizeMode="cover"
                   priority={index === activeIndex ? "high" : "normal"}
                   onLoad={markDone}
                   onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
