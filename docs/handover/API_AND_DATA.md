@@ -49,10 +49,10 @@ These are path declarations found in source, intended as navigation aids for a d
 - `/core/archetypes/identified/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/specimens-of-the-day` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/stats` — [src/constants/api.ts](../../src/constants/api.ts)
-- `/core/archetypes/step-by-step` — [src/constants/api.ts](../../src/constants/api.ts). **Temporary (testing):** [src/services/archetype/archetype.service.ts](../../src/services/archetype/archetype.service.ts) currently ignores the caller body and always posts `STEP_BY_STEP_TEST_REQUEST` (`location` 3.7/101.7, `seenDate` `2026-06-26T10:00:00Z`, `birdSize` `["Small","Medium-Small"]`). Affects wizard DiagnosisLoading, Near You catalogue, and collection preview. Remove before shipping real wizard answers.
+- `/core/archetypes/step-by-step` — [src/constants/api.ts](../../src/constants/api.ts). Callers pass location, seen date, and optional size. `coreApi.stepByStep` posts those fields and does not send the client-only `region` id. Catalogue Near You and the Collection Near You preview use `resolveBirdDiscoveryLocation` (GPS, or the saved birding-region centroid).
 - `/core/archetypes/wishlist/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/wishlist/remove` — [src/constants/api.ts](../../src/constants/api.ts)
-- `/core/chat` — [src/constants/api.ts](../../src/constants/api.ts)
+- `/core/chat` — [src/constants/api.ts](../../src/constants/api.ts). Ask AI still sends text and photos here. When that call returns 500 “ornithological database is currently unreachable” and a photo was attached, the screen falls back to `POST /core/ai/identify` and shows the top bird match. Text-only chat has no fallback.
 - `/core/collections/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/collections/delete` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/collections/fetchAll` — [src/constants/api.ts](../../src/constants/api.ts)
@@ -105,3 +105,7 @@ Explore uses `POST /core/archetypes/explore-map-geojson` with no request body; e
 `flattenBirdSpecimenUpdate` now preserves explicit empty arrays for editable list fields, instead of silently discarding clearing requests. Unknown/immutable fields remain excluded. Mock contract regressions cover this; live clearing semantics still require backend acceptance.
 
 Notification-list refresh uses `feedService.fetchFeedNotificationDocuments` and the existing Firestore subscription remains active. Refresh results are scoped to the current owner/generation; stale responses cannot repopulate a different account's state. No new HTTP endpoint was invented.
+
+## Quiz artwork cleanup — 18 November 2026
+
+The existing quiz/archetype IDs have not changed. Bundled mushroom photographs have been removed; all eight legacy IDs currently use Birdzy's generic bird mascot. `quizImageMap.ts` no longer consumes `quizMushroomImage_*` Remote Config values or the inherited mushroom URL defaults for display; its remote image map is empty, and rendering uses curated bundled artwork. Backend/API payloads and Remote Config key definitions are unchanged. Distinct approved bird artwork and a bird-specific remote image contract are open product work (owner unassigned).

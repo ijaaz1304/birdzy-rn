@@ -2,7 +2,8 @@ import { AppImage } from "@/components/AppImage";
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../../atoms";
-import { useTheme } from "../../../hooks/useTheme";
+import { FONTS } from "../../../common/typography";
+import { useTheme, useIsDark } from "../../../hooks/useTheme";
 import { Images } from "../../../assets";
 import { type AskAiSuggestedPromptId } from "../../../config/strings/ask-ai.strings";
 import { AskAISuggestedQuestionCard } from "./AskAISuggestedQuestionCard";
@@ -12,7 +13,10 @@ export type AskAiPromptItem = {
   question: string;
 };
 
-const PROMPT_ICONS: Record<AskAiSuggestedPromptId, typeof Images.askAiPromptIconParrot> = {
+const PROMPT_ICONS: Record<
+  AskAiSuggestedPromptId,
+  typeof Images.askAiPromptIconParrot
+> = {
   parrot: Images.askAiPromptIconParrot,
   weather: Images.askAiPromptIconWeather,
   brain: Images.askAiPromptIconBrain,
@@ -36,6 +40,7 @@ export function AskAIEmptyState({
   onSelectQuestion,
 }: Props) {
   const theme = useTheme();
+  const isDark = useIsDark();
   const colors = theme.colors;
 
   return (
@@ -47,26 +52,20 @@ export function AskAIEmptyState({
     >
       <View style={styles.heroBlock}>
         <AppImage
-          source={Images.askAiHeroMascot}
+          source={isDark ? Images.askAiHeroMascotDark : Images.askAiHeroMascot}
           style={styles.heroImage}
           resizeMode="contain"
         />
         <View style={styles.heroTextBlock}>
           <Text
-            variant="title"
-            size="medium"
-            weight="bold"
-            style={{ color: colors.textPrimary, textAlign: "center" }}
+            style={[styles.heroTitle, { color: colors.textPrimary }]}
           >
             {heroTitle}
           </Text>
           <Text
-            variant="body"
-            size="small"
-            weight="medium"
             style={[
               styles.heroSubtitle,
-              { color: colors.textSecondary, textAlign: "center" },
+              { color: isDark ? "#D1D1D1" : colors.textSecondary },
             ]}
           >
             {heroSubtitle}
@@ -113,8 +112,17 @@ const styles = StyleSheet.create({
     gap: 12,
     width: "100%",
   },
+  heroTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 18,
+    lineHeight: 24,
+    textAlign: "center",
+  },
   heroSubtitle: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
     lineHeight: 16,
+    textAlign: "center",
   },
   promptList: {
     width: "100%",

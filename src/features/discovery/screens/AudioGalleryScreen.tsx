@@ -49,6 +49,10 @@ import {
   clipDisplayName,
   getClipTimestamp,
 } from "../components/AudioGalleryCard";
+import {
+  AudioGalleryCardMenu,
+  type CardMenuAnchor,
+} from "../components/AudioGalleryCardMenu";
 import { RecordingLimitBanner } from "../components/RecordingLimitBanner";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, "AudioGallery">;
@@ -60,6 +64,7 @@ const strings = HOME_STRINGS.discovery.audioGallery;
 export const AudioGalleryScreen: React.FC = () => {
   const theme = useTheme();
   const colors = theme.colors;
+  const isDark = theme.mode === "dark";
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const isPremium = useSubscriptionStore(selectIsPremium);
@@ -72,6 +77,10 @@ export const AudioGalleryScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<LibraryTab>("identified");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("newest");
+  const [cardMenu, setCardMenu] = useState<{
+    item: BirdGalleryAudioFile;
+    anchor: CardMenuAnchor;
+  } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<BirdGalleryAudioFile | null>(
     null
   );
@@ -251,43 +260,59 @@ export const AudioGalleryScreen: React.FC = () => {
   const renderEmpty = () => {
     if (loading || error) return null;
     if (isLibraryEmpty) {
+      const ctaFg = isDark ? EMPTY_DARK.ctaFg : APP_COLORS.createButtonFg;
+      // Figma 9380:111759: art, then 22 to the text, 8 title→subtitle, 12 to the button.
       return (
         <View style={styles.emptyWrap}>
-          <AppImage
-            source={Images.soundLibraryEmptyBird}
-            style={styles.emptyArt}
-            resizeMode="contain"
-          />
-          <Text
-            variant="body"
-            size="medium"
-            weight="medium"
-            style={[styles.emptyTitle, { color: colors.textPrimary }]}
-          >
-            {strings.emptyTitle}
-          </Text>
-          <Text variant="body" size="small" style={styles.emptySubtitle}>
-            {strings.emptySubtitle}
-          </Text>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => navigateToSoundIdentify(navigation)}
-            style={styles.identifyCta}
-          >
-            <CreatePlusIcon
-              width={24}
-              height={24}
-              color={APP_COLORS.createButtonFg}
+          <View style={styles.emptyArtFrame}>
+            <AppImage
+              source={Images.soundLibraryEmptyBird}
+              style={styles.emptyArt}
+              resizeMode="contain"
             />
-            <Text
-              variant="body"
-              size="medium"
-              weight="medium"
-              style={styles.identifyCtaLabel}
+          </View>
+          <View style={styles.emptyBody}>
+            <View style={styles.emptyText}>
+              <Text
+                variant="body"
+                size="medium"
+                weight="medium"
+                style={[styles.emptyTitle, { color: colors.textPrimary }]}
+              >
+                {strings.emptyTitle}
+              </Text>
+              <Text
+                variant="body"
+                size="small"
+                style={[
+                  styles.emptySubtitle,
+                  isDark && { color: EMPTY_DARK.subtitle },
+                ]}
+              >
+                {strings.emptySubtitle}
+              </Text>
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => navigateToSoundIdentify(navigation)}
+              style={[
+                styles.identifyCta,
+                isDark && styles.identifyCtaDark,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={strings.identifyCta}
             >
-              {strings.identifyCta}
-            </Text>
-          </TouchableOpacity>
+              <CreatePlusIcon width={24} height={24} color={ctaFg} />
+              <Text
+                variant="body"
+                size="medium"
+                weight="medium"
+                style={[styles.identifyCtaLabel, { color: ctaFg }]}
+              >
+                {strings.identifyCta}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       );
     }
@@ -334,6 +359,8 @@ export const AudioGalleryScreen: React.FC = () => {
               showFilterButton={false}
               leftIcon="search"
               inputStyle={styles.searchInput}
+              // Figma dark search field: Surface-Secondary #091421 (border stays Border-0 #333).
+              containerStyle={isDark ? styles.searchDark : undefined}
             />
           </View>
           <TouchableOpacity
@@ -362,18 +389,23 @@ export const AudioGalleryScreen: React.FC = () => {
           <LibraryTabButton
             label={`${strings.identified} (${identified.length})`}
             active={activeTab === "identified"}
+            isDark={isDark}
             onPress={() => setActiveTab("identified")}
           />
           <LibraryTabButton
             label={`${strings.unknown} (${unknown.length})`}
             active={activeTab === "unknown"}
+            isDark={isDark}
             onPress={() => setActiveTab("unknown")}
           />
         </View>
 
         {loading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color={APP_COLORS.createButtonFg} />
+            <ActivityIndicator
+              size="large"
+              color={isDark ? colors.primaryCTA : APP_COLORS.createButtonFg}
+            />
           </View>
         ) : error ? (
           <View style={styles.centered}>
@@ -413,6 +445,12 @@ export const AudioGalleryScreen: React.FC = () => {
                     ? () => setPendingDelete(item)
                     : undefined
                 }
+                onLongPress={
+                  activeTab === "unknown"
+                    ? (anchor) => setCardMenu({ item, anchor })
+                    : undefined
+                }
+                highlighted={cardMenu?.item.fileId === item.fileId}
               />
             )}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -431,6 +469,19 @@ export const AudioGalleryScreen: React.FC = () => {
         )}
       </SafeAreaView>
 
+      <AudioGalleryCardMenu
+        anchor={cardMenu?.anchor ?? null}
+        renameLabel={strings.menuRename}
+        deleteLabel={strings.menuDelete}
+        onClose={() => setCardMenu(null)}
+        onRename={() => {
+          if (cardMenu) editUnknown(cardMenu.item);
+        }}
+        onDelete={() => {
+          if (cardMenu) setPendingDelete(cardMenu.item);
+        }}
+      />
+
       <ConfirmationModal
         visible={pendingDelete != null}
         onClose={() => setPendingDelete(null)}
@@ -445,38 +496,50 @@ export const AudioGalleryScreen: React.FC = () => {
   );
 };
 
+/**
+ * Figma 9380:111746 (dark empty library): subtitle Text & icon-Secondary #D1D1D1;
+ * "Identify by Sound" Text & icon-Brand 1 #16B6B4 on Surface-brand-1 Accent #072C38.
+ */
+const EMPTY_DARK = {
+  subtitle: "#D1D1D1",
+  ctaFg: "#16B6B4",
+  ctaBg: "#072C38",
+} as const;
+
+/** Figma 9380:111730 (dark): active tab #009DA7 text + 2px underline, inactive #D1D1D1. */
+const TAB_DARK = { active: "#009DA7", inactive: "#D1D1D1" } as const;
+
 const LibraryTabButton: React.FC<{
   label: string;
   active: boolean;
+  isDark: boolean;
   onPress: () => void;
-}> = ({ label, active, onPress }) => (
-  <TouchableOpacity
-    onPress={onPress}
-    activeOpacity={0.8}
-    style={[
-      styles.tab,
-      active && {
-        borderBottomColor: APP_COLORS.createButtonFg,
-      },
-    ]}
-  >
-    <Text
-      variant="body"
-      size="medium"
-      weight={active ? "medium" : "regular"}
-      style={{
-        fontFamily: active ? FONTS.medium : FONTS.regular,
-        fontSize: 16,
-        color: active
-          ? APP_COLORS.createButtonFg
-          : APP_COLORS.textSecondaryGray,
-      }}
-      numberOfLines={1}
+}> = ({ label, active, isDark, onPress }) => {
+  const activeColor = isDark ? TAB_DARK.active : APP_COLORS.createButtonFg;
+  const inactiveColor = isDark
+    ? TAB_DARK.inactive
+    : APP_COLORS.textSecondaryGray;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.8}
+      style={[styles.tab, active && { borderBottomColor: activeColor }]}
     >
-      {label}
-    </Text>
-  </TouchableOpacity>
-);
+      <Text
+        variant="body"
+        size="medium"
+        weight={active ? "medium" : "regular"}
+        style={[
+          active ? styles.tabLabelActive : styles.tabLabel,
+          { color: active ? activeColor : inactiveColor },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -495,17 +558,21 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   headerSpacer: { width: 24 },
+  // Figma body: px20, pt8; search row gap 8.
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing[4],
+    paddingHorizontal: spacing[5],
     gap: spacing[2],
-    marginTop: spacing[1],
+    marginTop: spacing[2],
   },
   searchBarWrap: { flex: 1, minWidth: 0 },
   searchInput: {
     fontSize: 16,
     fontFamily: FONTS.regular,
+  },
+  searchDark: {
+    backgroundColor: "#091421",
   },
   filterButton: {
     width: 48,
@@ -515,44 +582,76 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Figma: 24 between search and tabs; tab 32 high, px12; label Body/16 Medium (active) / Regular.
   tabs: {
     flexDirection: "row",
-    marginTop: spacing[3],
-    paddingHorizontal: spacing[4],
+    marginTop: spacing[6],
+    paddingHorizontal: spacing[5],
   },
   tab: {
     flex: 1,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
+  tabLabel: {
+    fontFamily: FONTS.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: -0.16,
+  },
+  tabLabelActive: {
+    fontFamily: FONTS.medium,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  // Figma: 16 below tabs, cards gap 12, px20.
   listContent: {
-    paddingHorizontal: spacing[4],
+    paddingHorizontal: spacing[5],
     paddingTop: spacing[4],
   },
   listEmptyGrow: {
     flexGrow: 1,
   },
   separator: { height: spacing[3] },
+  // Figma: block starts 24 below the tabs (list pt16 + 8), 295 wide (px20 + list px20).
   emptyWrap: {
-    flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing[6],
+    paddingTop: spacing[2],
+    paddingHorizontal: spacing[5],
     paddingBottom: spacing[8],
-    gap: spacing[3],
+    gap: 22,
   },
-  emptyArt: {
+  // Figma 9380:111760: 219×168 frame clips a 185×185 bird placed at (17, 6).
+  emptyArtFrame: {
     width: 219,
     height: 168,
+    overflow: "hidden",
+  },
+  emptyArt: {
+    position: "absolute",
+    left: 17,
+    top: 6,
+    width: 185,
+    height: 185,
+  },
+  emptyBody: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    gap: spacing[3],
+  },
+  emptyText: {
+    alignSelf: "stretch",
+    gap: spacing[2],
   },
   emptyTitle: {
     fontFamily: FONTS.medium,
     fontSize: 16,
+    lineHeight: 24,
     textAlign: "center",
-    marginTop: spacing[1],
   },
   emptySubtitle: {
     fontFamily: FONTS.regular,
@@ -561,21 +660,30 @@ const styles = StyleSheet.create({
     color: APP_COLORS.textSecondaryGray,
     textAlign: "center",
   },
+  // Figma Button: 44 high, px16, gap 8, radius ~24, drop shadow #313131 28% (0,4) blur 5.
   identifyCta: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
     paddingHorizontal: spacing[4],
     borderRadius: 24,
     backgroundColor: APP_COLORS.createButtonBg,
     gap: spacing[2],
-    marginTop: spacing[2],
+  },
+  identifyCtaDark: {
+    backgroundColor: EMPTY_DARK.ctaBg,
+    shadowColor: "#313131",
+    shadowOpacity: 0.28,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 5,
+    elevation: 4,
   },
   identifyCtaLabel: {
     fontFamily: FONTS.medium,
     fontSize: 16,
-    color: APP_COLORS.createButtonFg,
+    lineHeight: 24,
   },
   tabEmpty: {
     textAlign: "center",
