@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Animated, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { AppImage } from "@/components/AppImage";
 import { Images } from "../../../assets";
 import { FONTS } from "../../../common/typography";
@@ -10,6 +16,7 @@ import { NOISE_HINT_DB_THRESHOLD } from "../constants/soundRecording.constants";
 import { logSoundRenderCount } from "../utils/soundRecordLog";
 
 const copy = CAMERA_STRINGS.sound;
+const STATUS_MAX_WIDTH = 224;
 
 type Props = {
   rotate: Animated.AnimatedInterpolation<string>;
@@ -24,6 +31,10 @@ export const RecordingNoiseStatus = React.memo(function RecordingNoiseStatus({
   logSoundRenderCount("RecordingNoiseStatus");
   const theme = useTheme();
   const colors = theme.colors;
+  const { fontScale } = useWindowDimensions();
+  // Figma caps the status at 224pt wide; widen it with the user's font size so it does not
+  // break into a tall narrow column (the parent still limits it to the screen width).
+  const statusMaxWidth = STATUS_MAX_WIDTH * Math.max(1, fontScale);
   const [isNoisy, setIsNoisy] = useState(false);
 
   useEffect(() => {
@@ -52,7 +63,12 @@ export const RecordingNoiseStatus = React.memo(function RecordingNoiseStatus({
           resizeMode="contain"
         />
       </Animated.View>
-      <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+      <Text
+        style={[
+          styles.statusText,
+          { color: colors.textSecondary, maxWidth: statusMaxWidth },
+        ]}
+      >
         {statusText}
       </Text>
     </View>
@@ -70,6 +86,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
-    maxWidth: 224,
   },
 });

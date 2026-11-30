@@ -16,7 +16,9 @@ import { COLLECTION_CARD } from "../../../constants/colorConstants";
 
 const TITLE_FONT_SIZE = 20;
 const TITLE_LINE_HEIGHT = 30;
-const TITLE_MAX_LINES = 2;
+/** Doc: card title up to 3 lines. Two lines are reserved so cards in a row line up at default text. */
+const TITLE_MAX_LINES = 3;
+const TITLE_RESERVED_LINES = 2;
 
 interface CollectionCardProps {
   item: {
@@ -176,7 +178,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = React.memo(
           <Text
             variant="body"
             size="small"
-            numberOfLines={1}
+            numberOfLines={2}
             style={[styles.subtitle, { color: spec.subtitleColor }]}
           >
             {`${count} ${count === 1 ? "item" : "items"} · ${
@@ -244,7 +246,7 @@ const styles = StyleSheet.create({
   },
   titleContainer: {
     width: "100%",
-    minHeight: TITLE_LINE_HEIGHT * TITLE_MAX_LINES,
+    minHeight: TITLE_LINE_HEIGHT * TITLE_RESERVED_LINES,
     justifyContent: "center",
   },
   title: {

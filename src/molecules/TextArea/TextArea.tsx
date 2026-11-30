@@ -4,7 +4,15 @@
  */
 
 import React, { useState } from "react";
-import { View, TextInput, TextInputProps, StyleSheet, ViewStyle, TextStyle } from "react-native";
+import {
+  View,
+  TextInput,
+  TextInputProps,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+  useWindowDimensions,
+} from "react-native";
 import { useTheme } from "../../hooks/useTheme";
 import { Text } from "../../atoms";
 
@@ -57,6 +65,8 @@ export const TextArea: React.FC<TextAreaProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  // Typed text grows with the user's font size, so its line height must grow too (or lines overlap).
+  const { fontScale } = useWindowDimensions();
   const [isFocused, setIsFocused] = useState(false);
 
   const currentState: TextAreaState = disabled
@@ -105,6 +115,7 @@ export const TextArea: React.FC<TextAreaProps> = ({
             backgroundColor,
             borderColor,
             minHeight,
+            lineHeight: TEXT_AREA_LINE_HEIGHT * Math.max(1, fontScale),
             borderRadius: theme.textFieldBorderRadius,
             ...(maxHeight && { maxHeight }),
           },
@@ -137,6 +148,9 @@ export const TextArea: React.FC<TextAreaProps> = ({
   );
 };
 
+/** Figma 14/20 body text; line height scales with the user's font size. */
+const TEXT_AREA_LINE_HEIGHT = 20;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -151,7 +165,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: 8,
     fontSize: 14,
-    lineHeight: 20,
   },
   helperText: {
     marginTop: 4,

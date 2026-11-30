@@ -9,12 +9,13 @@
 import React from "react";
 import {
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+// Shared Text scales font size and line height together, so the label never clips at large text.
+import { Text } from "../../../atoms";
 import LinearGradient from "react-native-linear-gradient";
 import GoProRosette from "../../../assets/collection/details/bird/go_pro_rosette.svg";
 import GoProRibbon from "../../../assets/collection/details/bird/go_pro_ribbon.svg";
@@ -53,7 +54,9 @@ export function GoProGateButton({ onPress, style }: Props) {
         angle={162.6}
         style={styles.pill}
       >
-        <Text style={styles.label}>{GO_PRO_LABEL}</Text>
+        <Text numberOfLines={2} style={styles.label}>
+          {GO_PRO_LABEL}
+        </Text>
         <View style={styles.icon} pointerEvents="none">
           <GoProRosette width={19.29} height={20.16} style={styles.rosette} />
           <GoProRibbon width={17.02} height={20.49} style={styles.ribbon} />

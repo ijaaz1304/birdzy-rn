@@ -190,7 +190,7 @@ const AppCard: React.FC<Props> = React.memo(
           <AppText
             variant="body16"
             color={colors.textPrimary}
-            numberOfLines={2}
+            numberOfLines={3}
             ellipsizeMode="tail"
             style={styles.title}
           >

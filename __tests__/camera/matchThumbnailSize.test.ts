@@ -16,3 +16,17 @@ describe("possible-match photo size under font scaling", () => {
     expect(getMatchThumbnailSize(3)).toBe(72);
   });
 });
+
+describe("sound-match card layout under font scaling", () => {
+  const { shouldStackSoundMatchCard } = jest.requireActual(
+    "../../src/features/camera/matchThumbnailSize"
+  );
+  test("one row (photo · name · play) at default and slightly larger text", () => {
+    expect(shouldStackSoundMatchCard(1)).toBe(false);
+    expect(shouldStackSoundMatchCard(1.15)).toBe(false);
+  });
+  test("name and details move to a full-width row below at large text", () => {
+    expect(shouldStackSoundMatchCard(1.3)).toBe(true);
+    expect(shouldStackSoundMatchCard(2)).toBe(true);
+  });
+});

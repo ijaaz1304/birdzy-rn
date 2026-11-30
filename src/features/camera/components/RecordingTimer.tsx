@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { APP_COLORS } from "../../../config/colors";
+import { useTheme } from "../../../hooks/useTheme";
 import { FONTS } from "../../../common/typography";
 import { soundIdentifyRecordingService } from "../../../services/audio/soundIdentifyRecording.service";
 import { RECORDING_TIMER_INTERVAL_MS } from "../constants/soundRecording.constants";
 import { formatSoundHms } from "../utils/soundCrop";
 import { logSoundRenderCount } from "../utils/soundRecordLog";
 
-const TIMER_PILL_COLOR = APP_COLORS.createButtonFg;
 
 /** Isolated timer — only this subtree re-renders on tick. */
 export const RecordingTimer = React.memo(function RecordingTimer() {
   logSoundRenderCount("RecordingTimer");
+  /** Figma 8890:125340: timer pill uses surface-brand-1 (the primary CTA purple). */
+  const pillColor = useTheme().colors.primaryCTA;
   const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export const RecordingTimer = React.memo(function RecordingTimer() {
   }, []);
 
   return (
-    <View style={[styles.timerPill, { backgroundColor: TIMER_PILL_COLOR }]}>
+    <View style={[styles.timerPill, { backgroundColor: pillColor }]}>
       <Text style={styles.timerText}>{formatSoundHms(elapsedSec)}</Text>
     </View>
   );

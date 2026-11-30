@@ -81,7 +81,13 @@ export const MyBirdsScreen: React.FC = () => {
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <NavBackIcon color={theme.colors.text} />
         </TouchableOpacity>
-        <Text variant="title" size="medium" weight="semibold">
+        <Text
+          variant="title"
+          size="medium"
+          weight="semibold"
+          numberOfLines={2}
+          style={styles.headerTitle}
+        >
           {collectionConfig.myItems.title}
         </Text>
         <View style={styles.placeholder} />
@@ -156,6 +162,11 @@ export const MyBirdsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   headerPadding: {
     padding: spacing[4],
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: "center",
+    marginHorizontal: spacing[2],
   },
   placeholder: {
     width: 24,

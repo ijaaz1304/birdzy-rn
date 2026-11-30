@@ -246,7 +246,7 @@ export function SoundRecordingCropContent({
                     {
                       borderColor: selected
                         ? colors.primaryCTA
-                        : colors.border0,
+                        : colors.borderPrimary,
                       backgroundColor: selected
                         ? colors.primaryCTA
                         : "transparent",
@@ -288,7 +288,10 @@ export function SoundRecordingCropContent({
             <View
               style={[
                 styles.locationCard,
-                { backgroundColor: colors.surfaceSecondary },
+                {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderColor: colors.border0,
+                },
               ]}
             >
               <Text
@@ -307,7 +310,10 @@ export function SoundRecordingCropContent({
             <TouchableOpacity
               style={[
                 styles.locationCard,
-                { backgroundColor: colors.surfaceSecondary },
+                {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderColor: colors.border0,
+                },
               ]}
               onPress={() => openCustomLocationSheet()}
               activeOpacity={0.85}
@@ -323,39 +329,43 @@ export function SoundRecordingCropContent({
           )}
         </View>
 
-        <View style={styles.footer}>
-          {isAnalyzing ? (
-            <View style={styles.analysingRow}>
-              <ActivityIndicator color={colors.primaryCTA} />
-              <Text
-                style={[styles.analysingText, { color: colors.textPrimary }]}
-              >
-                {actionLabel}
-              </Text>
-            </View>
-          ) : (
-            <TouchableOpacity
-              style={[
-                styles.cta,
-                { backgroundColor: colors.primaryCTA },
-                !canIdentify && styles.ctaDisabled,
-              ]}
-              onPress={goIdentify}
-              disabled={!canIdentify}
-              activeOpacity={0.85}
+      </ScrollView>
+      {/* Figma: primary action pinned under the scrolling content, always visible. */}
+      <View style={styles.footer}>
+        {isAnalyzing ? (
+          <View style={styles.analysingRow}>
+            <ActivityIndicator color={colors.primaryCTA} />
+            <Text
+              style={[styles.analysingText, { color: colors.textPrimary }]}
             >
-              <Text style={[styles.ctaLabel, { color: colors.onPrimary }]}>
-                {copy.identifyBird}
-              </Text>
-            </TouchableOpacity>
-          )}
-          {!isAnalyzing ? (
-            <Text style={[styles.subCta, { color: colors.textSecondary }]}>
               {actionLabel}
             </Text>
-          ) : null}
-        </View>
-      </ScrollView>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[
+              styles.cta,
+              { backgroundColor: colors.primaryCTA },
+              !canIdentify && styles.ctaDisabled,
+            ]}
+            onPress={goIdentify}
+            disabled={!canIdentify}
+            activeOpacity={0.85}
+          >
+            <Text
+              numberOfLines={2}
+              style={[styles.ctaLabel, { color: colors.onPrimary }]}
+            >
+              {copy.identifyBird}
+            </Text>
+          </TouchableOpacity>
+        )}
+        {!isAnalyzing ? (
+          <Text style={[styles.subCta, { color: colors.textSecondary }]}>
+            {actionLabel}
+          </Text>
+        ) : null}
+      </View>
       <LimitReachedBottomSheet
         visible={showUpgradeSheet}
         onClose={closeUpgradeSheet}
@@ -419,6 +429,8 @@ const styles = StyleSheet.create({
   },
   chips: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     gap: 8,
   },
   chip: {
@@ -444,7 +456,8 @@ const styles = StyleSheet.create({
   locationCard: {
     width: "100%",
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: 8,
+    borderWidth: 1,
     padding: 12,
     flexDirection: "row",
     alignItems: "center",
@@ -468,7 +481,9 @@ const styles = StyleSheet.create({
   },
   cta: {
     width: "100%",
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
@@ -498,6 +513,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   analysingText: {
+    flexShrink: 1,
     fontFamily: FONTS.medium,
     fontSize: 16,
     lineHeight: 24,

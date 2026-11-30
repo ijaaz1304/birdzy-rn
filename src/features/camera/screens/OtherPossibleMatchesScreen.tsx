@@ -57,7 +57,10 @@ import { HIT_SLOP } from "../../../constants/uiConstants";
 import { saveUnknownSoundRecording } from "../utils/saveSoundRecording";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { shareMushroom } from "../../../utils/shareUtils";
-import { getMatchThumbnailSize } from "../matchThumbnailSize";
+import {
+  getMatchThumbnailSize,
+  shouldStackSoundMatchCard,
+} from "../matchThumbnailSize";
 
 const CARD_IMAGE_WIDTH = POSSIBLE_MATCH_THUMBNAIL_WIDTH;
 const CARD_IMAGE_HEIGHT = POSSIBLE_MATCH_THUMBNAIL_HEIGHT;
@@ -88,6 +91,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   const { fontScale } = useWindowDimensions();
   const thumbSize = getMatchThumbnailSize(fontScale);
   const thumbSizeStyle = { width: thumbSize, height: thumbSize };
+  const stackSoundCards = shouldStackSoundMatchCard(fontScale);
   const [headerHeight, setHeaderHeight] = useState(52);
   const theme = useTheme();
   const colors = theme.colors;
@@ -529,6 +533,30 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     const soundUrls: string[] | undefined =
       item?.match?.soundUrls ?? item?.soundUrls;
     const isPlaying = playingId === itemKey;
+    const matchCopy = (
+      <>
+        <Text
+          numberOfLines={2}
+          style={[styles.matchName, { color: colors.textPrimary }]}
+        >
+          {displayName}
+        </Text>
+        {scientific ? (
+          <Text
+            numberOfLines={2}
+            style={[styles.soundScientific, { color: colors.textSecondary }]}
+          >
+            {scientific}
+          </Text>
+        ) : null}
+        <Text
+          numberOfLines={2}
+          style={[styles.soundMeta, { color: colors.textSecondary }]}
+        >
+          {soundStamp}  •  {soundPlace}
+        </Text>
+      </>
+    );
 
     return (
       <TouchableOpacity
@@ -539,6 +567,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         <View
           style={[
             styles.soundMatchCard,
+            stackSoundCards && styles.soundMatchCardStacked,
             { borderColor: cardBorder, backgroundColor: cardBg },
           ]}
         >
@@ -566,28 +595,12 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               />
             )}
           </View>
-          <View style={styles.soundMatchCopy}>
-            <Text
-              numberOfLines={2}
-              style={[styles.matchName, { color: colors.textPrimary }]}
-            >
-              {displayName}
-            </Text>
-            {scientific ? (
-              <Text
-                numberOfLines={2}
-                style={[styles.soundScientific, { color: colors.textSecondary }]}
-              >
-                {scientific}
-              </Text>
-            ) : null}
-            <Text
-              numberOfLines={2}
-              style={[styles.soundMeta, { color: colors.textSecondary }]}
-            >
-              {soundStamp}  •  {soundPlace}
-            </Text>
-          </View>
+          {/* Large text: name/details move below the photo and play button (full width). */}
+          {stackSoundCards ? (
+            <View style={styles.soundMatchTopSpacer} />
+          ) : (
+            <View style={styles.soundMatchCopy}>{matchCopy}</View>
+          )}
           {soundUrls?.length ? (
             <SoundPlayButton
               isPlaying={isPlaying}
@@ -598,6 +611,9 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           ) : (
             <View style={styles.soundPlaySpacer} />
           )}
+          {stackSoundCards ? (
+            <View style={styles.soundMatchCopyStacked}>{matchCopy}</View>
+          ) : null}
         </View>
       </TouchableOpacity>
     );
@@ -1208,27 +1224,39 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
+  /** Figma Bird Sound Card (8908:89892): 64pt photo, 12pt corners. */
   soundThumbWrap: {
     width: 64,
     height: 64,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
     overflow: "hidden",
   },
   soundThumb: {
     width: 64,
     height: 64,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
   },
   soundMatchCopy: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
+  /** Large text: photo + play stay on the first row, copy wraps to a full-width row below. */
+  soundMatchCardStacked: {
+    flexWrap: "wrap",
+    rowGap: 12,
+  },
+  soundMatchTopSpacer: {
+    flex: 1,
+  },
+  soundMatchCopyStacked: {
+    width: "100%",
+    gap: 2,
+  },
   soundScientific: {
     fontFamily: FONTS.regular,
     fontSize: 12,
     lineHeight: 16,
-    fontStyle: "italic",
   },
   soundMeta: {
     fontFamily: FONTS.regular,

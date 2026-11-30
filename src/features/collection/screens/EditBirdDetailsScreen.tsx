@@ -11,7 +11,7 @@ import React, {
   useEffect,
   useRef,
 } from "react";
-import { View, ViewStyle, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput } from "react-native";
+import { View, ViewStyle, StyleSheet, ScrollView, TouchableOpacity, Modal, TextInput, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { showAlert } from "../../../store/alert.store";
 import { useToast } from "../../../hooks";
@@ -199,6 +199,8 @@ export const EditBirdDetailsScreen: React.FC = () => {
     () => ({
       labelTextColor: LABEL_COLOR,
       buttonBackgroundColor: INPUT_BG,
+      // Doc: long values (e.g. taxonomy names) wrap to 2 lines at large text instead of cutting off.
+      valueNumberOfLines: 2,
     }),
     [LABEL_COLOR, INPUT_BG]
   );
@@ -476,6 +478,9 @@ export const EditBirdDetailsScreen: React.FC = () => {
 
   const isFormValid = isDirty;
 
+  // Typed text inputs grow with the user's font size; their line height must grow with it too.
+  const { fontScale } = useWindowDimensions();
+
   const sectionTitleStyle = [
     typography.title.xsmallBold,
     { color: colors.textPrimary },
@@ -690,8 +695,8 @@ export const EditBirdDetailsScreen: React.FC = () => {
             variant="title"
             size="medium"
             weight="bold"
-            style={{ color: colors.textPrimary }}
-            numberOfLines={1}
+            style={{ color: colors.textPrimary, textAlign: "center" }}
+            numberOfLines={2}
           >
             {COLLECTION_STRINGS.screens.editBird}
           </Text>
@@ -808,15 +813,20 @@ export const EditBirdDetailsScreen: React.FC = () => {
                 <Text
                   variant="label"
                   size="small"
-                  style={{ color: LABEL_COLOR }}
+                  numberOfLines={2}
+                  style={[styles.locationLabel, { color: LABEL_COLOR }]}
                 >
                   Custom Location
                 </Text>
-                <TouchableOpacity onPress={() => setShowLocationPicker(true)}>
+                <TouchableOpacity
+                  onPress={() => setShowLocationPicker(true)}
+                  style={styles.markOnMapButton}
+                >
                   <Text
                     variant="label"
                     size="small"
                     weight="medium"
+                    numberOfLines={2}
                     style={styles.markOnMap}
                   >
                     Mark on map
@@ -838,7 +848,10 @@ export const EditBirdDetailsScreen: React.FC = () => {
                   resizeMode="contain"
                 />
                 <TextInput
-                  style={[styles.locationTextInput, { color: INPUT_TEXT }]}
+                  style={[
+                    styles.locationTextInput,
+                    { color: INPUT_TEXT, lineHeight: 24 * Math.max(1, fontScale) },
+                  ]}
                   value={formData.customLocation || ""}
                   onChangeText={(text) => updateField("customLocation", text)}
                   placeholder="Enter location"
@@ -923,7 +936,8 @@ export const EditBirdDetailsScreen: React.FC = () => {
                 variant="label"
                 size="medium"
                 weight="semibold"
-                style={{ color: TAB_ACTIVE_COLOR }}
+                numberOfLines={2}
+                style={{ color: TAB_ACTIVE_COLOR, textAlign: "center" }}
               >
                 {COLLECTION_STRINGS.buttons.goToSoundLibrary}
               </Text>
@@ -1188,7 +1202,13 @@ export const EditBirdDetailsScreen: React.FC = () => {
         >
           <View style={{ flex: 1 }}>
             <View style={styles.locationModalHeader}>
-              <Text variant="title" size="medium" weight="semibold">
+              <Text
+                variant="title"
+                size="medium"
+                weight="semibold"
+                numberOfLines={2}
+                style={styles.locationModalTitle}
+              >
                 Select Location
               </Text>
               <TouchableOpacity onPress={() => setShowLocationPicker(false)}>
@@ -1303,10 +1323,15 @@ const styles = StyleSheet.create({
   taxonomyFields: { gap: spacing[2] },
   locationLabelRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
+    columnGap: spacing[3],
+    rowGap: 4,
     marginBottom: 8,
   },
+  locationLabel: { flexShrink: 1 },
+  markOnMapButton: { flexShrink: 1 },
   markOnMap: {
     color: MARK_ON_MAP_COLOR,
     textDecorationLine: "underline",
@@ -1328,7 +1353,6 @@ const styles = StyleSheet.create({
   locationTextInput: {
     flex: 1,
     fontSize: 16,
-    lineHeight: 24,
     paddingVertical: 0,
   },
   bottomBar: {
@@ -1357,6 +1381,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: spacing[4],
   },
+  locationModalTitle: { flexShrink: 1, marginRight: spacing[3] },
   locationModalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

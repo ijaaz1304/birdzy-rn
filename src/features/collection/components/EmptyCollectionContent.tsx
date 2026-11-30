@@ -9,7 +9,6 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Text as RNText,
   useWindowDimensions,
 } from "react-native";
 import Feather from "react-native-vector-icons/Feather";
@@ -87,14 +86,17 @@ export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
           styles.ctaButton,
           {
             backgroundColor: colors.surfaceBrand,
-            width: imageSize.width,
+            // Figma width at default text; grows (never past the screen) when the label needs more room.
+            minWidth: imageSize.width,
           },
         ]}
         onPress={onCtaPress}
         activeOpacity={0.85}
       >
         <Feather name="plus" size={22} color={ctaTextColor} />
-        <RNText style={styles.ctaLabel}>{ctaLabel}</RNText>
+        <Text numberOfLines={2} style={styles.ctaLabel}>
+          {ctaLabel}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -129,6 +131,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
+    maxWidth: "100%",
     gap: spacing[2],
     minHeight: 52,
     paddingHorizontal: spacing[6],
@@ -136,6 +139,8 @@ const styles = StyleSheet.create({
     borderRadius: 26,
   },
   ctaLabel: {
+    flexShrink: 1,
+    textAlign: "center",
     color: APP_COLORS.modalTextOnPrimary,
     fontFamily: FONTS.bold,
     fontSize: 16,

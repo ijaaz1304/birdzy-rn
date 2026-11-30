@@ -93,6 +93,7 @@ export const CreateCollectionScreen: React.FC = () => {
           variant="title"
           size="medium"
           weight="semibold"
+          numberOfLines={2}
           style={styles.title}
         >
           Create Collection
@@ -157,6 +158,8 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     textAlign: "center",
+    // Clear the absolute close button on the right (and mirror it on the left) so large text never runs under it.
+    paddingHorizontal: 40,
   },
   closeButton: {
     position: "absolute",

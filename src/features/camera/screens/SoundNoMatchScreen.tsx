@@ -11,12 +11,13 @@ import {
   TouchableOpacity,
   View,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DetailsMoreReportDark,
   DetailsMoreReportLight,
@@ -26,6 +27,7 @@ import {
 } from "../../../assets";
 import { Text, NavBackIcon } from "../../../atoms";
 import { APP_COLORS } from "../../../config/colors";
+import { LIGHT_COLORS } from "../../../design-system/colors";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { FONTS } from "../../../common/typography";
 import { Radius } from "../../../design";
@@ -40,6 +42,7 @@ import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
 import { formatSoundStamp } from "../utils/soundCrop";
+import { getSoundHeroSize } from "../soundHeroSize";
 import { saveUnknownSoundRecording } from "../utils/saveSoundRecording";
 import { canAddAudioGalleryClip } from "../../../services/session/audioGalleryLimit.service";
 import { navigateToSubscriptionMain } from "../../../utils/navigation";
@@ -57,7 +60,18 @@ type Nav = NativeStackNavigationProp<CameraStackParamList, "SoundNoMatch">;
 export const SoundNoMatchScreen: React.FC = () => {
   const theme = useTheme();
   const colors = theme.colors;
+  const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const heroSize = getSoundHeroSize(fontScale);
+  const [headerHeight, setHeaderHeight] = useState(72);
   const isDark = useIsDark();
+  /** Figma 8890:125343 disabled Try Again: surface-disabled #D1D1D1, text disabled #B0B0B0. */
+  const disabledCtaBg = isDark
+    ? colors.borderSecondary
+    : LIGHT_COLORS.surface.disabled.hex;
+  const disabledCtaText = isDark
+    ? colors.textTertiary
+    : LIGHT_COLORS.text.disabled.hex;
   const { showToast } = useToast();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
@@ -203,7 +217,10 @@ export const SoundNoMatchScreen: React.FC = () => {
         <FindYourBirdBackground />
         <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
           <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-          <View style={styles.header}>
+          <View
+            style={styles.header}
+            onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
+          >
             <TouchableOpacity
               onPress={handleBack}
               style={styles.headerIcon}
@@ -238,6 +255,9 @@ export const SoundNoMatchScreen: React.FC = () => {
               <View
                 style={[
                   styles.menu,
+                  // Overlay starts at the screen top (SafeAreaView padding does not offset
+                  // absolute children), so sit below the status bar and the measured header.
+                  { top: insets.top + headerHeight },
                   {
                     backgroundColor: isDark
                       ? colors.surfacePrimary
@@ -324,7 +344,10 @@ export const SoundNoMatchScreen: React.FC = () => {
                 <View
                   style={[
                     styles.locationCard,
-                    { backgroundColor: colors.surfaceSecondary },
+                    {
+                      backgroundColor: colors.surfaceSecondary,
+                      borderColor: colors.border0,
+                    },
                   ]}
                 >
                   <Text
@@ -344,7 +367,7 @@ export const SoundNoMatchScreen: React.FC = () => {
               <View style={styles.emptyWrap}>
                 <AppImage
                   source={Images.soundLibraryEmptyBird}
-                  style={styles.emptyArt}
+                  style={heroSize}
                   resizeMode="contain"
                 />
                 <Text
@@ -372,17 +395,18 @@ export const SoundNoMatchScreen: React.FC = () => {
                   {
                     backgroundColor: showLocationAsGranted
                       ? colors.primaryCTA
-                      : colors.borderSecondary,
+                      : disabledCtaBg,
                   },
                 ]}
               >
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.primaryBtnLabel,
                     {
                       color: showLocationAsGranted
                         ? "#FFFFFF"
-                        : colors.textTertiary,
+                        : disabledCtaText,
                     },
                   ]}
                 >
@@ -403,6 +427,7 @@ export const SoundNoMatchScreen: React.FC = () => {
                 ]}
               >
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.secondaryBtnLabel,
                     { color: colors.textPrimary },
@@ -471,7 +496,6 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: "absolute",
-    top: 52,
     right: 12,
     minWidth: 180,
     borderRadius: Radius.md,
@@ -502,7 +526,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   locationCard: {
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
     padding: 12,
   },
   locationText: {
@@ -520,10 +545,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 16,
     paddingBottom: 24,
-  },
-  emptyArt: {
-    width: 219,
-    height: 168,
   },
   emptyTitle: {
     fontFamily: FONTS.medium,
@@ -544,26 +565,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   primaryBtn: {
-    minHeight: 48,
+    minHeight: 44,
     paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryBtnLabel: {
+    textAlign: "center",
     fontFamily: FONTS.medium,
     fontSize: 16,
     lineHeight: 24,
   },
   secondaryBtn: {
-    minHeight: 48,
+    minHeight: 44,
     paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   secondaryBtnLabel: {
+    textAlign: "center",
     fontFamily: FONTS.medium,
     fontSize: 16,
     lineHeight: 24,

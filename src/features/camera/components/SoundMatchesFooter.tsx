@@ -25,13 +25,16 @@ export function SoundCantFindSection({
     <View
       style={[
         styles.cantFind,
-        { backgroundColor: theme.colors.surfaceSecondary },
+        {
+          backgroundColor: theme.colors.surfaceSecondary,
+          borderColor: theme.colors.border0,
+        },
       ]}
     >
       <Text style={[styles.title, { color: theme.colors.textPrimary }]}>
         {copy.cantFindTitle}
       </Text>
-      <Text style={[styles.body, { color: theme.colors.textTertiary }]}>
+      <Text style={[styles.body, { color: theme.colors.textSecondary }]}>
         {copy.cantFindBody}
       </Text>
       <TouchableOpacity
@@ -43,8 +46,11 @@ export function SoundCantFindSection({
           {copy.saveRecording}
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={onReport} hitSlop={8}>
-        <Text style={[styles.report, { color: theme.colors.primaryCTA }]}>
+      <TouchableOpacity onPress={onReport} style={styles.reportBtn}>
+        <Text
+          numberOfLines={2}
+          style={[styles.report, { color: theme.colors.primaryCTA }]}
+        >
           {copy.reportNoMatches}
         </Text>
       </TouchableOpacity>
@@ -62,25 +68,26 @@ export function SoundMatchesFooter({
   return <SoundCantFindSection onSave={onSave} onReport={onReport} />;
 }
 
+/** Figma "Base" box under sound matches (8908:89892): left-aligned copy, full-width actions. */
 const styles = StyleSheet.create({
   cantFind: {
     marginTop: 8,
-    borderRadius: Radius.md,
-    padding: 16,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 16,
     gap: 8,
-    alignItems: "center",
   },
   title: {
     fontFamily: FONTS.bold,
     fontSize: 16,
     lineHeight: 24,
-    textAlign: "center",
   },
   body: {
     fontFamily: FONTS.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
+    fontSize: 16,
+    lineHeight: 24,
+    letterSpacing: -0.16,
   },
   save: {
     marginTop: 8,
@@ -88,20 +95,29 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 24,
+    borderRadius: 48,
     alignItems: "center",
     justifyContent: "center",
   },
   saveLabel: {
-    fontFamily: FONTS.medium,
+    textAlign: "center",
+    fontFamily: FONTS.bold,
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 20,
     color: "#FFFFFF",
   },
+  reportBtn: {
+    alignSelf: "stretch",
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   report: {
-    fontFamily: FONTS.medium,
-    fontSize: 14,
-    lineHeight: 20,
     textAlign: "center",
+    fontFamily: FONTS.bold,
+    fontSize: 16,
+    lineHeight: 20,
   },
 });

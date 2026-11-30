@@ -3,7 +3,12 @@
  */
 
 import React, { useEffect } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import {
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -20,7 +25,10 @@ import { LiveSpectrogramView } from "./LiveSpectrogramView";
 import { SoundPlayButton } from "./SoundPlayButton";
 
 const HANDLE_COLOR = "#F2546A";
-const TRACK_HEIGHT = 112;
+/** Figma crop track (8908:90380): 100pt tall, 8pt corners. */
+const TRACK_HEIGHT = 100;
+/** Figma width of a selection time marker at default text. */
+const TIME_MARK_WIDTH = 48;
 
 type Props = {
   columns: number[][];
@@ -46,6 +54,7 @@ export function RecordedSoundPreview({
   onSelectionStartChange,
 }: Props) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const isDark = useIsDark();
   const colors = theme.colors;
   const trackBg = isDark ? "#2C2C30" : "#ECECEF";
@@ -124,8 +133,18 @@ export function RecordedSoundPreview({
   const selectionEndSec = Math.min(durationSec, selectionStartSec + windowSec);
   const startLabelRatio = ratio(selectionStartSec, durationSec);
   const endLabelRatio = ratio(selectionEndSec, durationSec);
-  const showStartLabel = startLabelRatio > 0.12;
-  const showEndLabel = endLabelRatio < 0.88 && endLabelRatio - startLabelRatio > 0.1;
+  // Time markers grow with the user's font size, so the gap they need along the track grows too.
+  // Markers must also clear the fixed 00:00 / total labels at both ends, not just each other.
+  const labelGap = 0.12 * Math.max(1, fontScale);
+  const edgeGap = 0.17 * Math.max(1, fontScale);
+  const showStartLabel =
+    startLabelRatio > edgeGap && startLabelRatio < 1 - edgeGap;
+  const showEndLabel =
+    endLabelRatio > edgeGap &&
+    endLabelRatio < 1 - edgeGap &&
+    (!showStartLabel || endLabelRatio - startLabelRatio > labelGap);
+  const markWidth = TIME_MARK_WIDTH * Math.max(1, fontScale);
+  const markStyle = { width: markWidth, marginLeft: -markWidth / 2 };
   const selectedLabel = copy.selectedWindow.replace(
     "{seconds}",
     String(Math.max(1, Math.round(windowSec)))
@@ -187,7 +206,7 @@ export function RecordedSoundPreview({
       </View>
 
       <View style={styles.times}>
-        <Text style={[styles.time, { color: colors.textPrimary }]}>
+        <Text style={[styles.time, { color: colors.primaryCTA }]}>
           {formatSoundMmSs(0)}
         </Text>
         {showStartLabel ? (
@@ -195,6 +214,7 @@ export function RecordedSoundPreview({
             style={[
               styles.time,
               styles.timeMark,
+              markStyle,
               { left: `${startLabelRatio * 100}%`, color: colors.primaryCTA },
             ]}
           >
@@ -206,13 +226,14 @@ export function RecordedSoundPreview({
             style={[
               styles.time,
               styles.timeMark,
+              markStyle,
               { left: `${endLabelRatio * 100}%`, color: colors.primaryCTA },
             ]}
           >
             {formatSoundMmSs(selectionEndSec)}
           </Text>
         ) : null}
-        <Text style={[styles.time, { color: colors.textPrimary }]}>
+        <Text style={[styles.time, { color: colors.primaryCTA }]}>
           {formatSoundMmSs(durationSec)}
         </Text>
       </View>
@@ -269,16 +290,20 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    columnGap: 12,
+    rowGap: 4,
   },
   headerTitle: {
+    flexShrink: 1,
     fontFamily: FONTS.bold,
     fontSize: 16,
     lineHeight: 24,
   },
   headerMeta: {
+    flexShrink: 1,
     fontFamily: FONTS.regular,
     fontSize: 14,
     lineHeight: 20,
@@ -286,7 +311,7 @@ const styles = StyleSheet.create({
   track: {
     width: "100%",
     height: TRACK_HEIGHT,
-    borderRadius: 16,
+    borderRadius: 8,
     overflow: "hidden",
     justifyContent: "center",
   },
@@ -329,7 +354,7 @@ const styles = StyleSheet.create({
   },
   times: {
     width: "100%",
-    height: 20,
+    minHeight: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -341,8 +366,6 @@ const styles = StyleSheet.create({
   },
   timeMark: {
     position: "absolute",
-    width: 48,
-    marginLeft: -24,
     textAlign: "center",
   },
   hintRow: {
@@ -353,6 +376,7 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   hint: {
+    flexShrink: 1,
     fontFamily: FONTS.regular,
     fontSize: 13,
     lineHeight: 18,

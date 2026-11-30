@@ -12,6 +12,7 @@ import {
   Animated,
   Easing,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { Images } from "../../../assets";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,6 +28,7 @@ import { RecordingControls } from "../components/RecordingControls";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { formatSoundStamp } from "../utils/soundCrop";
+import { getSoundHeroSize } from "../soundHeroSize";
 import {
   checkMicrophonePermission,
   openDeviceSettings,
@@ -59,6 +61,8 @@ export const SoundIdentifyScreen: React.FC = () => {
   logSoundRenderCount("SoundIdentifyScreen");
   const theme = useTheme();
   const colors = theme.colors;
+  const { fontScale } = useWindowDimensions();
+  const heroSize = getSoundHeroSize(fontScale);
   const navigation = useNavigation<Nav>();
   const {
     location,
@@ -242,7 +246,10 @@ export const SoundIdentifyScreen: React.FC = () => {
     <View
       style={[
         styles.locationCard,
-        { backgroundColor: colors.surfaceSecondary },
+        {
+          backgroundColor: colors.surfaceSecondary,
+          borderColor: colors.border0,
+        },
       ]}
     >
       <Text style={[styles.locationCopy, { color: colors.textPrimary }]}>
@@ -259,7 +266,10 @@ export const SoundIdentifyScreen: React.FC = () => {
     <TouchableOpacity
       style={[
         styles.locationCard,
-        { backgroundColor: colors.surfaceSecondary },
+        {
+          backgroundColor: colors.surfaceSecondary,
+          borderColor: colors.border0,
+        },
       ]}
       onPress={() => openCustomLocationSheet()}
       activeOpacity={0.85}
@@ -295,7 +305,7 @@ export const SoundIdentifyScreen: React.FC = () => {
             <View style={styles.entryMiddle}>
               <AppImage
                 source={Images.soundIdentifyHero}
-                style={styles.hero}
+                style={heroSize}
                 resizeMode="contain"
               />
               <View style={styles.entryCopy}>
@@ -480,10 +490,6 @@ const styles = StyleSheet.create({
     gap: 24,
     width: "100%",
   },
-  hero: {
-    width: 219,
-    height: 168,
-  },
   entryCopy: {
     gap: 8,
     width: "100%",
@@ -528,6 +534,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     paddingHorizontal: 20,
     paddingTop: 16,
+    // Keeps the listening status clear of the location card when large text fills the screen.
+    gap: 24,
     justifyContent: "space-between",
     paddingBottom: 12,
   },
@@ -565,6 +573,9 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
   meta: {
+    // Shrink so a long place name wraps inside the screen instead of running off both edges.
+    flexShrink: 1,
+    textAlign: "center",
     fontFamily: FONTS.regular,
     fontSize: 16,
     lineHeight: 24,
@@ -587,6 +598,7 @@ const styles = StyleSheet.create({
     width: "100%",
     minHeight: 48,
     borderRadius: 12,
+    borderWidth: 1,
     padding: 12,
     flexDirection: "row",
     alignItems: "center",

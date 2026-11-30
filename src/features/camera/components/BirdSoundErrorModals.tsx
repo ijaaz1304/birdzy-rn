@@ -4,14 +4,18 @@
 
 import { AppImage } from "@/components/AppImage";
 import React from "react";
-import { Modal, StyleSheet, TouchableOpacity } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { Text, Button } from "../../../atoms";
 import { Images } from "../../../assets";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { useTheme } from "../../../hooks/useTheme";
-import { getPopupPrimaryCtaStyle } from "../../../design-system/modalTokens";
+import {
+  getPopupPrimaryCtaStyle,
+  getPopupSecondaryCtaStyle,
+  getPopupSecondaryCtaTextColor,
+} from "../../../design-system/modalTokens";
 import { spacing } from "../../../design-system/spacing";
 import { Radius } from "../../../design";
 
@@ -46,49 +50,63 @@ function SoundErrorModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity
-          activeOpacity={1}
+      <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityLabel={dismissLabel}
+        />
+        {/* Card grows with its content up to the screen height; it scrolls only when the
+            text no longer fits (large font sizes on short screens). */}
+        <View
           style={[
             styles.card,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
-          onPress={(e) => e.stopPropagation()}
         >
-          {iconImage ? (
-            <AppImage
-              source={iconImage}
-              style={styles.errorIconImage}
-              resizeMode="contain"
-            />
-          ) : icon ? (
-            <MaterialIcons name={icon} size={48} color={iconColor} />
-          ) : null}
-          <Text variant="title" size="medium" weight="bold" style={styles.title}>
-            {title}
-          </Text>
-          <Text variant="body" size="medium" color="textSecondary" style={styles.message}>
-            {message}
-          </Text>
-          {onRetry ? (
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.cardContent}
+          >
+            {iconImage ? (
+              <AppImage
+                source={iconImage}
+                style={styles.errorIconImage}
+                resizeMode="contain"
+              />
+            ) : icon ? (
+              <MaterialIcons name={icon} size={48} color={iconColor} />
+            ) : null}
+            <Text variant="title" size="medium" weight="bold" style={styles.title}>
+              {title}
+            </Text>
+            <Text variant="body" size="medium" color="textSecondary" style={styles.message}>
+              {message}
+            </Text>
+            {onRetry ? (
+              <Button
+                title={retryLabel}
+                variant="primary"
+                size="large"
+                fullWidth
+                onPress={onRetry}
+                style={getPopupPrimaryCtaStyle(theme)}
+              />
+            ) : null}
             <Button
-              title={retryLabel}
-              variant="primary"
+              title={dismissLabel}
+              variant="secondary"
               size="large"
               fullWidth
-              onPress={onRetry}
-              style={getPopupPrimaryCtaStyle(theme)}
+              onPress={onClose}
+              // Same white, outlined secondary action as every other popup (e.g. "Not Now").
+              style={getPopupSecondaryCtaStyle(theme)}
+              textStyle={{ color: getPopupSecondaryCtaTextColor(theme) }}
             />
-          ) : null}
-          <Button
-            title={dismissLabel}
-            variant="secondary"
-            size="large"
-            fullWidth
-            onPress={onClose}
-          />
-        </TouchableOpacity>
-      </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -131,8 +149,12 @@ const styles = StyleSheet.create({
     padding: spacing[6],
   },
   card: {
+    maxHeight: "100%",
     borderRadius: Radius.lg,
     borderWidth: 1,
+    overflow: "hidden",
+  },
+  cardContent: {
     padding: spacing[6],
     gap: spacing[3],
     alignItems: "center",

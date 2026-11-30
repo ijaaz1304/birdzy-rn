@@ -335,7 +335,8 @@ export const WishlistScreen: React.FC = () => {
             variant="title"
             size="medium"
             weight="semibold"
-            style={{ color: colors.textPrimary }}
+            numberOfLines={2}
+            style={[styles.headerTitle, { color: colors.textPrimary }]}
           >
             Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
           </Text>
@@ -441,7 +442,11 @@ export const WishlistScreen: React.FC = () => {
               }
               contentContainerStyle={[
                 styles.list,
-                { paddingHorizontal: 0, paddingBottom: listBottomPadding },
+                {
+                  // Two columns get side margins from the row; one column (large text) needs them here.
+                  paddingHorizontal: gridColumns === 1 ? spacing[6] : 0,
+                  paddingBottom: listBottomPadding,
+                },
               ]}
               renderItem={({ item }) => (
                 <View
@@ -517,6 +522,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     padding: spacing[4],
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: "center",
+    marginHorizontal: spacing[2],
   },
   placeholder: {
     width: 36,

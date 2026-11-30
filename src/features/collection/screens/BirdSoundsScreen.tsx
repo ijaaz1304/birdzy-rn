@@ -115,7 +115,10 @@ export const BirdSoundsScreen: React.FC = () => {
           >
             <NavBackIcon color={textPrimary} size={24} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: textPrimary }]}>
+          <Text
+            numberOfLines={2}
+            style={[styles.headerTitle, { color: textPrimary }]}
+          >
             {strings.screenTitle}
           </Text>
           <View style={styles.headerSpacer} />

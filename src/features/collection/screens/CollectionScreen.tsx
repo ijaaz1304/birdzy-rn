@@ -798,7 +798,13 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
           },
         ]}
       >
-        <Text variant="title" size="large" weight="bold">
+        <Text
+          variant="title"
+          size="large"
+          weight="bold"
+          numberOfLines={2}
+          style={styles.headerTitle}
+        >
           Collection
         </Text>
         <TouchableOpacity
@@ -819,7 +825,8 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
             variant="body"
             size="small"
             weight="medium"
-            style={{ color: colors.textPrimary }}
+            numberOfLines={2}
+            style={{ color: colors.textPrimary, textAlign: "center" }}
           >
             {strings.collection.buttons.goToSoundLibrary}
           </Text>
@@ -863,7 +870,13 @@ export const CollectionScreen: React.FC<CollectionScreenProps> = () => {
                 ? [styles.columnWrapper, { paddingHorizontal: Space[6] }]
                 : undefined
             }
-            contentContainerStyle={[styles.list, { paddingBottom: 120 }]}
+            contentContainerStyle={[
+              styles.list,
+              // One column at large text: same side margins as the two-column rows.
+              gridColumns === 1 && { paddingHorizontal: Space[6] },
+              // Keep the last card clear of the Create collection button, which grows with text.
+              { paddingBottom: 76 + 44 * Math.max(1, fontScale) },
+            ]}
             showsVerticalScrollIndicator={false}
             refreshing={refreshing}
             onRefresh={handleRefresh}
@@ -1005,13 +1018,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[3],
     gap: 8,
   },
+  headerTitle: {
+    flexShrink: 1,
+  },
   headerPill: {
-    height: 32,
+    minHeight: 32,
     paddingHorizontal: 12,
+    paddingVertical: 4,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    flexShrink: 0,
+    flexShrink: 1,
   },
   headerPillSecondary: {
     borderWidth: 1,

@@ -12,3 +12,15 @@ export function getMatchThumbnailSize(fontScale: number): number {
   const max = POSSIBLE_MATCH_THUMBNAIL_WIDTH;
   return Math.round(Math.min(max, Math.max(MATCH_THUMBNAIL_MIN_SIZE, (max * 1.2) / scale)));
 }
+
+/** Above this font scale a sound-match card's name column (between photo and play) is too narrow. */
+const SOUND_MATCH_STACK_FONT_SCALE = 1.3;
+
+/**
+ * Sound-match cards keep photo · name · play in one row at default and slightly larger text, and
+ * move the name and details to a full-width row below the photo and play button at large text, so
+ * long single words in bird names never break mid-word.
+ */
+export function shouldStackSoundMatchCard(fontScale: number): boolean {
+  return fontScale >= SOUND_MATCH_STACK_FONT_SCALE;
+}

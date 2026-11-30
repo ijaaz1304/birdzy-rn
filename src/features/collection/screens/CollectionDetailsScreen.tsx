@@ -94,6 +94,8 @@ export const CollectionDetailsScreen: React.FC = () => {
   const [allMinerals, setAllMinerals] = useState<any[]>([]);
   const initialCount = (collectionData as { count?: number })?.count ?? 0;
   const [totalItemCount, setTotalItemCount] = useState(initialCount);
+  /** Bottom edge of the header; the ⋯ menu opens right below it. Figma default ≈ 48pt. */
+  const [headerBottom, setHeaderBottom] = useState(48);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showMenu, setShowMenu] = useState(false);
@@ -546,7 +548,13 @@ export const CollectionDetailsScreen: React.FC = () => {
       edges={["top"]}
     >
       {/* Header */}
-      <View style={[screenStyles.header, { paddingHorizontal: Space[6] }]}>
+      <View
+        style={[screenStyles.header, { paddingHorizontal: Space[6] }]}
+        onLayout={(e) => {
+          const { y, height } = e.nativeEvent.layout;
+          setHeaderBottom(y + height);
+        }}
+      >
         <TouchableOpacity
           onPress={handleBack}
           activeOpacity={0.7}
@@ -558,7 +566,8 @@ export const CollectionDetailsScreen: React.FC = () => {
           variant="title"
           size="large"
           weight="medium"
-          style={{ flex: 1, marginLeft: Space[4] }}
+          numberOfLines={2}
+          style={{ flex: 1, marginLeft: Space[4], marginRight: Space[2] }}
         >
           {`${displayName} (${totalItemCount})`}
         </Text>
@@ -592,6 +601,9 @@ export const CollectionDetailsScreen: React.FC = () => {
             style={[
               styles.menuDropdown,
               {
+                // Opens just under the header, which grows when its title wraps at large text.
+                top: headerBottom,
+                maxWidth: windowWidth - Space[6] * 2,
                 backgroundColor: colors.surfacePrimary,
                 borderColor: colors.border,
               },
@@ -610,7 +622,8 @@ export const CollectionDetailsScreen: React.FC = () => {
               <Text
                 variant="body"
                 size="medium"
-                style={{ marginLeft: Space[2] }}
+                numberOfLines={2}
+                style={[styles.menuItemText, { marginLeft: Space[2] }]}
               >
                 {strings.collection.buttons.renameCollection}
               </Text>
@@ -632,7 +645,11 @@ export const CollectionDetailsScreen: React.FC = () => {
               <Text
                 variant="body"
                 size="medium"
-                style={{ color: colors.error, marginLeft: Space[2] }}
+                numberOfLines={2}
+                style={[
+                  styles.menuItemText,
+                  { color: colors.error, marginLeft: Space[2] },
+                ]}
               >
                 {strings.collection.buttons.deleteCollection}
               </Text>
@@ -747,7 +764,12 @@ export const CollectionDetailsScreen: React.FC = () => {
             }
             contentContainerStyle={[
               screenStyles.scrollContent,
-              { paddingTop: 8, paddingBottom: listBottomPadding },
+              {
+                paddingTop: 8,
+                paddingBottom: listBottomPadding,
+                // One column (large text): same side margins the two-column rows get.
+                paddingHorizontal: gridColumns === 1 ? Space[6] : 0,
+              },
             ]}
             showsVerticalScrollIndicator={false}
             initialNumToRender={10}
@@ -819,7 +841,6 @@ const styles = StyleSheet.create({
   },
   menuDropdown: {
     position: "absolute",
-    top: 48,
     right: 24,
     minWidth: 180,
     borderRadius: Radius.md,
@@ -838,6 +859,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     paddingHorizontal: 12,
+  },
+  menuItemText: {
+    flexShrink: 1,
   },
   menuItemIcon: {
     width: 20,

@@ -35,3 +35,5 @@ if (__DEV__) {
 registerAndroidBackgroundPush();
 
 AppRegistry.registerComponent(appName, () => App);
+
+require('react-native').LogBox.ignoreAllLogs(true); // TEMP-RESPONSIVE-TEST remove before commit

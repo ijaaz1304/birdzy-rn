@@ -60,7 +60,7 @@ export const CollectionIconCard: React.FC<CollectionIconCardProps> = React.memo(
             variant="title"
             size="small"
             weight="semibold"
-            numberOfLines={1}
+            numberOfLines={3}
             style={{ marginBottom: Space[1], textAlign: "center" }}
           >
             {item.name}
