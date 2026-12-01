@@ -221,152 +221,162 @@ export function SoundRecordingCropContent({
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={styles.body}>
-        <View style={isDark ? styles.darkCopy : styles.lightCopy}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {copy.recordedSound}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {copy.cropBody}
-          </Text>
-          {!isDark && (
-            <Text style={[styles.noPhotoNote, { color: colors.textTertiary }]}>
-              {copy.noPhotoRequired}
+        <View style={styles.body}>
+          <View style={isDark ? styles.darkCopy : styles.lightCopy}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {copy.recordedSound}
             </Text>
-          )}
-        </View>
-
-        <View style={styles.chips}>
-          {SOUND_CROP_DURATIONS.filter((item) =>
-            isSoundCropChipAvailable(item, durationSec)
-          ).map((item) => {
-            const selected = chip === item;
-            return (
-              <TouchableOpacity
-                key={item}
-                onPress={() => selectChip(item)}
-                disabled={isAnalyzing}
-                style={[
-                  styles.chip,
-                  {
-                    borderColor: selected
-                      ? colors.primaryCTA
-                      : isDark
-                      ? "#B0B0B0"
-                      : colors.border0,
-                    backgroundColor: selected
-                      ? colors.primaryCTA
-                      : "transparent",
-                    opacity: isAnalyzing ? 0.4 : 1,
-                  },
-                ]}
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              {copy.cropBody}
+            </Text>
+            {!isDark && (
+              <Text
+                style={[styles.noPhotoNote, { color: colors.textTertiary }]}
               >
-                <Text
+                {copy.noPhotoRequired}
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.chips}>
+            {SOUND_CROP_DURATIONS.filter((item) =>
+              isSoundCropChipAvailable(item, durationSec)
+            ).map((item) => {
+              const selected = chip === item;
+              return (
+                <TouchableOpacity
+                  key={item}
+                  onPress={() => selectChip(item)}
+                  disabled={isAnalyzing}
                   style={[
-                    styles.chipLabel,
+                    styles.chip,
                     {
-                      color: selected ? colors.onPrimary : colors.textPrimary,
+                      borderColor: selected
+                        ? colors.primaryCTA
+                        : isDark
+                        ? "#B0B0B0"
+                        : colors.border0,
+                      backgroundColor: selected
+                        ? colors.primaryCTA
+                        : "transparent",
+                      opacity: isAnalyzing ? 0.4 : 1,
                     },
                   ]}
                 >
-                  {item}s
+                  <Text
+                    style={[
+                      styles.chipLabel,
+                      {
+                        color: selected ? colors.onPrimary : colors.textPrimary,
+                      },
+                    ]}
+                  >
+                    {item}s
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <RecordedSoundPreview
+            audioUri={audioUri}
+            columns={spectrogramColumns}
+            durationSec={durationSec}
+            windowSec={windowSec}
+            selectionStartSec={clampedStart}
+            isPlaying={previewing}
+            disabled={isAnalyzing}
+            onTogglePlay={togglePreview}
+            onSelectionStartChange={setStartSec}
+          />
+
+          <Text style={[styles.meta, { color: colors.textSecondary }]}>
+            {stamp} • {place}
+          </Text>
+
+          {!locationOn ? (
+            <View
+              style={[
+                styles.locationCard,
+                { backgroundColor: colors.surfaceSecondary },
+                isDark && [
+                  styles.darkLocationCard,
+                  { borderColor: colors.borderPrimary },
+                ],
+              ]}
+            >
+              <Text
+                style={[styles.locationCopy, { color: colors.textPrimary }]}
+              >
+                {copy.enableLocation}
+              </Text>
+              <Toggle
+                value={false}
+                trackColor={isDark ? { inactive: "#B0B0B0" } : undefined}
+                thumbColor={isDark ? { inactive: "#FFFFFF" } : undefined}
+                onToggle={(on) => {
+                  if (on) handleToggleOn();
+                }}
+              />
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[
+                styles.locationCard,
+                { backgroundColor: colors.surfaceSecondary },
+                isDark && [
+                  styles.darkLocationCard,
+                  { borderColor: colors.borderPrimary },
+                ],
+              ]}
+              onPress={() => openCustomLocationSheet()}
+              activeOpacity={0.85}
+              disabled={isAnalyzing}
+            >
+              <Text
+                style={[styles.locationCopy, { color: colors.textPrimary }]}
+              >
+                {copy.locationSpottedPrefix}
+                <Text style={styles.locationLink}>
+                  {isDark ? `<${place}>` : place}
                 </Text>
-              </TouchableOpacity>
-            );
-          })}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
-        <RecordedSoundPreview
-          columns={spectrogramColumns}
-          durationSec={durationSec}
-          windowSec={windowSec}
-          selectionStartSec={clampedStart}
-          isPlaying={previewing}
-          disabled={isAnalyzing}
-          onTogglePlay={togglePreview}
-          onSelectionStartChange={setStartSec}
-        />
-
-        <Text style={[styles.meta, { color: colors.textSecondary }]}>
-          {stamp} • {place}
-        </Text>
-
-        {!locationOn ? (
-          <View
-            style={[
-              styles.locationCard,
-              { backgroundColor: colors.surfaceSecondary },
-              isDark && [
-                styles.darkLocationCard,
-                { borderColor: colors.borderPrimary },
-              ],
-            ]}
-          >
-            <Text style={[styles.locationCopy, { color: colors.textPrimary }]}>
-              {copy.enableLocation}
-            </Text>
-            <Toggle
-              value={false}
-              trackColor={isDark ? { inactive: "#B0B0B0" } : undefined}
-              thumbColor={isDark ? { inactive: "#FFFFFF" } : undefined}
-              onToggle={(on) => {
-                if (on) handleToggleOn();
-              }}
-            />
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={[
-              styles.locationCard,
-              { backgroundColor: colors.surfaceSecondary },
-              isDark && [
-                styles.darkLocationCard,
-                { borderColor: colors.borderPrimary },
-              ],
-            ]}
-            onPress={() => openCustomLocationSheet()}
-            activeOpacity={0.85}
-            disabled={isAnalyzing}
-          >
-            <Text style={[styles.locationCopy, { color: colors.textPrimary }]}>
-              {copy.locationSpottedPrefix}
-              <Text style={styles.locationLink}>{isDark ? `<${place}>` : place}</Text>
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      <View style={styles.footer}>
-        {isAnalyzing ? (
-          <View style={styles.analysingRow}>
-            <ActivityIndicator color={colors.primaryCTA} />
-            <Text style={[styles.analysingText, { color: colors.textPrimary }]}>
+        <View style={styles.footer}>
+          {isAnalyzing ? (
+            <View style={styles.analysingRow}>
+              <ActivityIndicator color={colors.primaryCTA} />
+              <Text
+                style={[styles.analysingText, { color: colors.textPrimary }]}
+              >
+                {actionLabel}
+              </Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[
+                styles.cta,
+                { backgroundColor: colors.primaryCTA },
+                !canIdentify && styles.ctaDisabled,
+              ]}
+              onPress={goIdentify}
+              disabled={!canIdentify}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.ctaLabel, { color: colors.onPrimary }]}>
+                {copy.identifyBird}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {!isAnalyzing ? (
+            <Text style={[styles.subCta, { color: colors.textSecondary }]}>
               {actionLabel}
             </Text>
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={[
-              styles.cta,
-              { backgroundColor: colors.primaryCTA },
-              !canIdentify && styles.ctaDisabled,
-            ]}
-            onPress={goIdentify}
-            disabled={!canIdentify}
-            activeOpacity={0.85}
-          >
-            <Text style={[styles.ctaLabel, { color: colors.onPrimary }]}>
-              {copy.identifyBird}
-            </Text>
-          </TouchableOpacity>
-        )}
-        {!isAnalyzing ? (
-          <Text style={[styles.subCta, { color: colors.textSecondary }]}>
-            {actionLabel}
-          </Text>
-        ) : null}
-      </View>
-
+          ) : null}
+        </View>
       </ScrollView>
       <LimitReachedBottomSheet
         visible={showUpgradeSheet}

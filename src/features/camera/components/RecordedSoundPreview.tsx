@@ -19,6 +19,7 @@ import { useIsDark, useTheme } from "../../../hooks/useTheme";
 import { formatSoundMmSs } from "../utils/soundCrop";
 import { LiveSpectrogramView } from "./LiveSpectrogramView";
 import { SoundPlayButton } from "./SoundPlayButton";
+import { usePlaybackPlayhead } from "../../collection/hooks/usePlayingCountdown";
 
 const HANDLE_COLOR = "#F2546A";
 const TRACK_HEIGHT = 112;
@@ -29,6 +30,7 @@ type Props = {
   windowSec: number;
   selectionStartSec: number;
   isPlaying: boolean;
+  audioUri?: string;
   disabled?: boolean;
   onTogglePlay: () => void;
   onSelectionStartChange: (startSec: number) => void;
@@ -42,10 +44,21 @@ export function RecordedSoundPreview({
   windowSec,
   selectionStartSec,
   isPlaying,
+  audioUri,
   disabled = false,
   onTogglePlay,
   onSelectionStartChange,
 }: Props) {
+  const playheadRatio = usePlaybackPlayhead(
+    isPlaying,
+    durationSec,
+    audioUri,
+    selectionStartSec
+  );
+  const playbackRatio = Math.max(
+    ratio(selectionStartSec, durationSec),
+    Math.min(ratio(selectionStartSec + windowSec, durationSec), playheadRatio)
+  );
   const theme = useTheme();
   const isDark = useIsDark();
   const colors = theme.colors;
@@ -201,6 +214,15 @@ export function RecordedSoundPreview({
               height={renderedTrackHeight}
               playheadCenter={false}
             />
+            {isPlaying && (
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.playbackLine,
+                  { left: `${playbackRatio * 100}%` },
+                ]}
+              />
+            )}
             {/* Waveform bars
             <View style={styles.bars}>{renderBars(peaks, idleBar)}</View>
             <Animated.View style={[styles.clip, clipStyle]} pointerEvents="none">
@@ -214,6 +236,7 @@ export function RecordedSoundPreview({
               style={[
                 styles.handle,
                 leftHandleStyle,
+                styles.leftHandle,
                 isDark && styles.darkLeftHandle,
               ]}
             />
@@ -222,6 +245,7 @@ export function RecordedSoundPreview({
               style={[
                 styles.handle,
                 rightHandleStyle,
+                styles.rightHandle,
                 isDark && styles.darkRightHandle,
               ]}
             />
@@ -442,13 +466,22 @@ const styles = StyleSheet.create({
   },
   handle: {
     position: "absolute",
-    top: 10,
-    bottom: 10,
+    top: 0,
+    bottom: 0,
     width: 3,
-    marginLeft: -1.5,
     borderRadius: 2,
     backgroundColor: HANDLE_COLOR,
   },
+  playbackLine: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 2,
+    marginLeft: -1,
+    backgroundColor: "#EF4444",
+  },
+  leftHandle: { marginLeft: 0 },
+  rightHandle: { marginLeft: -3 },
   playOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",

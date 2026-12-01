@@ -5,6 +5,7 @@ import {
   initialCropBox,
   MIN_CROP_SIDE,
   moveCropCorner,
+  moveCropBox,
   INITIAL_CROP,
 } from "../../src/features/camera/cropEditor/geometry";
 
@@ -151,4 +152,30 @@ it("keeps resize handles within a very thin full-photo selection", () => {
   expect(box.top).toBeGreaterThanOrEqual(limits.top);
   expect(box.bottom).toBeLessThanOrEqual(limits.bottom);
   expect(box.bottom - box.top).toBeGreaterThan(0);
+});
+
+describe("movable crop frame", () => {
+  const start = { left: -50, right: 50, top: -40, bottom: 40 };
+  const limits = { left: -150, right: 150, top: -200, bottom: 200 };
+  it("moves the selection and exported region while preserving the image transform", () => {
+    const moved = moveCropBox(start, 30, -20, limits);
+    expect(moved).toEqual({ left: -20, right: 80, top: -60, bottom: 20 });
+    const size = { width: 1000, height: 1000 };
+    const before = cropGeometry(size, 335, INITIAL_CROP, start);
+    const after = cropGeometry(size, 335, INITIAL_CROP, moved);
+    expect(after.transform).toEqual(before.transform);
+    expect(after.rect.width).toBeCloseTo(before.rect.width);
+    expect(after.rect.height).toBeCloseTo(before.rect.height);
+    expect(after.rect.x).toBeGreaterThan(before.rect.x);
+    expect(after.rect.y).toBeLessThan(before.rect.y);
+  });
+  it("clamps movement to photo edges without resizing", () => {
+    expect(moveCropBox(start, 9999, -9999, limits)).toEqual({
+      left: 50,
+      right: 150,
+      top: -200,
+      bottom: -120,
+    });
+    expect(moveCropBox(limits, 50, 50, limits)).toEqual(limits);
+  });
 });

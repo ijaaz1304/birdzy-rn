@@ -33,3 +33,7 @@ The details carousel now renders user photos fully contained and sharp over a bl
 Validation: focused Jest regression tests passed (7 tests in 2 suites), including user/reference layer assertions. Command: `node node_modules/jest/bin/jest.js __tests__/identification/photoCarouselFigma.test.tsx __tests__/responsive/carouselResize.test.tsx --runInBand --silent --testTimeout=30000`. Birdzy and Mushroom initially hit the default 5-second timeout during concurrent cold startup; reruns with the explicit timeout passed. Native builds and device visual checks were not run.
 
 Open QA: verify portrait/landscape and local/uploaded photos, light/dark mode, loading/failure, swipe/arrows and rotation on iOS and Android. Confirm blur never obscures the foreground subject. Owner and acceptance remain unassigned. Commit and push authorized on 2026-11-26.
+
+## 1 December 2026 follow-up
+
+The crop frame now translates on one-finger drag, with an opaque navigation header and clipped stage. Top 5 photos load only around the active page and autoplay pauses after vertical scrolling begins; whole cards open details and report success uses a toast. See [current flow and acceptance notes](handover/FLOWS.md) and [validation](handover/CHANGELOG.md). Existing native crop modules and app-specific APIs are retained. Device/FPS acceptance remains open.

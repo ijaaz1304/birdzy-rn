@@ -854,3 +854,29 @@ Final validation: Babel parsed 15 local changed/new JS/TS files (including the e
 
 Publication authorized 1 December 2026: commit the verified carousel/crop and wishlist changes together and push the existing Top 5 branch. Validation remains 102 carousel/crop and 76 wishlist tests across all five apps; no native/device acceptance is claimed.
 
+
+## 2026-12-01 — Step-by-step custom-location row selection
+
+- Kept WizardLocationSearchField suggestions inside parent layout bounds so native touch handling can reach the location names. Commit the selected label/coordinates before keyboard dismissal. Updated flow and acceptance documentation.
+- Validation: scoped ESLint passed with 0 errors / 2 existing warnings; handover checker passed (14 pages / 347 links). No device test performed. Owner unassigned: accept keyboard-open first-tap selection on Android and iOS.
+
+## 2026-12-01 — 30-second sound maximum and red crop marker alignment
+
+- Replaced the 60-second maximum with 30 seconds, prevented renders from resetting the auto-stop interval, bounded PCM retention on JS/Android, and clamped timer/result metadata. Aligned both graph markers inside the frame at full height. Updated flow and handover acceptance notes.
+- Validation: 4 focused sound suites / 15 tests passed; TypeScript `tsc --noEmit` passed; native patch parser and diff whitespace checks passed; patched Android recorder Java compilation passed; scoped ESLint passed with 0 errors / 10 warnings; handover checker passed (14 pages / 347 links). Physical-device/native-export acceptance remains open; owner unassigned. Large-file loading tests deferred by request.
+
+## 2026-12-01 — Birdzy crop native setup investigation
+
+- Compared exporter sources with Shroomzy; its documented fix was a rebuilt native binary and correct project Metro server. Birdzy installed Pods lacked bird-crop despite the tracked lock entry. Refreshed Pods successfully; BirdCrop sources now appear in the generated Pods project. Android generated PackageList includes BirdCropPackage; crop Kotlin compilation passed. No crop source change was needed.
+- No device was connected and no simulator was booted. New binaries must be built/installed to validate the reported failure; owner unassigned. CocoaPods generated sorting-only app project changes were removed.
+
+## 2026-12-01 — Sound crop preview playback line
+
+- Reused Top 5’s usePlaybackPlayhead hook for the recorded-sound preview; passed the current audio URI and added optional starting-offset support. The red playback line is visible while playing and stays within the selected crop range. Updated flow and handover acceptance notes.
+- Validation: TypeScript passed; existing sound playback/crop tests passed (2 suites / 8 tests); scoped lint passed with 0 errors / 9 warnings; handover checker and diff whitespace checks passed. Device playback/visual acceptance remains open; owner unassigned.
+
+## 2026-12-01 — Crop and Top 5 interaction/performance fixes
+
+Ported the reviewed Rockzy fixes with app-specific navigation/API/native export retained: bounded frame translation and opaque/clipped crop header; fully pressable match cards with independent wishlist; bounded carousel image mounting, Android resize/no fade, directional horizontal scrolling and scroll-triggered autoplay pause. Report button supports larger text and successful report feedback uses a toast. Existing immediate wishlist behavior retained; legacy confirmation state cleanup is explicit where present. Updated flow/QA and handover acceptance notes. No environment or API contract changes.
+
+Validation: Focused Jest: eight suites / 48 tests passed across crop geometry/host/request, carousel, report feedback, card interaction, immediate wishlist and photo/sound/wizard identification flow checks. The broader flow test initially timed out under the concurrent run; isolated retry passed (30-second test timeout, actual suite 4.746 seconds). Targeted ESLint: no errors / 27 warnings. TS/TSX syntax parsing and diff whitespace checks passed. Handover link/example check passed (14 pages / 347 local links; one optional sibling link unavailable). Native builds/device gestures/live API tests/FPS profiling not run. Device acceptance and measured scrolling improvement remain open; owner unassigned.

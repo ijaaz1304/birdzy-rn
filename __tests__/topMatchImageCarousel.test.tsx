@@ -65,7 +65,7 @@ it("cycles database photos every four seconds and wraps", async () => {
   act(() => jest.advanceTimersByTime(4000));
   expect(mockScrollTo).toHaveBeenLastCalledWith({ x: 100, animated: true });
   act(() => jest.advanceTimersByTime(4000));
-  expect(mockScrollTo).toHaveBeenLastCalledWith({ x: 0, animated: true });
+  expect(mockScrollTo).toHaveBeenLastCalledWith({ x: 0, animated: false });
 });
 it("stops permanently after touch, while details remain usable", async () => {
   await mount();
@@ -123,4 +123,44 @@ it("resolves all database images, deduplicates and excludes local upload paths",
       (name, file) => `https://db/${name}/${file}`
     )
   ).toEqual(["https://db/rock/a.jpg", "https://db/b.jpg"]);
+});
+
+it("bounds decoded photos for a large reference gallery while retaining all pages", async () => {
+  await mount({
+    imageUrls: Array.from({ length: 100 }, (_, i) => `https://db/${i}.jpg`),
+  });
+  expect(tree.root.findAllByType("Pressable" as any)).toHaveLength(100);
+  expect(tree.root.findAllByType("Image" as any)).toHaveLength(2);
+  act(() => jest.advanceTimersByTime(4000));
+  expect(tree.root.findAllByType("Image" as any)).toHaveLength(3);
+  const scroll = tree.root.findByType("ScrollView" as any);
+  act(() =>
+    scroll.props.onMomentumScrollEnd({
+      nativeEvent: { contentOffset: { x: 5000 } },
+    })
+  );
+  expect(
+    tree.root
+      .findAllByType("Image" as any)
+      .map((image) => image.props.source.uri)
+  ).toEqual(["https://db/49.jpg", "https://db/50.jpg", "https://db/51.jpg"]);
+});
+it("does not animate or rerender when the parent scrolling ref pauses autoplay", async () => {
+  const autoplayPaused = { current: false };
+  const commits = jest.fn();
+  await act(async () => {
+    tree = create(
+      <React.Profiler id="carousel" onRender={commits}>
+        <TopMatchImageCarousel {...props} autoplayPaused={autoplayPaused} />
+      </React.Profiler>
+    );
+  });
+  commits.mockClear();
+  mockScrollTo.mockClear();
+  autoplayPaused.current = true;
+  act(() => jest.advanceTimersByTime(40000));
+  expect(mockScrollTo).not.toHaveBeenCalled();
+  expect(commits).not.toHaveBeenCalled();
+  act(() => tree.root.findAllByType("Pressable" as any)[0].props.onPress());
+  expect(props.onPress).toHaveBeenCalled();
 });

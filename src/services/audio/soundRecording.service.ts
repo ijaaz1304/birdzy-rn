@@ -10,7 +10,7 @@ import {
   requestMicrophonePermission,
 } from "../permissions";
 
-const MAX_RECORDING_SECONDS = 60;
+const MAX_RECORDING_SECONDS = 30;
 const STOP_PLAYER_TIMEOUT_MS = 250;
 const LOCAL_PROBE_TIMEOUT_MS = 2500;
 

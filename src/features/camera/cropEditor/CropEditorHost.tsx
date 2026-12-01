@@ -39,6 +39,7 @@ import {
   VIEWPORT_RATIO,
   INITIAL_CROP,
   moveCropCorner,
+  moveCropBox,
   type CropBox,
   type CropCorner,
   type CropTransform,
@@ -95,7 +96,8 @@ export function CropEditorHost() {
   const viewport = useRef<View>(null);
   const center = useRef({ x: 0, y: 0 });
   const gesture = useRef<
-    (ReturnType<typeof touchState> & { value: CropTransform }) | null
+    | (ReturnType<typeof touchState> & { value: CropTransform; box: CropBox })
+    | null
   >(null);
   // 335pt crop at the 375pt reference width; keep controls clear on short/landscape screens.
   const frame = Math.max(
@@ -257,6 +259,7 @@ export function CropEditorHost() {
           gesture.current = {
             ...touchState(e.nativeEvent.touches),
             value: current.current,
+            box: boxRef.current,
           };
         },
         onPanResponderMove: (e) => {
@@ -264,7 +267,23 @@ export function CropEditorHost() {
           const touch = touchState(e.nativeEvent.touches);
           const start = gesture.current;
           if (!start || touch.count !== start.count) {
-            gesture.current = { ...touch, value: current.current };
+            gesture.current = {
+              ...touch,
+              value: current.current,
+              box: boxRef.current,
+            };
+            return;
+          }
+          if (touch.count === 1) {
+            if (size)
+              setBox(
+                moveCropBox(
+                  start.box,
+                  touch.x - start.x,
+                  touch.y - start.y,
+                  cropLimits(size, frame, viewportHeight, current.current)
+                )
+              );
             return;
           }
           const zoom = Math.min(
@@ -300,7 +319,7 @@ export function CropEditorHost() {
         },
         onPanResponderTerminationRequest: () => false,
       }),
-    [apply, size]
+    [apply, size, frame, viewportHeight, setBox]
   );
 
   const submit = async () => {
@@ -412,7 +431,7 @@ export function CropEditorHost() {
               {...responder.panHandlers}
               accessible
               accessibilityRole="adjustable"
-              accessibilityLabel="Photo crop area. Drag to reposition, pinch to zoom."
+              accessibilityLabel="Photo crop area. Drag to move crop frame, drag corners to resize, pinch to zoom."
               accessibilityActions={[
                 { name: "increment", label: "Zoom in" },
                 { name: "decrement", label: "Zoom out" },
@@ -618,7 +637,13 @@ function CropOverlay({
 const styles = StyleSheet.create({
   dim: { position: "absolute", backgroundColor: "rgba(17,17,17,0.5)" },
   screen: { flex: 1, backgroundColor: "#111111" },
-  header: { height: 68, paddingHorizontal: 20, justifyContent: "center" },
+  header: {
+    backgroundColor: "#111111",
+    zIndex: 1,
+    height: 68,
+    paddingHorizontal: 20,
+    justifyContent: "center",
+  },
   back: {
     width: 40,
     height: 40,
@@ -644,7 +669,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
   },
-  stage: { flex: 1, alignItems: "center", justifyContent: "center" },
+  stage: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   photoViewport: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   crop: { position: "absolute" },
   gridVertical: {

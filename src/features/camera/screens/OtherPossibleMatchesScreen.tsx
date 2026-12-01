@@ -234,6 +234,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     archetypeId: string;
     name: string;
   } | null>(null);
+  const autoplayPaused = useRef(false);
   const wishlistToggleInFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -560,11 +561,16 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       if (result === "removed") {
         showToast(strings.collection.favorite.removed, "success");
       } else {
-        showToast(useBirdsStore.getState().lastFavoriteError ?? strings.collection.favorite.removeFailed, "error");
+        showToast(
+          useBirdsStore.getState().lastFavoriteError ??
+            strings.collection.favorite.removeFailed,
+          "error"
+        );
       }
     } finally {
       wishlistToggleInFlight.current.delete(pending.archetypeId);
       setPendingWishlistRemove(null);
+      setShowRemoveWishlistConfirm(false);
     }
   }, [
     pendingWishlistRemove,
@@ -606,6 +612,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       const archetypeId = getMatchArchetypeId(item);
       return (
         <TopFiveMatchCard
+          autoplayPaused={autoplayPaused}
           name={displayName}
           scientificName={scientific}
           imageUrls={topMatchImageUrls(item)}
@@ -737,6 +744,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       });
       return (
         <TopFiveMatchCard
+          autoplayPaused={autoplayPaused}
           name={displayName}
           scientificName={scientificName}
           imageUrls={topMatchImageUrls(item)}
@@ -996,6 +1004,9 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           ) : null}
 
           <FlatList
+            onScrollBeginDrag={() => {
+              autoplayPaused.current = true;
+            }}
             data={isPhotoTopFive ? matches.slice(0, 5) : matches}
             extraData={[favorites, wizardAnswerRows, playingId, recordingNote]}
             keyExtractor={(item, index) =>

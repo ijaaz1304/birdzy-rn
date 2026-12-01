@@ -179,3 +179,25 @@ Birdzy detail carousel autoplay stops permanently for that mounted carousel afte
 
 Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
 
+
+## 2026-12-01 — Step-by-step custom location selection
+
+Birdzy’s inline location suggestions occupy layout space beneath the input, keeping rows inside their parent touch bounds on iOS and Android. Selecting a suggestion commits its label and coordinates before blurring the input and dismissing the keyboard. Current-location and recent-location choices remain available below the list. Device acceptance remains open.
+
+## 2026-12-01 — Sound recording maximum and crop markers
+
+Sound identification now has a 30-second maximum. The auto-finalize interval reads the latest callback through a ref instead of restarting when error callbacks change during renders. The displayed timer and returned duration are capped; JS PCM retention and Android native PCM retention are bounded to 30 seconds (native dependency patch requires a rebuild). Pause/resume retains the same session budget. Both red crop markers now extend to the graph height and stay inside its left/right bounds. Large-file loading investigation/testing was deferred at the user’s request.
+
+## 2026-12-01 — Sound crop playback line
+
+The recorded-sound crop preview now uses the same player-progress hook as Top 5’s sound sample card. Pressing Play shows a red line over the recorded graph in both themes, starting at the crop start and bounded to the selected end. Player events are filtered to the current audio URI; stopping or changing the selection hides the playback line. Crop boundaries remain independent.
+
+## Crop and Top 5 fixes — 1 December 2026
+
+Implemented in Birdzy on `main`: one-finger dragging translates the crop frame within the visible image, corners resize and two fingers retain photo zoom/pan. Full-image initial selection must first be resized or the photo zoomed to allow translation. The editor header has an opaque #111111 background and the stage clips overflow. The existing transition preview stays rendered below the safe-area/navigation region; app-specific processing and native crop export are preserved.
+
+Top 5 cards open their corresponding details page from the whole container; wishlist taps stop propagation. Carousel photo components are limited to current/adjacent pages (two initially, at most three) with Android resize decoding and no fade. The first vertical drag pauses autoplay for the remainder of this screen session using a ref, avoiding render/animation work during repeated scroll reversals; manual photo paging stays available. The five-card list keeps cards mounted without native clipping. Autoplay wraps directly to the first page without sweeping unloaded pages.
+
+Report no matches stretches to the available width with a 32-point minimum height, 24-point radius, one-point themed border and room for larger text. Successful reporting uses a toast. Wishlist add/remove feedback is toast-only; collection limits, request guards and failure behavior remain.
+The existing shared removal adapter already renders no popup and runs the removal immediately. Its screen/hook completion now also clears the legacy confirmation-visible flag.
+Photo, sound and wizard result cards share the press/scroll behavior; existing recording, playback, wizard metadata and navigation are retained.

@@ -299,10 +299,10 @@ new file mode 100644
 index 0000000..4a416c0
 Binary files /dev/null and b/node_modules/react-native-live-audio-fft/android/build/tmp/compileDebugJavaWithJavac/previous-compilation-data.bin differ
 diff --git a/node_modules/react-native-live-audio-fft/android/src/main/java/com/imxiqi/rnliveaudiostream/RNLiveAudioStreamModule.java b/node_modules/react-native-live-audio-fft/android/src/main/java/com/imxiqi/rnliveaudiostream/RNLiveAudioStreamModule.java
-index 490a226..5596e16 100644
+index 490a226..ce4d4db 100644
 --- a/node_modules/react-native-live-audio-fft/android/src/main/java/com/imxiqi/rnliveaudiostream/RNLiveAudioStreamModule.java
 +++ b/node_modules/react-native-live-audio-fft/android/src/main/java/com/imxiqi/rnliveaudiostream/RNLiveAudioStreamModule.java
-@@ -4,20 +4,31 @@ import android.media.AudioFormat;
+@@ -4,20 +4,32 @@ import android.media.AudioFormat;
  import android.media.AudioRecord;
  import android.media.MediaRecorder.AudioSource;
  import android.util.Base64;
@@ -331,12 +331,13 @@ index 490a226..5596e16 100644
 +    private int sampleRateInHz = 44100;
 +    private int channelCount = 1;
 +    private int bitsPerSample = 16;
++    private int maxRecordingBytes = Integer.MAX_VALUE;
 +    /** Emit every N buffers to JS — full PCM always retained natively for WAV. */
 +    private static final int JS_EMIT_INTERVAL = 2;
  
      public RNLiveAudioStreamModule(ReactApplicationContext reactContext) {
          super(reactContext);
-@@ -31,23 +42,15 @@ public class RNLiveAudioStreamModule extends ReactContextBaseJavaModule {
+@@ -31,54 +43,131 @@ public class RNLiveAudioStreamModule extends ReactContextBaseJavaModule {
  
      @ReactMethod
      public void init(ReadableMap options) {
@@ -354,20 +355,24 @@ index 490a226..5596e16 100644
 -            if (options.getInt("channels") == 2) {
 -                channelConfig = AudioFormat.CHANNEL_IN_STEREO;
 -            }
--        }
--
++        bitsPerSample = 16;
++        if (options.hasKey("bitsPerSample") && options.getInt("bitsPerSample") == 8) {
++            bitsPerSample = 8;
+         }
+
 -        int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
 -        if (options.hasKey("bitsPerSample")) {
 -            if (options.getInt("bitsPerSample") == 8) {
 -                audioFormat = AudioFormat.ENCODING_PCM_8BIT;
 -            }
-+        bitsPerSample = 16;
-+        if (options.hasKey("bitsPerSample") && options.getInt("bitsPerSample") == 8) {
-+            bitsPerSample = 8;
-         }
+-        }
++        int maxSeconds = options.hasKey("maxRecordingSeconds") ? options.getInt("maxRecordingSeconds") : 0;
++        maxRecordingBytes = maxSeconds > 0
++            ? maxSeconds * sampleRateInHz * channelCount * bitsPerSample / 8
++            : Integer.MAX_VALUE;
  
          int audioSource = AudioSource.VOICE_RECOGNITION;
-@@ -55,30 +58,110 @@ public class RNLiveAudioStreamModule extends ReactContextBaseJavaModule {
+         if (options.hasKey("audioSource")) {
              audioSource = options.getInt("audioSource");
          }
  
@@ -484,7 +489,7 @@ index 490a226..5596e16 100644
          }
  
          public void run() {
-@@ -93,10 +176,18 @@ public class RNLiveAudioStreamModule extends ReactContextBaseJavaModule {
+@@ -93,10 +182,25 @@ public class RNLiveAudioStreamModule extends ReactContextBaseJavaModule {
                  while (isRecording) {
                      bytesRead = recorder.read(buffer, 0, buffer.length);
  
@@ -492,7 +497,14 @@ index 490a226..5596e16 100644
                      if (bytesRead > 0 && ++count > 2) {
 -                        base64Data = Base64.encodeToString(buffer, Base64.NO_WRAP);
 -                        eventEmitter.emit("data", base64Data);
++                        int remaining = maxRecordingBytes - recordingPcmBytes.size();
++                        if (remaining <= 0) {
++                            isRecording = false;
++                            break;
++                        }
++                        bytesRead = Math.min(bytesRead, remaining);
 +                        recordingPcmBytes.write(buffer, 0, bytesRead);
++                        if (recordingPcmBytes.size() >= maxRecordingBytes) isRecording = false;
 +                        bufferEmitCounter += 1;
 +                        if (bufferEmitCounter % JS_EMIT_INTERVAL == 0) {
 +                            base64Data = Base64.encodeToString(

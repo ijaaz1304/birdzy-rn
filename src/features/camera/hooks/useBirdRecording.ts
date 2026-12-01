@@ -40,6 +40,7 @@ export function useBirdRecording({
     null
   );
   const stoppingRef = useRef(false);
+  const stopAndFinalizeRef = useRef<() => Promise<void>>(async () => {});
   const stateRef = useRef<BirdRecordingState>("idle");
 
   useEffect(() => {
@@ -92,20 +93,17 @@ export function useBirdRecording({
     return () => subscription.remove();
   }, [cleanupRecording]);
 
-  const startMaxDurationTimer = useCallback(
-    (stopAndFinalize: () => Promise<void>) => {
-      clearMaxDurationTimer();
-      maxDurationTimerRef.current = setInterval(() => {
-        const elapsed = Math.floor(
-          soundIdentifyRecordingService.elapsedRecordingSeconds()
-        );
-        if (elapsed >= MAX_SOUND_RECORDING_SECONDS) {
-          void stopAndFinalize();
-        }
-      }, RECORDING_TIMER_INTERVAL_MS);
-    },
-    [clearMaxDurationTimer]
-  );
+  const startMaxDurationTimer = useCallback(() => {
+    clearMaxDurationTimer();
+    maxDurationTimerRef.current = setInterval(() => {
+      const elapsed = Math.floor(
+        soundIdentifyRecordingService.elapsedRecordingSeconds()
+      );
+      if (elapsed >= MAX_SOUND_RECORDING_SECONDS) {
+        void stopAndFinalizeRef.current();
+      }
+    }, RECORDING_TIMER_INTERVAL_MS);
+  }, [clearMaxDurationTimer]);
 
   useEffect(() => {
     if (!soundIdentifyRecordingService.isSessionActive()) return;
@@ -151,7 +149,10 @@ export function useBirdRecording({
       const uri = await soundIdentifyRecordingService.finalizeRecordingFile();
       onRecordingComplete(
         uri,
-        Math.max(MIN_SOUND_RECORDING_SECONDS, duration),
+        Math.min(
+          MAX_SOUND_RECORDING_SECONDS,
+          Math.max(MIN_SOUND_RECORDING_SECONDS, duration)
+        ),
         spectrogramColumns
       );
     } catch (error) {
@@ -166,14 +167,16 @@ export function useBirdRecording({
     }
   }, [clearMaxDurationTimer, onError, onRecordingComplete]);
 
+  stopAndFinalizeRef.current = stopAndFinalize;
+
   useEffect(() => {
     if (state !== "recording") {
       clearMaxDurationTimer();
       return undefined;
     }
-    startMaxDurationTimer(stopAndFinalize);
+    startMaxDurationTimer();
     return () => clearMaxDurationTimer();
-  }, [clearMaxDurationTimer, startMaxDurationTimer, state, stopAndFinalize]);
+  }, [clearMaxDurationTimer, startMaxDurationTimer, state]);
 
   const beginRecording = useCallback(async () => {
     setState("requesting_permission");
@@ -186,7 +189,9 @@ export function useBirdRecording({
       );
       setState("recording");
     } catch (error) {
-      await soundIdentifyRecordingService.stopRecording().catch(() => undefined);
+      await soundIdentifyRecordingService
+        .stopRecording()
+        .catch(() => undefined);
       const message =
         error instanceof Error ? error.message : "Could not start recording.";
       if (/permission/i.test(message)) {

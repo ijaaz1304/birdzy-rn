@@ -157,3 +157,26 @@ export function cropLimits(
     bottom: Math.min(viewportHeight / 2, value.y + (height * scale) / 2),
   };
 }
+
+/** Translate the frame without moving the photo or changing selection size. */
+export function moveCropBox(
+  start: CropBox,
+  dx: number,
+  dy: number,
+  limits: CropBox
+): CropBox {
+  const x = Math.max(
+    limits.left - start.left,
+    Math.min(limits.right - start.right, dx)
+  );
+  const y = Math.max(
+    limits.top - start.top,
+    Math.min(limits.bottom - start.bottom, dy)
+  );
+  return {
+    left: start.left + x,
+    right: start.right + x,
+    top: start.top + y,
+    bottom: start.bottom + y,
+  };
+}

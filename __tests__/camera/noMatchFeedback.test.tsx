@@ -1,3 +1,7 @@
+const mockShowToast = jest.fn();
+jest.mock("../../src/hooks/useToast", () => ({
+  useToast: () => ({ showToast: mockShowToast }),
+}));
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { Alert } from "react-native";
@@ -41,6 +45,11 @@ it("opens the no-match report form and submits shown candidates only after expli
       message: expect.stringContaining("My photo does not match"),
     })
   );
+  expect(mockShowToast).toHaveBeenCalledWith(
+    "Thanks — we received your report.",
+    "success"
+  );
+  expect(notice).not.toHaveBeenCalled();
   await act(async () => tree.unmount());
   notice.mockRestore();
 });

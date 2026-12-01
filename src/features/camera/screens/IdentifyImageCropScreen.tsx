@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 /**
  * Crop host — holds a freeze-frame of the capture while VisionCamera is released
  * and the native cropper presents.
@@ -28,6 +29,7 @@ type Nav = NativeStackNavigationProp<CameraStackParamList, "IdentifyImageCrop">;
 type Route = RouteProp<CameraStackParamList, "IdentifyImageCrop">;
 
 export const IdentifyImageCropScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const {
@@ -160,7 +162,7 @@ export const IdentifyImageCropScreen: React.FC = () => {
       {normalizedUri ? (
         <AppImage
           source={{ uri: normalizedUri }}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, { top: insets.top + 68 }]}
           resizeMode="cover"
           preferRNImage
         />

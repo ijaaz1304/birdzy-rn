@@ -255,3 +255,13 @@ Implemented the applicable crop, review/report/menu and saved-photo fixes from 9
 
 - 2026-12-01: Birdzy immediate wishlist actions and concise category toasts implemented; 21 focused Jest tests passed. Native/device/live-backend acceptance and named QA owner remain open/unassigned. See [wishlist feedback and acceptance](../wishlist-toasts-2026-12-01.md). Commit and push authorized; earlier crop/carousel work retained.
 
+
+- 2026-12-01: Implemented step-by-step custom-location suggestion touch-bound fix and commit-before-blur ordering. Owner unassigned: verify first-tap selection with keyboard open on iOS/Android, including scrolling and light/dark appearance. Device validation not performed.
+
+- 2026-12-01: Implemented 30-second sound maximum, stable auto-finalize timer, bounded PCM retention, and full-height inset red crop markers. Owner unassigned: accept real microphone stop/export, pause/resume, and graph alignment on both platforms after a native rebuild. Large-file loading checks deferred by request.
+
+- 2026-12-01: Added Top 5-style playback tracking to recorded-sound crop preview, including nonzero selection starts. Owner unassigned: accept real-device playback line position, stop/replay and crop changes in light/dark on iOS and Android.
+
+## 1 December 2026 — Crop and Top 5 acceptance
+
+Birdzy source changes implemented on `main`. Automated validation is tracked in CHANGELOG.md. Native crop/export, continuous-scroll/FPS, report-toast visibility and wishlist device acceptance remain open; owner unassigned. No release approval or access ownership is inferred.

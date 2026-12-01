@@ -54,9 +54,10 @@ it("keeps the photo/details and wishlist touch actions independent", async () =>
   await act(async () =>
     tree.root
       .findByProps({ accessibilityLabel: "Add House Sparrow to wishlist" })
-      .props.onPress()
+      .props.onPress({ stopPropagation: jest.fn() })
   );
-  expect(open).toHaveBeenCalledTimes(2);
+  await act(async () => tree.root.findByProps({ accessibilityLabel: "Open details for House Sparrow" }).props.onPress());
+  expect(open).toHaveBeenCalledTimes(3);
   expect(wishlist).toHaveBeenCalledTimes(1);
 });
 it.each([false, true])("uses the Figma CTA in dark mode %s", async (dark) => {

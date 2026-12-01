@@ -13,6 +13,7 @@ import StarDark from "../../../assets/identification/figma/star-dark.svg";
 
 type Props = {
   accessory?: React.ReactNode;
+  autoplayPaused?: React.RefObject<boolean>;
   name: string;
   scientificName?: string;
   imageUrls: string[];
@@ -22,6 +23,7 @@ type Props = {
 };
 export function TopFiveMatchCard({
   accessory,
+  autoplayPaused,
   name,
   scientificName,
   imageUrls,
@@ -34,7 +36,10 @@ export function TopFiveMatchCard({
   const Details = isDark ? DetailsDark : DetailsLight;
   const Star = isDark ? StarDark : StarLight;
   return (
-    <View
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Open details for ${name}`}
       style={[
         styles.card,
         { backgroundColor: colors.surfacePrimary, borderColor: colors.border0 },
@@ -42,14 +47,13 @@ export function TopFiveMatchCard({
     >
       <TopMatchImageCarousel
         imageUrls={imageUrls}
+        autoplayPaused={autoplayPaused}
         name={name}
         onPress={onPress}
       />
       <View style={styles.body}>
         <View style={styles.names}>
-          <Text
-            style={[styles.name, { color: colors.textPrimary }]}
-          >
+          <Text style={[styles.name, { color: colors.textPrimary }]}>
             {name}
           </Text>
           {scientificName ? (
@@ -85,7 +89,10 @@ export function TopFiveMatchCard({
         {accessory}
       </View>
       <Pressable
-        onPress={onWishlistPress}
+        onPress={(event) => {
+          event.stopPropagation();
+          onWishlistPress();
+        }}
         accessibilityRole="button"
         accessibilityLabel={`${wishlisted ? "Remove" : "Add"} ${name} ${
           wishlisted ? "from" : "to"
@@ -104,7 +111,7 @@ export function TopFiveMatchCard({
           <Star />
         )}
       </Pressable>
-    </View>
+    </Pressable>
   );
 }
 const styles = StyleSheet.create({

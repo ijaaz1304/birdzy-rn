@@ -43,6 +43,7 @@ const STREAM_OPTIONS = {
   bitsPerSample: 16 as const,
   bufferSize: 4096,
   audioSource: 1,
+  maxRecordingSeconds: MAX_SOUND_RECORDING_SECONDS,
 };
 
 export type SpectrogramListener = (version: number) => void;
@@ -282,12 +283,16 @@ class SoundIdentifyRecordingService {
       ) {
         this.decodeReuseBuffer = new Int16Array(pcmData.length);
       }
-      const pcmCopy = pcmData.slice();
+      const remaining =
+        MAX_SOUND_RECORDING_SECONDS * LIVE_SPECTROGRAM_SAMPLE_RATE -
+        this.totalPcmSamples;
+      if (remaining <= 0) return;
+      const pcmCopy = pcmData.slice(0, remaining);
 
       if (!this.usingNativePcmCapture) {
         this.pcmChunks.push(pcmCopy);
-        this.totalPcmSamples += pcmCopy.length;
       }
+      this.totalPcmSamples += pcmCopy.length;
 
       this.pcmChunkCount += 1;
       this.enqueueVizPcm(pcmCopy);

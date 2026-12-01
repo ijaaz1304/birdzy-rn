@@ -2,7 +2,10 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { FONTS } from "../../../common/typography";
 import { soundIdentifyRecordingService } from "../../../services/audio/soundIdentifyRecording.service";
-import { RECORDING_TIMER_INTERVAL_MS } from "../constants/soundRecording.constants";
+import {
+  MAX_SOUND_RECORDING_SECONDS,
+  RECORDING_TIMER_INTERVAL_MS,
+} from "../constants/soundRecording.constants";
 import { formatSoundHms } from "../utils/soundCrop";
 import { logSoundRenderCount } from "../utils/soundRecordLog";
 
@@ -16,7 +19,10 @@ export const RecordingTimer = React.memo(function RecordingTimer() {
 
   useEffect(() => {
     const tick = () => {
-      const next = Math.floor(soundIdentifyRecordingService.elapsedRecordingSeconds());
+      const next = Math.min(
+        MAX_SOUND_RECORDING_SECONDS,
+        Math.floor(soundIdentifyRecordingService.elapsedRecordingSeconds())
+      );
       setElapsedSec((prev) => (prev === next ? prev : next));
     };
     tick();

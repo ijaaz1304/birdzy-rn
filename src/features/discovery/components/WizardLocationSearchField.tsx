@@ -115,11 +115,12 @@ export function WizardLocationSearchField({
 
   const commit = useCallback(
     (location: WizardRecentLocation) => {
-      Keyboard.dismiss();
-      inputRef.current?.blur();
-      setSuggestions([]);
       setQuery(location.label);
       onSelect(location);
+      setSuggestions([]);
+      setFocused(false);
+      inputRef.current?.blur();
+      Keyboard.dismiss();
     },
     [onSelect]
   );
@@ -246,7 +247,7 @@ export function WizardLocationSearchField({
 }
 
 const styles = StyleSheet.create({
-  // Raised so the dropdown overlays the "Current location" / "Recently Used" sections.
+  // Keep suggestion rows within the parent layout so native hit testing reaches them.
   wrap: {
     zIndex: 10,
     elevation: 10,
@@ -270,10 +271,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.16,
   },
   dropdown: {
-    position: "absolute",
-    top: 44,
-    left: 0,
-    right: 0,
+    marginTop: 4,
     borderWidth: 1,
     borderRadius: 12,
     shadowOffset: { width: 4, height: 4 },

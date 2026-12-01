@@ -1,3 +1,4 @@
+import { useToast } from "../hooks/useToast";
 import React, { useState, useRef } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ReportModal } from "../molecules/ReportModal/ReportModal";
@@ -18,6 +19,7 @@ export function NoMatchFeedback({
   names: string[];
   colors: Palette;
 }) {
+  const { showToast } = useToast();
   const [visible, setVisible] = useState(false);
   const sending = useRef(false);
   const submit = async (message: string) => {
@@ -29,7 +31,7 @@ export function NoMatchFeedback({
     )}\n${message}`;
     try {
       await sendRatingFeedback({ domain: "Birds", message: payload });
-      Alert.alert("Report sent", "Thanks — we received your report.");
+      showToast("Thanks — we received your report.", "success");
     } catch {
       Alert.alert(
         "Report failed",
@@ -96,7 +98,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: "Satoshi-Bold", fontSize: 18, lineHeight: 24 },
   body: { fontFamily: "Satoshi-Regular", fontSize: 14, lineHeight: 20 },
   button: {
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 5,
+    alignSelf: "stretch",
     borderRadius: 24,
     borderWidth: 1,
     paddingHorizontal: 12,

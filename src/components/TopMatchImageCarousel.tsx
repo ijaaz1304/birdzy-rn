@@ -16,6 +16,7 @@ type Props = {
   name: string;
   onPress: () => void;
   disabled?: boolean;
+  autoplayPaused?: React.RefObject<boolean>;
 };
 
 /** Database reference photos only. First interaction stops autoplay for this card. */
@@ -24,11 +25,13 @@ export function TopMatchImageCarousel({
   name,
   onPress,
   disabled,
+  autoplayPaused,
 }: Props) {
   const urlsKey = JSON.stringify(imageUrls);
   const urls = useMemo(() => JSON.parse(urlsKey) as string[], [urlsKey]);
   const scroll = useRef<ScrollView>(null);
   const index = useRef(0);
+  const [page, setPage] = useState(0);
   const touched = useRef(false);
   const [interacted, setInteracted] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
@@ -46,6 +49,7 @@ export function TopMatchImageCarousel({
 
   useEffect(() => {
     index.current = 0;
+    setPage(0);
     touched.current = false;
     setInteracted(false);
     setFailed([]);
@@ -71,6 +75,7 @@ export function TopMatchImageCarousel({
   }, []);
   useEffect(() => {
     index.current = 0;
+    setPage(0);
     scroll.current?.scrollTo({ x: 0, animated: false });
   }, [visible]);
   useEffect(() => {
@@ -84,12 +89,24 @@ export function TopMatchImageCarousel({
     )
       return;
     const timer = setInterval(() => {
-      if (touched.current) return;
+      if (touched.current || autoplayPaused?.current) return;
       index.current = (index.current + 1) % visible.length;
-      scroll.current?.scrollTo({ x: index.current * 100, animated: true });
+      setPage(index.current);
+      scroll.current?.scrollTo({
+        x: index.current * 100,
+        animated: index.current !== 0,
+      });
     }, 4000);
     return () => clearInterval(timer);
-  }, [focused, active, reduceMotion, interacted, disabled, visible]);
+  }, [
+    focused,
+    active,
+    reduceMotion,
+    interacted,
+    disabled,
+    visible,
+    autoplayPaused,
+  ]);
 
   return (
     <View style={styles.viewport} onTouchStart={stop}>
@@ -98,11 +115,12 @@ export function TopMatchImageCarousel({
           ref={scroll}
           horizontal
           pagingEnabled
-          nestedScrollEnabled
+          directionalLockEnabled
           showsHorizontalScrollIndicator={false}
           onScrollBeginDrag={stop}
           onMomentumScrollEnd={(event) => {
             index.current = Math.round(event.nativeEvent.contentOffset.x / 100);
+            setPage(index.current);
           }}
         >
           {visible.map((uri, i) => (
@@ -118,16 +136,22 @@ export function TopMatchImageCarousel({
                 visible.length
               }`}
             >
-              <Image
-                source={{ uri }}
-                style={styles.photo}
-                resizeMode="cover"
-                onError={() =>
-                  setFailed((previous) =>
-                    previous.includes(uri) ? previous : [...previous, uri]
-                  )
-                }
-              />
+              {Math.abs(i - page) <= 1 ? (
+                <Image
+                  source={{ uri }}
+                  style={styles.photo}
+                  resizeMode="cover"
+                  resizeMethod="resize"
+                  fadeDuration={0}
+                  onError={() =>
+                    setFailed((previous) =>
+                      previous.includes(uri) ? previous : [...previous, uri]
+                    )
+                  }
+                />
+              ) : (
+                <View style={styles.photo} />
+              )}
             </Pressable>
           ))}
         </ScrollView>

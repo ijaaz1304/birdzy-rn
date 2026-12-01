@@ -51,7 +51,8 @@ export function usePlayingCountdown(
 export function usePlaybackPlayhead(
   isPlaying: boolean,
   durationSec?: number,
-  uri?: string
+  uri?: string,
+  startSec = 0
 ): number {
   const [ratio, setRatio] = useState(0);
 
@@ -61,13 +62,15 @@ export function usePlaybackPlayhead(
       return;
     }
 
-    let position = 0;
+    let position = Math.max(0, startSec);
     let duration = Math.max(0.05, durationSec ?? 0);
     let lastTick = Date.now();
 
     const publish = () => {
       setRatio(Math.min(1, Math.max(0, position / duration)));
     };
+
+    publish();
 
     const interval = setInterval(() => {
       const now = Date.now();
@@ -89,7 +92,7 @@ export function usePlaybackPlayhead(
       clearInterval(interval);
       unsubscribe();
     };
-  }, [isPlaying, durationSec, uri]);
+  }, [isPlaying, durationSec, uri, startSec]);
 
   return isPlaying ? ratio : 0;
 }

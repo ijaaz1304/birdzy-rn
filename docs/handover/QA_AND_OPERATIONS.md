@@ -279,3 +279,9 @@ Pending device QA: light/dark Top 5 result navigation, portrait/landscape user p
 
 Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
 
+
+## Crop and Top 5 validation — 1 December 2026
+
+Automated results are recorded in CHANGELOG.md. Tests use mocked APIs and native modules. Native builds, visual acceptance and release-build FPS profiling have not run.
+
+Open acceptance on Android/iOS, light/dark and large fonts: repeatedly scroll up/down for 60 seconds with many reference images; verify no blank cards and manual paging/details navigation; tap card whitespace/name/image/details and check the matching result; tap wishlist without navigation, then remove and verify toast-only feedback and correct state on failure/rapid taps. Resize/translate/pinch the crop selection, verify solid navigation backgrounds throughout transition and compare exported pixels. Submit a no-match report and verify the success toast and responsive button. Owner unassigned.
