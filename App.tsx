@@ -29,6 +29,7 @@ import {
   SplashScreenContent,
   SPLASH_SCREEN_BACKGROUND,
 } from './src/app/SplashScreen';
+import { CropEditorHost } from './src/features/camera/cropEditor/CropEditorHost';
 import { AlertModal } from './src/components/AlertModal';
 import { initializeFirebase } from './src/lib/firebase';
 import { initializeNotificationService } from './src/services/notifications';
@@ -301,6 +302,7 @@ function App(): React.JSX.Element {
                         onNavigationReady={() => setNavigationReady(true)}
                       />
                       <AlertModal />
+                      <CropEditorHost />
                     </>
                   ) : null}
                   {showSplash && (

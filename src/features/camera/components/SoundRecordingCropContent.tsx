@@ -73,6 +73,7 @@ export function SoundRecordingCropContent({
   useFreeScanPromptSurface(useIsFocused());
   const theme = useTheme();
   const colors = theme.colors;
+  const isDark = theme.mode === "dark";
   const spectrogramColumns = useSoundRecordingSpectrogramStore(
     (s) => s.columns
   );
@@ -105,7 +106,7 @@ export function SoundRecordingCropContent({
   } = useSoundIdentificationFlow(navigation, { onRetrySound });
 
   const [chip, setChip] = useState<SoundCropDuration | null>(() =>
-    defaultSoundCropChip(durationSec)
+    isDark ? null : defaultSoundCropChip(durationSec)
   );
   const [startSec, setStartSec] = useState(0);
 
@@ -121,7 +122,7 @@ export function SoundRecordingCropContent({
 
   const selectChip = (next: SoundCropDuration) => {
     if (isAnalyzing || !isSoundCropChipAvailable(next, durationSec)) return;
-    setChip(next);
+    setChip(isDark && chip === next ? null : next);
     setStartSec(0);
   };
 
@@ -221,15 +222,21 @@ export function SoundRecordingCropContent({
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.body}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {copy.recordedSound}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {copy.cropBody}
-          </Text>
-          <Text style={[styles.noPhotoNote, { color: colors.textTertiary }]}>
-            {copy.noPhotoRequired}
-          </Text>
+          <View style={isDark ? styles.darkCopy : styles.lightCopy}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {copy.recordedSound}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              {copy.cropBody}
+            </Text>
+            {!isDark && (
+              <Text
+                style={[styles.noPhotoNote, { color: colors.textTertiary }]}
+              >
+                {copy.noPhotoRequired}
+              </Text>
+            )}
+          </View>
 
           <View style={styles.chips}>
             {SOUND_CROP_DURATIONS.filter((item) =>
@@ -246,7 +253,9 @@ export function SoundRecordingCropContent({
                     {
                       borderColor: selected
                         ? colors.primaryCTA
-                        : colors.borderPrimary,
+                        : isDark
+                        ? "#B0B0B0"
+                        : colors.border0,
                       backgroundColor: selected
                         ? colors.primaryCTA
                         : "transparent",
@@ -301,6 +310,8 @@ export function SoundRecordingCropContent({
               </Text>
               <Toggle
                 value={false}
+                trackColor={isDark ? { inactive: "#B0B0B0" } : undefined}
+                thumbColor={isDark ? { inactive: "#FFFFFF" } : undefined}
                 onToggle={(on) => {
                   if (on) handleToggleOn();
                 }}
@@ -323,21 +334,20 @@ export function SoundRecordingCropContent({
                 style={[styles.locationCopy, { color: colors.textPrimary }]}
               >
                 {copy.locationSpottedPrefix}
-                <Text style={styles.locationLink}>{place}</Text>
+                <Text style={styles.locationLink}>
+                  {isDark ? `<${place}>` : place}
+                </Text>
               </Text>
             </TouchableOpacity>
           )}
         </View>
-
       </ScrollView>
       {/* Figma: primary action pinned under the scrolling content, always visible. */}
       <View style={styles.footer}>
         {isAnalyzing ? (
           <View style={styles.analysingRow}>
             <ActivityIndicator color={colors.primaryCTA} />
-            <Text
-              style={[styles.analysingText, { color: colors.textPrimary }]}
-            >
+            <Text style={[styles.analysingText, { color: colors.textPrimary }]}>
               {actionLabel}
             </Text>
           </View>
@@ -387,6 +397,8 @@ export function SoundRecordingCropContent({
 }
 
 const styles = StyleSheet.create({
+  darkCopy: { width: "100%", gap: 8 },
+  lightCopy: { width: "100%", gap: 16 },
   header: {
     flexDirection: "row",
     alignItems: "center",

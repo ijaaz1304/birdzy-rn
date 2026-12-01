@@ -103,6 +103,10 @@ This map is derived from the current source tree. A folder or screen declaration
 Add its purpose, product entry point, happy/error flows, source ownership, API/provider requirements, permissions/entitlements and acceptance checks to the relevant handover pages. Link deeper feature docs here. A newly created folder must not be recorded as a shipped capability until its route/flag/build is verified.
 
 
+## Birdzy capture — 24 November 2026
+
+Capture: src/features/camera/cropEditor, captureReview.ts, useCloserPhotoPrompt.ts and components/CapturePhotoReview.tsx / CaptureCloserPhotoModal.tsx. Native export: modules/bird-crop. The Birdzy popup has no illustration. See [capture guide](../capture-2026-11-24.md).
+
 ## Sheet gallery and comment actions — 20 November 2026
 
 - Settings → Bottom sheets: [gallery screen](../../src/features/settings/screens/BottomSheetGalleryScreen.tsx), registered in [SettingsStack](../../src/navigation/SettingsStack.tsx). Exposes registered and standalone sheets using local preview actions.

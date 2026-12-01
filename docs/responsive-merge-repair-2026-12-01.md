@@ -12,7 +12,7 @@ The main merge replaced some responsive Home components with their older fixed a
 - **Identify banner:** replace the width-driven fixed aspect constraint with a 154-point design minimum. The 96-point image plus vertical padding already needs 128 points; a 280-point-wide card at the former aspect ratio was only about 110 points tall. The banner can now grow for its copy and artwork.
 - **Shared buttons:** retain wrapping at the requested text size instead of `adjustsFontSizeToFit` shrinking labels.
 
-Explore request, cache, location and wishlist service implementations from the merge remain in place. No additional branch merge or cherry-pick was performed.
+Explore request, cache, location and wishlist service implementations from the merge remain in place. The initial UI repair did not merge or cherry-pick another branch; the subsequent main integration is recorded below.
 
 ## Validation
 
@@ -28,3 +28,11 @@ Scoped ESLint across all eight changed source files finished with 0 errors and 2
 Owner unassigned. Verify Home and Catalogue's standalone Explore banner in Light/Dark at default, medium and maximum font/display sizes; verify map art/outline, copy/button spacing and location CTA. Check Bird of the Day, Ask AI, Sound Library and both identify-entry cards for clipping or stretched artwork. Check representative shared action buttons across authentication, settings and subscription flows. Native iOS/Android visual acceptance remains open.
 
 Commit and push authorized on 1 December 2026; integrate the newly updated main before pushing.
+
+## Latest main integrated — 1 December 2026
+
+Pulled `origin/main` (`9dfd535`, the merged Top 5 identification changes) into local main, then merged it into `feat/responsiveness` after repair commit `c3eacde`. Preserved the responsive Home/Explore fixes and measured onboarding layout rather than reintroducing fixed artwork or disabled text scaling. Combined main's native crop/two-photo flow, hidden Rotate, user-photo hero layers, interaction-stopped autoplay and wishlist toasts with responsive sound layouts and header/menu positioning. New Top 5 cards now use their measured width and font size to stack when the name column becomes too narrow.
+
+Updated Explore test fixtures for the callable auth store and toast context used by shared request ownership. Final integration validation: 85 suites / 456 tests passed across responsive/Home, camera/crop, identification, Explore/cache/wishlist, carousels and photo helpers. Full TypeScript check passed with bundler resolution and esnext modules. Dark asset verifier passed (416 registry references; 46 obsolete assets absent). Scoped lint across 13 integration-sensitive source files: 0 errors / 126 warnings. Source parse scan: 1002 JS/TS files, no syntax errors. Native builds/device visual checks remain open; QA owner unassigned.
+
+Commit/push authorized to both Birdzy remotes for the existing responsive branch. Primary checkout will return to `feat/responsiveness` after the merge is pushed.

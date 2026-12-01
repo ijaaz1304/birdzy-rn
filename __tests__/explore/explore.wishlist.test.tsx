@@ -1,3 +1,5 @@
+const mockShowToast = jest.fn();
+jest.mock("../../src/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { Alert } from "react-native";
@@ -72,6 +74,7 @@ function Probe({ name }: { name: string }) {
 let tree: TestRenderer.ReactTestRenderer | undefined;
 const add = jest.mocked(archetypeService.addWishlistArchetype);
 beforeEach(() => {
+  mockShowToast.mockClear();
   invalidateAccountSession();
   useBirdsStore.setState({ favorites: [], suppressedWishlistIds: [] });
   useAuthStore.setState({ token: "first" });

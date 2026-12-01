@@ -1,7 +1,14 @@
-import { PixelRatio, Platform } from "react-native";
+import {
+  requestCropEditor,
+  type EditedCrop,
+} from "./cropEditor/cropEditor.store";
+import { Platform } from "react-native";
 import ImagePicker, { type Options } from "react-native-image-crop-picker";
-import { AI_CROPPER_OPTIONS } from "../../constants/imagePipeline.constants";
-import { cropperOptionsForFontScale } from "./cropperFontScale";
+import {
+  AI_CROPPER_OPTIONS,
+  IMAGE_PIPELINE_MAX_SIDE,
+  IMAGE_PIPELINE_JPEG_QUALITY,
+} from "../../constants/imagePipeline.constants";
 import { normalizeFileUri } from "../../utils/imageProcessing/normalizeFileUri";
 import {
   CroppedImageObject,
@@ -71,7 +78,7 @@ export type OpenInteractiveCropperOptions = {
   width?: number;
   height?: number;
   /** Merge over AI_CROPPER_OPTIONS for flow-specific tweaks. */
-  cropperOverrides?: Partial<Options>;
+  cropperOverrides?: Partial<Options> & { compressImageQuality?: number };
   /** When cropper fails, return the original normalized image instead of null. */
   fallbackToOriginal?: boolean;
 };
@@ -82,18 +89,14 @@ export async function openPickerWithCrop(): Promise<CroppedImageObject | null> {
     identifyFlowLog("picker_with_crop_started");
     const picked = await ImagePicker.openPicker({
       ...AI_CROPPER_OPTIONS,
-      cropping: true,
+      cropping: false,
       multiple: false,
     });
     if (!picked?.path) return null;
     identifyFlowLog("picker_with_crop_success", {
       pathPrefix: picked.path.slice(0, 32),
     });
-    return buildCroppedObject(
-      picked.path,
-      { width: picked.width, height: picked.height },
-      picked.mime
-    );
+    return openInteractiveCropper(picked.path);
   } catch (err) {
     if (isImageCropPickerCancelError(err)) {
       identifyFlowLog("picker_with_crop_cancelled");
@@ -162,32 +165,18 @@ export const openInteractiveCropper = async (
         label,
         pathPrefix: path.slice(0, 40),
       });
-      return ImagePicker.openCropper({
-        path,
-        cropping: true,
-        ...AI_CROPPER_OPTIONS,
-        mediaType: "photo",
-        ...options?.cropperOverrides,
-        ...(options?.width && options?.height
-          ? { width: options.width, height: options.height }
-          : null),
-        cropperToolbarTitle:
-          (options?.cropperOverrides as { cropperToolbarTitle?: string })
-            ?.cropperToolbarTitle ?? "Crop Image",
-        ...cropperOptionsForFontScale(PixelRatio.getFontScale()),
-        ...(Platform.OS === "ios"
-          ? {
-              forceJpg: true,
-              compressImageQuality:
-                (options?.cropperOverrides as { compressImageQuality?: number })
-                  ?.compressImageQuality ?? 0.92,
-            }
-          : null),
-      } as unknown as Parameters<typeof ImagePicker.openCropper>[0]);
+      return requestCropEditor(ensureFilePrefix(path), {
+        maxSide: Math.max(
+          options?.width ?? IMAGE_PIPELINE_MAX_SIDE,
+          options?.height ?? IMAGE_PIPELINE_MAX_SIDE
+        ),
+        quality:
+          options?.cropperOverrides?.compressImageQuality ??
+          IMAGE_PIPELINE_JPEG_QUALITY,
+      });
     };
 
-    let cropped: Awaited<ReturnType<typeof ImagePicker.openCropper>> | null =
-      null;
+    let cropped: EditedCrop | null = null;
     const cropPaths: Array<{ path: string; label: "primary" | "secondary" }> = [
       { path: primary, label: "primary" },
       { path: secondary, label: "secondary" },
@@ -197,6 +186,7 @@ export const openInteractiveCropper = async (
       if (label === "secondary" && path === primary) continue;
       try {
         cropped = await openCropper(path, label);
+        if (!cropped) return null;
         break;
       } catch (err) {
         if (isImageCropPickerCancelError(err)) {

@@ -6,6 +6,8 @@
 
 /** Screen navigation and feature flags — Birdzy-specific storage keys */
 export const SCREEN_STORAGE_KEYS = {
+  /** One-time closer-photo tip, retained across account changes. */
+  HAS_SEEN_CLOSER_PHOTO: "has_seen_closer_photo_v1",
   /** Species of the Day banner closed timestamp */
   MUSHROOM_OF_DAY_CLOSED_AT: "birdzy_species_of_day_banner_closed_at",
   /** Last seen Species of the Day entry */

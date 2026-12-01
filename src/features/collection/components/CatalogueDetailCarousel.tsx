@@ -1,9 +1,14 @@
+import { useCarouselAutoplay } from "../../../hooks/useCarouselAutoplay";
 /**
  * Catalogue detail image carousel – free user spec.
  * Height 180px, radius 12px, pagination dots (selected 24×6 #FFF, unselected 6×6 white 0.2),
  * left/right arrow buttons (48pt touch target, radius 24, bg light rgba(255,255,255,0.2) / dark #6D6D6D).
  */
 
+import { Text } from "../../../atoms/Text";
+import { FONTS } from "../../../common/typography";
+import Previous from "../../../assets/identification/figma/previous.svg";
+import Next from "../../../assets/identification/figma/next.svg";
 import { AppImage } from "@/components/AppImage";
 import React, {
   useState,
@@ -14,6 +19,8 @@ import React, {
 } from "react";
 import {
   View,
+  Image,
+  Platform,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
@@ -35,8 +42,9 @@ const SIDE_MARGIN = 20;
 const ARROW_INSET = 12;
 
 export interface CatalogueDetailCarouselProps {
-  images: Array<{ id: string; uri: string | number }>;
+  images: Array<{ id: string; uri: string | number; isReference?: boolean }>;
   isDark?: boolean;
+  figmaDesign?: boolean;
   /** Width as percent of the measured parent (e.g. 90). Default 100. */
   widthPercent?: number;
   /** When true and widthPercent >= 100, use the full parent width. */
@@ -49,6 +57,7 @@ export const CatalogueDetailCarousel: React.FC<
   CatalogueDetailCarouselProps
 > = ({
   images,
+  figmaDesign = false,
   isDark = false,
   widthPercent = 100,
   isIdentificationFlow = false,
@@ -61,14 +70,21 @@ export const CatalogueDetailCarousel: React.FC<
   const [activeIndex, setActiveIndex] = useState(0);
   /** Per-slide: hide spinner after load or on error (avoid blank white while fetching). */
   const [loadedById, setLoadedById] = useState<Record<string, boolean>>({});
+  const [failedById, setFailedById] = useState<Record<string, boolean>>({});
   const scrollRef = useRef<ScrollView>(null);
   const activeIndexRef = useRef(0);
   activeIndexRef.current = activeIndex;
 
-  const imagesKey = images.map((i) => i.id).join("|");
+  const imagesKey = images.map((i) => `${i.id}:${i.uri}`).join("|");
   useEffect(() => {
     setLoadedById({});
-  }, [imagesKey]);
+    setFailedById({});
+    if (figmaDesign) {
+      activeIndexRef.current = 0;
+      setActiveIndex(0);
+      scrollRef.current?.scrollTo({ x: 0, animated: false });
+    }
+  }, [imagesKey, figmaDesign]);
   const slideWidth =
     widthPercent >= 100
       ? isIdentificationFlow
@@ -91,7 +107,7 @@ export const CatalogueDetailCarousel: React.FC<
 
   useEffect(alignCurrentSlide, [alignCurrentSlide]);
 
-  const arrowBg = isDark
+  const arrowBg = figmaDesign ? "#FFFFFF33" : isDark
     ? CATALOGUE_DETAIL.ARROW_BG_DARK
     : CATALOGUE_DETAIL.ARROW_BG_LIGHT;
 
@@ -108,6 +124,7 @@ export const CatalogueDetailCarousel: React.FC<
   };
 
   const goPrev = () => {
+    autoplay.onManualNavigation();
     const next = Math.max(0, activeIndex - 1);
     scrollRef.current?.scrollTo({
       x: next * slideWidth,
@@ -118,6 +135,7 @@ export const CatalogueDetailCarousel: React.FC<
   };
 
   const goNext = () => {
+    autoplay.onManualNavigation();
     const next =
       activeIndex >= images.length - 1
         ? 0
@@ -130,23 +148,17 @@ export const CatalogueDetailCarousel: React.FC<
     setActiveIndex(next);
   };
 
-  // Auto-scroll when autoScrollInterval > 0, more than one image, and first slide loaded
-  useEffect(() => {
-    if (!autoScrollInterval || images.length <= 1) return;
-    const firstId = images[0]?.id;
-    if (firstId && loadedById[firstId] !== true) return;
-    const id = setInterval(() => {
-      const current = activeIndexRef.current;
-      const next = current >= images.length - 1 ? 0 : current + 1;
-      scrollRef.current?.scrollTo({
-        x: next * slideWidth,
-        animated: true,
-      });
+  const autoplay = useCarouselAutoplay({
+    enabled: autoScrollInterval > 0 && images.length > 1 && (!images[0]?.id || loadedById[images[0].id] === true),
+    intervalMs: autoScrollInterval,
+    resetKey: imagesKey,
+    onAdvance: () => {
+      const next = (activeIndexRef.current + 1) % images.length;
+      scrollRef.current?.scrollTo({ x: next * slideWidth, animated: true });
       activeIndexRef.current = next;
       setActiveIndex(next);
-    }, autoScrollInterval);
-    return () => clearInterval(id);
-  }, [autoScrollInterval, images.length, slideWidth, loadedById, images]);
+    },
+  });
 
   const visibleSlideIndexes = useMemo(() => {
     const set = new Set<number>();
@@ -156,8 +168,8 @@ export const CatalogueDetailCarousel: React.FC<
     return set;
   }, [activeIndex, images.length]);
 
-  const imageRadius = isIdentificationFlow ? 0 : CATALOGUE_DETAIL.IMAGE_RADIUS;
-  const imageHeight = isIdentificationFlow
+  const imageRadius = isIdentificationFlow && !figmaDesign ? 0 : CATALOGUE_DETAIL.IMAGE_RADIUS;
+  const imageHeight = isIdentificationFlow && !figmaDesign
     ? 230
     : CATALOGUE_DETAIL.IMAGE_HEIGHT;
 
@@ -189,11 +201,12 @@ export const CatalogueDetailCarousel: React.FC<
   }
 
   return (
-    <View
+    <View {...autoplay.touchHandlers}
       style={styles.wrapper}
       onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
     >
       <ScrollView
+        {...autoplay.scrollHandlers}
         ref={scrollRef}
         horizontal
         pagingEnabled
@@ -204,6 +217,7 @@ export const CatalogueDetailCarousel: React.FC<
         style={[styles.scroll, { width: slideWidth, height: imageHeight }]}
       >
         {images.map((img, index) => {
+          const isUserPhoto = img.isReference === false;
           const uriStr = typeof img.uri === "string" ? img.uri : "";
           const isRemote =
             typeof img.uri === "string" &&
@@ -252,14 +266,38 @@ export const CatalogueDetailCarousel: React.FC<
                 },
               ]}
             >
-              {isRemote ? (
+              {isUserPhoto && !failedById[img.id] ? (
+                <>
+                  <Image
+                    source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
+                    style={[imageStyle, StyleSheet.absoluteFillObject]}
+                    resizeMode="cover"
+                    blurRadius={Platform.OS === "ios" ? 28 : 12}
+                  />
+                  <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.18)" }]} />
+                </>
+              ) : null}
+              {figmaDesign && failedById[img.id] ? (
+                <View style={[imageStyle, { alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "#091421" : "#F6F6F6" }]}>
+                  <Text style={{ color: isDark ? "#D1D1D1" : "#5D5D5D" }}>No image</Text>
+                </View>
+              ) : isUserPhoto ? (
+                <Image
+                  source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
+                  style={imageStyle}
+                  resizeMode="contain"
+                  onLoadEnd={markDone}
+                  onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
+                />
+              ) : isRemote ? (
                 <CachedRemoteImage
                   uri={uriStr}
                   style={imageStyle}
                   borderRadius={imageRadius}
+                  resizeMode="cover"
                   priority={index === activeIndex ? "high" : "normal"}
                   onLoad={markDone}
-                  onError={markDone}
+                  onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
                 />
               ) : (
                 <AppImage
@@ -276,7 +314,7 @@ export const CatalogueDetailCarousel: React.FC<
                   style={imageStyle}
                   resizeMode="cover"
                   onLoadEnd={markDone}
-                  onError={markDone}
+                  onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
                 />
               )}
               {showSpinner ? (
@@ -289,12 +327,19 @@ export const CatalogueDetailCarousel: React.FC<
         })}
       </ScrollView>
 
+      {figmaDesign && images[activeIndex]?.isReference && (
+        <View style={[styles.referenceChip, {
+          right: Math.max(0, (availableWidth - slideWidth) / 2) + 8,
+          backgroundColor: isDark ? "#16B6B4" : "#01474F", borderColor: isDark ? "#333333" : "#E7E7E7",
+        }]}><Text style={[styles.referenceText, { color: isDark ? "#091B21" : "#FFFFFF" }]}>Reference</Text></View>
+      )}
+
       {/* Left / Right arrows — only when more than one image */}
       {images.length > 1 && (
         <View
           style={[
             styles.arrowsRow,
-            isIdentificationFlow && styles.arrowsRowLower,
+            isIdentificationFlow && !figmaDesign && styles.arrowsRowLower,
             {
               paddingHorizontal:
                 Math.max(0, (availableWidth - slideWidth) / 2) + ARROW_INSET,
@@ -303,26 +348,32 @@ export const CatalogueDetailCarousel: React.FC<
           pointerEvents="box-none"
         >
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Previous image"
             onPress={goPrev}
-            style={[styles.arrowBtn, { backgroundColor: arrowBg }]}
+            style={[styles.arrowBtn, figmaDesign && styles.figmaArrow, { backgroundColor: arrowBg }]}
             disabled={activeIndex === 0}
           >
+            {figmaDesign ? <View style={styles.figmaIcon}><Previous /></View> : (
             <MaterialIcons
               name="chevron-left"
               size={20}
               color={UI_COLORS.WHITE}
-            />
+            /> )}
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Next image"
             onPress={goNext}
-            style={[styles.arrowBtn, { backgroundColor: arrowBg }]}
+            style={[styles.arrowBtn, figmaDesign && styles.figmaArrow, { backgroundColor: arrowBg }]}
             disabled={activeIndex === images.length - 1}
           >
+            {figmaDesign ? <View style={styles.figmaIcon}><Next /></View> : (
             <MaterialIcons
               name="chevron-right"
               size={20}
               color={UI_COLORS.WHITE}
-            />
+            /> )}
           </TouchableOpacity>
         </View>
       )}
@@ -357,6 +408,10 @@ export const CatalogueDetailCarousel: React.FC<
 };
 
 const styles = StyleSheet.create({
+  figmaArrow: { minWidth: 32, minHeight: 32, width: 32, height: 32, paddingHorizontal: 6 },
+  figmaIcon: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
+  referenceChip: { position: "absolute", top: 8, borderRadius: 100, borderWidth: 0.5, paddingHorizontal: 12, paddingVertical: 4, maxWidth: "80%" },
+  referenceText: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 16 },
   wrapper: {
     position: "relative",
     alignSelf: "stretch",

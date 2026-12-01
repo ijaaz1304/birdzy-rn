@@ -1,3 +1,4 @@
+import EntryMicrophoneDark from "../../../assets/dark/figma/sound_entry_microphone.svg";
 /**
  * Identify by sound — entry (Figma 8890:125339) then live recording (8890:125340 / 8890:125341).
  */
@@ -15,7 +16,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Images } from "../../../assets";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "../../../hooks/useTheme";
@@ -61,7 +65,17 @@ export const SoundIdentifyScreen: React.FC = () => {
   logSoundRenderCount("SoundIdentifyScreen");
   const theme = useTheme();
   const colors = theme.colors;
-  const { fontScale } = useWindowDimensions();
+  const isDark = theme.mode === "dark";
+  const {
+    fontScale,
+    width: screenWidth,
+    height: screenHeight,
+  } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const entryTopGap = Math.min(
+    100,
+    Math.max(16, screenHeight - insets.top - insets.bottom - 52 - 346 - 72 - 16)
+  );
   const heroSize = getSoundHeroSize(fontScale);
   const navigation = useNavigation<Nav>();
   const {
@@ -246,6 +260,7 @@ export const SoundIdentifyScreen: React.FC = () => {
     <View
       style={[
         styles.locationCard,
+        isDark && phase === "entry" && styles.darkEntryLocationCard,
         {
           backgroundColor: colors.surfaceSecondary,
           borderColor: colors.border0,
@@ -266,6 +281,7 @@ export const SoundIdentifyScreen: React.FC = () => {
     <TouchableOpacity
       style={[
         styles.locationCard,
+        isDark && phase === "entry" && styles.darkEntryLocationCard,
         {
           backgroundColor: colors.surfaceSecondary,
           borderColor: colors.border0,
@@ -284,7 +300,21 @@ export const SoundIdentifyScreen: React.FC = () => {
   if (phase === "entry") {
     return (
       <View style={[styles.root, { backgroundColor: colors.surfacePrimary }]}>
-        <FindYourBirdBackground />
+        {isDark ? (
+          <AppImage
+            source={Images.soundIdentifyEntryBackgroundDark}
+            style={[
+              styles.darkEntryBackground,
+              { width: screenWidth, height: (screenWidth * 587) / 375 },
+            ]}
+            resizeMode="contain"
+            pointerEvents="none"
+            preferRNImage
+            fadeDuration={0}
+          />
+        ) : (
+          <FindYourBirdBackground />
+        )}
         <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
           <View style={styles.header}>
             <TouchableOpacity
@@ -299,12 +329,24 @@ export const SoundIdentifyScreen: React.FC = () => {
 
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={styles.entryBody}
+            contentContainerStyle={[
+              styles.entryBody,
+              isDark && styles.darkEntryBody,
+            ]}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.entryMiddle}>
+            <View
+              style={[
+                styles.entryMiddle,
+                isDark && [styles.darkEntryMiddle, { paddingTop: entryTopGap }],
+              ]}
+            >
               <AppImage
-                source={Images.soundIdentifyHero}
+                source={
+                  isDark
+                    ? Images.soundIdentifyHeroDark
+                    : Images.soundIdentifyHero
+                }
                 style={heroSize}
                 resizeMode="contain"
               />
@@ -322,29 +364,49 @@ export const SoundIdentifyScreen: React.FC = () => {
                 >
                   {copy.subtitle}
                 </Text>
-                <Text
-                  style={[styles.entryNote, { color: colors.textTertiary }]}
-                >
-                  {copy.noPhotoRequired}
-                </Text>
+                {!isDark && (
+                  <Text
+                    style={[styles.entryNote, { color: colors.textTertiary }]}
+                  >
+                    {copy.noPhotoRequired}
+                  </Text>
+                )}
               </View>
               {locationCard}
             </View>
           </ScrollView>
 
           {/* Doc: primary action stays visible — record button pinned under the scrolling content at any text/display size. */}
-          <View style={styles.entryControls}>
+          <View
+            style={[styles.entryControls, isDark && styles.darkEntryControls]}
+          >
             <TouchableOpacity
               onPress={handleEntryRecordPress}
-              style={styles.entryRecordBtn}
+              style={[
+                styles.entryRecordBtn,
+                isDark && styles.darkEntryRecordBtn,
+              ]}
               accessibilityLabel={copy.startRecording}
               activeOpacity={0.85}
             >
-              <AppImage
-                source={Images.soundRecord}
-                style={styles.entryRecordImage}
-                resizeMode="contain"
-              />
+              {isDark ? (
+                <View
+                  style={[
+                    styles.darkEntryMicCircle,
+                    { backgroundColor: colors.primaryCTA },
+                  ]}
+                >
+                  <View style={styles.darkEntryMicSlot}>
+                    <EntryMicrophoneDark />
+                  </View>
+                </View>
+              ) : (
+                <AppImage
+                  source={Images.soundRecord}
+                  style={styles.entryRecordImage}
+                  resizeMode="contain"
+                />
+              )}
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -476,6 +538,34 @@ const styles = StyleSheet.create({
   headerBtn: {
     width: 44,
     height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  darkEntryBackground: { position: "absolute", left: 0, top: 0 },
+  darkEntryBody: { paddingBottom: 0 },
+  darkEntryMiddle: { justifyContent: "flex-start", gap: 22 },
+  darkEntryLocationCard: {
+    marginTop: 2,
+    borderWidth: 1,
+    borderColor: "#333333",
+    backgroundColor: "#091B21",
+  },
+  darkEntryControls: { paddingBottom: 0 },
+  darkEntryRecordBtn: {
+    padding: 12,
+    borderRadius: 999,
+    backgroundColor: "rgba(17,17,17,0.05)",
+  },
+  darkEntryMicCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  darkEntryMicSlot: {
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
   },

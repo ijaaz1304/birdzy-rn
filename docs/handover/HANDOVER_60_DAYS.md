@@ -121,6 +121,58 @@ For each phase append: date, operator, app/branch/commit, environment/build, act
 - [x] Source: shared `useExploreEntry`, Home/Catalogue banners, equal Spotted Now / Year-round tabs, empty-state wording/style, Android first-ask copy.
 - [ ] Owner unassigned. Complete the Explore entry and permission UI checklist in QA_AND_OPERATIONS.md on physical devices (Android + iOS).
 
+
+
+## Responsive audit distribution — 12 November 2026
+
+- [x] [Birdzy audit](../audits/responsiveness-2026-11-11/05-birdzy-responsive-audit.md) is available in this app’s docs; source links checked.
+- [ ] Named Design/Development/QA owners and runtime acceptance remain unassigned/open. Report distribution does not verify fixes or device behavior.
+
+
+## Responsive implementation batch 1 — 12 November 2026
+
+- [x] Started fixes on the existing `feat/responsiveness` branch: shared action text, sound rows, camera permission scrolling, active carousel resize alignment and screen backgrounds.
+- [x] Automated focused regression: 8 suites / 25 tests passed; TypeScript passed; scoped lint has 0 errors / 20 warnings.
+- [ ] Owner unassigned: complete [batch-1 device acceptance](QA_AND_OPERATIONS.md#responsiveness-implementation-batch-1--12-november-2026), including native text growth, keyboard/chrome interaction and large-window resizing. No native build or device test run for this batch.
+- [ ] Design/Development/QA owners unassigned: remaining audit issues and full per-platform sign-off stay open. No Figma or provider-access status changed.
+
+
+## Full responsiveness pass — 12 November 2026
+
+- [x] Source implementation covers all nine prioritized Birdzy findings, including semantic text, purchase/legal, permissions, sound states, active/legacy carousels, adaptive grids, sheets/popups/backgrounds and intrinsic tab height.
+- [x] New automated responsive regressions and full Jest run completed; 822 tests passed, two unrelated API payload failures reproduced on clean HEAD. TypeScript passed; scoped lint has no errors.
+- [ ] Requester will perform [simulator/device acceptance](QA_AND_OPERATIONS.md#responsive-device-handoff--12-november-2026); agent checks skipped at explicit requester direction. Actual device/build/setting evidence and named QA owner remain unrecorded.
+- [ ] Design and release acceptance remain open. Source completion is not a claim of full visual/device verification.
+- [ ] Existing step-by-step API payload/test disagreement remains open outside this responsive change; API/release owner unassigned.
+
+
+## 2026-11-13 — Birdzy identification Figma implementation
+
+Implemented supplied light/dark photo Top 5 cards/location presentation and unbadged-capture/Reference detail-photo designs. Added View Details/new cards to sound and step-by-step Possible Matches while retaining their existing not-found/report/add-manually/edit-answer and audio playback/save/note flows and full result lists. Photo summaries persist locally (20 entries, bounded public names/counts) and integrate with existing App Logs exports/clear. Catalogue-return alternate cards, endpoints, dependencies, environment and quota policy are unchanged.
+
+See [implementation, design references and validation](../identification-figma-2026-11-13.md), [flows](FLOWS.md) and [QA](QA_AND_OPERATIONS.md). Work remains local on `codex/birdzy-identification-figma`, based on responsiveness commit `93f7f5a`. Simulator/device checks were intentionally skipped. QA/release owners, live-backend and signed-build acceptance remain unassigned/open. Actual automated results are appended on completion.
+
+Automated validation (2026-11-13): focused Jest passed 8 suites / 51 tests, including mounted sound/wizard screens and their preserved not-found sections; changed-file lint passed with 0 errors (81 warnings); native Babel/SVG transforms passed for 9 source modules / 8 assets. Handover checker passed 14 pages / 312 links and blank templates; whitespace checks passed.
+
+Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final implementation; the unchanged responsiveness baseline also passed. Production iOS JavaScript bundle passed and copied 292 assets. This verifies JavaScript packaging, not a signed native build or device rendering.
+
+## Top 5 database image autoplay — 24 November 2026
+
+- [x] Added database-image carousels and automated timer/interaction/failure/lifecycle regressions.
+- [ ] Owner unassigned: accept live payloads and iOS/Android gesture/visual behavior using QA_AND_OPERATIONS.md.
+
+
+## Birdzy capture — 24 November 2026
+
+Implemented Mushroom-style crop and two-photo flow with an icon-free Birdzy tip. Automated regressions and Android module compilation passed. Owner unassigned: accept light/dark UI, first-time tip across restart/account changes, exported pixels/EXIF and live two-photo identification on iOS and Android. See [capture guide](../capture-2026-11-24.md).
+
+
+## 2026-11-25 — Mushroom correction port
+
+Implemented the applicable crop, review/report/menu and saved-photo fixes from 902ec0b on the Top 5 branch; 8 suites / 49 tests passed. Owner unassigned: device/backend/native/release acceptance remains open in [the port guide](../top5-crop-port-2026-11-25.md).
+
+- 2026-11-26: Birdzy local carousel backdrop fix implemented; focused Jest 7 tests in 2 suites passed. iOS/Android visual acceptance and reviewer ownership remain open/unassigned. See [carousel behavior and QA](../top5-crop-port-2026-11-25.md#2026-11-26--user-photo-carousel-backdrop). Commit and push authorized on 2026-11-26.
+
 ## Dark asset acceptance — 18 November 2026
 
 - [x] Re-audited bundled raster artwork, removed identified mushroom/obsolete resources and replaced dark routes with audited supplied dark assets. Added a repeatable asset-reference guard. See [development guidance](DEVELOPMENT.md#dark-asset-selection--18-november-2026).
@@ -221,3 +273,12 @@ For each phase append: date, operator, app/branch/commit, environment/build, act
 - [ ] Existing step-by-step API payload/test disagreement remains open outside this responsive change; API/release owner unassigned.
 
 - 2026-12-01: responsive-only Home/Explore merge repair implemented; 125 UI regression tests and dark-asset verification passed. Identification branch untouched. Native visual acceptance and named QA/release owner remain open/unassigned. See [repair details and acceptance](../responsive-merge-repair-2026-12-01.md). Commit and push authorized on 1 December 2026.
+
+- 2026-11-26: latest `origin/main` (`c3f500e`) integrated into Top 5; 38 focused Jest suites / 192 tests pass. Merge conflicts resolved while preserving Top 5 capture/carousel behavior. Device/build acceptance and named reviewer remain open/unassigned; see QA_AND_OPERATIONS.md for limits.
+
+- 2026-12-01: Birdzy detail autoplay stops after first interaction, with no resume; crop Rotate hidden in light/dark. 23 focused Jest tests passed. iOS/Android visual acceptance and named reviewer remain open/unassigned. See [behavior/QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden). Commit and push authorized on 1 December 2026.
+
+- 2026-12-01: Birdzy immediate wishlist actions and concise category toasts implemented; 21 focused Jest tests passed. Native/device/live-backend acceptance and named QA owner remain open/unassigned. See [wishlist feedback and acceptance](../wishlist-toasts-2026-12-01.md). Commit and push authorized; earlier crop/carousel work retained.
+
+
+- 2026-12-01: integrated latest main `9dfd535` / Top 5 changes into responsiveness while retaining repaired Home/Explore UI. 456 tests / 85 suites, TypeScript and dark-asset checks passed. Scoped lint has 0 errors / 126 warnings. Native visual acceptance and named QA owner remain open. Commit/push authorized to both Birdzy remotes; see responsive merge repair guide.

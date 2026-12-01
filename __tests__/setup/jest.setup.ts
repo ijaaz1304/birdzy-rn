@@ -17,6 +17,7 @@ jest.mock("@react-navigation/native", () => ({
   })),
   useRoute: jest.fn(() => ({ params: {} })),
   useFocusEffect: jest.fn(),
+  useIsFocused: () => true,
   createNavigationContainerRef: jest.fn(() => ({
     isReady: jest.fn(() => false),
     dispatch: jest.fn(),

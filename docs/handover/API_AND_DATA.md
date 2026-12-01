@@ -106,6 +106,16 @@ Explore uses `POST /core/archetypes/explore-map-geojson` with no request body; e
 
 Notification-list refresh uses `feedService.fetchFeedNotificationDocuments` and the existing Firestore subscription remains active. Refresh results are scoped to the current owner/generation; stale responses cannot repopulate a different account's state. No new HTTP endpoint was invented.
 
+
+## Birdzy capture — 24 November 2026
+
+The existing multi-photo identify request still receives up to two raw selected image URIs via DiagnosisLoading. No endpoint or schema changes. The local has_seen_closer_photo_v1 preference is per install, retained across logout. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+No endpoint/schema changes. No-match feedback includes the user message and shown candidate names, sent through the existing product feedback service. Saved user-photo paths/URLs follow the app-specific policy documented in the port guide. See [scope and acceptance](../top5-crop-port-2026-11-25.md).
+
 ## Quiz artwork cleanup — 18 November 2026
 
 The existing quiz/archetype IDs have not changed. Bundled mushroom photographs have been removed; all eight legacy IDs currently use Birdzy's generic bird mascot. `quizImageMap.ts` no longer consumes `quizMushroomImage_*` Remote Config values or the inherited mushroom URL defaults for display; its remote image map is empty, and rendering uses curated bundled artwork. Backend/API payloads and Remote Config key definitions are unchanged. Distinct approved bird artwork and a bird-specific remote image contract are open product work (owner unassigned).
