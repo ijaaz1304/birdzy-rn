@@ -813,3 +813,15 @@ Merged `origin/main` at `c3f500e` into the existing Top 5 work branch. Resolved 
 
 Validation: 38 Jest suites / 192 tests passed (camera, identification/carousel and responsive checks for Birdzy; camera, collection, image-processing and carousel checks for Mushroom). Babel parsed all changed JS/TS source/test files (Birdzy 163; Mushroom 62). No native build or device acceptance run. Owner/release acceptance remain open. See QA and handover entries below.
 Dark asset verification passed: 410 registry references, 46 obsolete assets absent, all relative source asset references resolved. Documentation link checker passed (optional sibling portfolio links unavailable). Final diff whitespace check passed.
+
+## 2026-12-01 — Stop detail autoplay after interaction; hide crop Rotate
+
+Birdzy: touch, swipe/drag or arrow activation stops detail-carousel autoplay for the mounted gallery, with no resume timer. Removed the new crop screen’s Rotate control in both themes while keeping its layout slot and native processing. Source Figma untouched. Updated [capture behavior and QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden). Focused Jest: 23 tests passed, including actual carousel interaction and crop export without rotation. No native build/device visual acceptance run; owner and acceptance remain open. Commit and push authorized on 1 December 2026.
+Babel parsed all 6 changed/new JS/TS files. Handover link checker passed (optional sibling portfolio links unavailable). Final diff whitespace check passed.
+
+## 2026-12-01 — Wishlist feedback uses concise toasts
+
+Birdzy: removed wishlist confirmation UI in favor of immediate actions and `Bird added to Wishlist` / `Bird removed from Wishlist` notifications. Existing state reconciliation and error handling remain; Insecto now prevents duplicate row requests and retains failed-removal rows. Updated flow/QA guidance where present; see [wishlist toast behavior](../wishlist-toasts-2026-12-01.md). Focused Jest: 5 suites / 21 tests passed with mocked APIs. Native builds, live-backend mutation and device acceptance were not run. Owner/release acceptance remain open; commit and push authorized on 1 December 2026.
+Final validation: Babel parsed 15 local changed/new JS/TS files (including the earlier uncommitted carousel work); diff whitespace check passed. Handover documentation checker passed; optional sibling portfolio links are unavailable in these checkouts.
+
+Publication authorized 1 December 2026: commit the verified carousel/crop and wishlist changes together and push the existing Top 5 branch. Validation remains 102 carousel/crop and 76 wishlist tests across all five apps; no native/device acceptance is claimed.

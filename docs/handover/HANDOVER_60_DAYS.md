@@ -235,3 +235,7 @@ Implemented the applicable crop, review/report/menu and saved-photo fixes from 9
 - [ ] Owner unassigned: accept location-off/known/long-place states, edit/permission actions and Light regression on iOS/Android crop screens.
 
 - 2026-11-26: latest `origin/main` (`c3f500e`) integrated into Top 5; 38 focused Jest suites / 192 tests pass. Merge conflicts resolved while preserving Top 5 capture/carousel behavior. Device/build acceptance and named reviewer remain open/unassigned; see QA_AND_OPERATIONS.md for limits.
+
+- 2026-12-01: Birdzy detail autoplay stops after first interaction, with no resume; crop Rotate hidden in light/dark. 23 focused Jest tests passed. iOS/Android visual acceptance and named reviewer remain open/unassigned. See [behavior/QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden). Commit and push authorized on 1 December 2026.
+
+- 2026-12-01: Birdzy immediate wishlist actions and concise category toasts implemented; 21 focused Jest tests passed. Native/device/live-backend acceptance and named QA owner remain open/unassigned. See [wishlist feedback and acceptance](../wishlist-toasts-2026-12-01.md). Commit and push authorized; earlier crop/carousel work retained.

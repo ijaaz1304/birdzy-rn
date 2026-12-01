@@ -117,3 +117,18 @@ it("keeps the full capture sharp over a blurred backdrop without changing refere
   expect(references).toHaveLength(1);
   expect(references[0].props.resizeMode).toBe("cover");
 });
+
+it("stops detail autoplay after touching the hero without resuming", async () => {
+  jest.useFakeTimers();
+  try {
+    await act(async () => { tree = create(<CatalogueDetailCarousel images={images} figmaDesign autoScrollInterval={4000} />); });
+    await layout(393);
+    await act(async () => tree.root.findAllByType(Image).find(node => node.props.onLoadEnd)!.props.onLoadEnd());
+    await act(async () => { jest.advanceTimersByTime(4000); });
+    expect(hasReference()).toBe(true);
+    await act(async () => tree.root.findAllByType(View).find(node => node.props.onTouchStart)!.props.onTouchStart());
+    expect(typeof tree.root.findByType(ScrollView).props.onScrollBeginDrag).toBe("function");
+    await act(async () => { jest.advanceTimersByTime(60000); });
+    expect(hasReference()).toBe(true);
+  } finally { jest.useRealTimers(); }
+});

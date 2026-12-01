@@ -1,3 +1,4 @@
+import { useCarouselAutoplay } from "../../../hooks/useCarouselAutoplay";
 /**
  * Catalogue detail image carousel – free user spec.
  * Height 180px, radius 12px, pagination dots (selected 24×6 #FFF, unselected 6×6 white 0.2),
@@ -123,6 +124,7 @@ export const CatalogueDetailCarousel: React.FC<
   };
 
   const goPrev = () => {
+    autoplay.onManualNavigation();
     const next = Math.max(0, activeIndex - 1);
     scrollRef.current?.scrollTo({
       x: next * slideWidth,
@@ -133,6 +135,7 @@ export const CatalogueDetailCarousel: React.FC<
   };
 
   const goNext = () => {
+    autoplay.onManualNavigation();
     const next =
       activeIndex >= images.length - 1
         ? 0
@@ -145,23 +148,17 @@ export const CatalogueDetailCarousel: React.FC<
     setActiveIndex(next);
   };
 
-  // Auto-scroll when autoScrollInterval > 0, more than one image, and first slide loaded
-  useEffect(() => {
-    if (!autoScrollInterval || images.length <= 1) return;
-    const firstId = images[0]?.id;
-    if (firstId && loadedById[firstId] !== true) return;
-    const id = setInterval(() => {
-      const current = activeIndexRef.current;
-      const next = current >= images.length - 1 ? 0 : current + 1;
-      scrollRef.current?.scrollTo({
-        x: next * slideWidth,
-        animated: true,
-      });
+  const autoplay = useCarouselAutoplay({
+    enabled: autoScrollInterval > 0 && images.length > 1 && (!images[0]?.id || loadedById[images[0].id] === true),
+    intervalMs: autoScrollInterval,
+    resetKey: imagesKey,
+    onAdvance: () => {
+      const next = (activeIndexRef.current + 1) % images.length;
+      scrollRef.current?.scrollTo({ x: next * slideWidth, animated: true });
       activeIndexRef.current = next;
       setActiveIndex(next);
-    }, autoScrollInterval);
-    return () => clearInterval(id);
-  }, [autoScrollInterval, images.length, slideWidth, loadedById, images]);
+    },
+  });
 
   const visibleSlideIndexes = useMemo(() => {
     const set = new Set<number>();
@@ -204,11 +201,12 @@ export const CatalogueDetailCarousel: React.FC<
   }
 
   return (
-    <View
+    <View {...autoplay.touchHandlers}
       style={styles.wrapper}
       onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
     >
       <ScrollView
+        {...autoplay.scrollHandlers}
         ref={scrollRef}
         horizontal
         pagingEnabled

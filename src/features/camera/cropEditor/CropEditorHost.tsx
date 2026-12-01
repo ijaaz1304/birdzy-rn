@@ -24,7 +24,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FONTS } from "../../../common/typography";
 import Back from "../../../assets/capture-figma/back.svg";
 import Retake from "../../../assets/capture-figma/retake.svg";
-import Rotate from "../../../assets/capture-figma/rotate.svg";
 import Tick from "../../../assets/capture-figma/tick.svg";
 import Confirm from "../../../assets/capture-figma/confirm.svg";
 import ConfirmDark from "../../../assets/capture-figma/confirm-dark.svg";
@@ -506,25 +505,8 @@ export function CropEditorHost() {
               </>
             )}
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Rotate photo clockwise"
-            disabled={busy || !size}
-            onPress={() => {
-              const turns = (current.current.turns + 1) % 4;
-              if (size)
-                setBox(fullImageBox(size, frame, viewportHeight, turns));
-              apply({ ...INITIAL_CROP, turns });
-            }}
-            style={styles.tool}
-          >
-            <View style={styles.toolCircle}>
-              <View style={styles.iconSlot}>
-                <Rotate />
-              </View>
-            </View>
-            <Text style={styles.caption}>Rotate</Text>
-          </Pressable>
+          {/* Rotate is temporarily hidden; retain its slot so Retake and Confirm stay aligned. */}
+          <View style={styles.tool} pointerEvents="none" />
         </View>
       </View>
     </Modal>

@@ -1,10 +1,10 @@
+import { useToast } from "../../../hooks/useToast";
 import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
 import { useWindowDimensions } from "react-native";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   StyleSheet,
   TouchableOpacity,
@@ -43,6 +43,7 @@ export const ExploreResultCard = ({
   item: ExploreArchetypeCard;
   onPress: (id: string) => void;
 }) => {
+  const { showToast } = useToast();
   const favorite = useBirdsStore((state) =>
     state.favorites.includes(item.archetypeId)
   );
@@ -80,9 +81,10 @@ export const ExploreResultCard = ({
       if (next) store.addFavorite(item.archetypeId);
       else store.removeFavorite(item.archetypeId);
       useWishlistInvalidationStore.getState().invalidate();
+      showToast(next ? "Bird added to Wishlist" : "Bird removed from Wishlist", "success");
     } catch {
       if (alive.current && sameSession())
-        Alert.alert(EXPLORE_COPY.wishlist, EXPLORE_COPY.wishlistError);
+        showToast(EXPLORE_COPY.wishlistError, "error");
     } finally {
       pendingRef.current = false;
       if (alive.current) {

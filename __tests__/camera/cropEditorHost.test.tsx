@@ -47,7 +47,7 @@ afterEach(async () => {
   await act(async () => tree?.unmount());
   jest.restoreAllMocks();
 });
-it("exports the adjusted photo and resolves only after native modal dismissal", async () => {
+it("hides Rotate, exports the unrotated crop and resolves after native modal dismissal", async () => {
   await act(async () => {
     tree = create(<CropEditorHost />);
   });
@@ -58,11 +58,7 @@ it("exports the adjusted photo and resolves only after native modal dismissal", 
       quality: 0.92,
     });
   });
-  await act(async () =>
-    tree.root
-      .findByProps({ accessibilityLabel: "Rotate photo clockwise" })
-      .props.onPress()
-  );
+  expect(tree.root.findAllByProps({ accessibilityLabel: 'Rotate photo clockwise' })).toHaveLength(0);
   await act(async () =>
     tree.root
       .findByProps({ accessibilityLabel: "Confirm crop" })
@@ -70,7 +66,7 @@ it("exports the adjusted photo and resolves only after native modal dismissal", 
   );
   expect(NativeModules.BirdCrop.exportEditedCrop).toHaveBeenCalledWith(
     "file:///source.jpg",
-    expect.objectContaining({ turns: 1, maxSide: 1920, quality: 0.92 })
+    expect.objectContaining({ turns: 0, maxSide: 1920, quality: 0.92 })
   );
   expect(useCropEditorStore.getState().closing).toBe(true);
   await act(async () => tree.root.findByType(Modal).props.onDismiss());

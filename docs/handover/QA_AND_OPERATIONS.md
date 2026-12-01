@@ -160,7 +160,7 @@ Final code-only handoff checks: iOS and Android production JavaScript bundles co
 See [implementation and six design targets](../identification-figma-2026-11-13.md). Simulator/device checks were skipped at the user's request. QA owner unassigned:
 
 - [ ] Compare light/dark photo Top 5 and detail reference/unbadged capture layouts at small/standard/large widths and large text/display scaling.
-- [ ] Check photo/View Details navigation preserves the capture, full candidates and existing Back behavior; exercise wishlist confirmation, success/failure/retry.
+- [ ] Check photo/View Details navigation preserves the capture, full candidates and existing Back behavior; exercise immediate wishlist removal and toast success/failure/retry.
 - [ ] Confirm sound and step-by-step Possible Matches use the new cards and retain all results, playback, not-found/report, manual/edit-answer and recording save/note actions, including pinned short lists.
 - [ ] Verify location permissions/settings/custom location, carousel swipe/arrows/rotation, failed/replaced photos and collection save/reopen.
 - [ ] Restart and inspect/export/copy/clear saved summaries in App Logs. Email/share requires the user's existing UI action; no automated send is implemented.
@@ -256,3 +256,7 @@ Inspect the sound crop screen in Dark with location off and with a long location
 Integration source: `origin/main` `c3f500e`. Focused Jest: 38 suites, 192 tests passed. Babel syntax checks passed for changed JS/TS. Resolved dark-mode / responsive layout overlaps while retaining the photo Top 5 flow, scrollable sound/permission surfaces, scalable action labels, and complete common names. Updated test providers for the new theme/safe-area/icon dependencies. Firebase media URL normalization now preserves uploaded-photo provenance, so captures retain their sharp foreground and blurred backdrop. TypeScript check still reports two existing AskAIScreen MushroomIdentification field errors (commonName and summary).
 
 Pending device QA: light/dark Top 5 result navigation, portrait/landscape user photos and reference slides, capture/crop/add-another flow, sound entry/crop controls where supported, and collection add/reopen. Native builds not run.
+
+## Wishlist feedback — 1 December 2026
+
+Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
