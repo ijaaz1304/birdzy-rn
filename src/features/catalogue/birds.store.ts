@@ -54,13 +54,38 @@ interface MushroomsState {
     /** Keep current list visible while fetching (smooth category tab switches). */
     keepPrevious?: boolean
   ) => Promise<void>;
-  /** Returns "added" | "removed" on success, null on failure. */
+  /**
+   * Reason for the last failed toggleFavorite (server/validation message), for toasts.
+   * Kept separate from `error` so a wishlist failure doesn't look like a list-load error.
+   */
+  lastFavoriteError: string | null;
+  /** Returns "added" | "removed" on success, null on failure (see lastFavoriteError). */
   toggleFavorite: (
     mushroomId: string
   ) => Promise<"added" | "removed" | null>;
   /** Sync: add/remove from local favorites when wishlist is changed elsewhere (e.g. WishlistScreen, CollectionDetailsScreen). */
   addFavorite: (mushroomId: string) => void;
   removeFavorite: (mushroomId: string) => void;
+  /**
+   * Un-star a bird removed from the wishlist when its archetype ID may be
+   * missing or wrong (Wishlist specimens can lack `_archetype`): also matches
+   * loaded catalogue cards by BirdLife ID, then scientific name.
+   * Returns the archetype IDs that were cleared.
+   */
+  removeFavoriteForBird: (bird: {
+    archetypeId?: string | null;
+    birdsLifeId?: string | null;
+    scientificName?: string | null;
+  }) => string[];
+  /**
+   * Put back a catalogue tab's saved list (tab switch). Its isWishlisted flags
+   * are from when it was saved, so they are replaced by today's favorites.
+   */
+  restoreCachedList: (cached: {
+    mushrooms: MushroomListItem[];
+    totalCount: number;
+    currentPage: number;
+  }) => void;
   addToCollection: (mushroomId: string) => Promise<void>;
   removeFromCollection: (mushroomId: string) => Promise<void>;
   clearSearch: () => void;
@@ -78,6 +103,7 @@ const initialState = {
   suppressedWishlistIds: [],
   isLoading: false,
   error: null,
+  lastFavoriteError: null,
   currentPage: 0,
   totalCount: 0,
   activeFilters: {},
@@ -144,6 +170,43 @@ function applyWishlistOverlay(
   });
 }
 
+const normalizeName = (value?: string | null) =>
+  (value ?? "").trim().toLowerCase();
+
+/** Same species: BirdLife ID when both sides have one, else exact scientific name. */
+export function catalogueItemMatchesBird(
+  item: MushroomListItem,
+  bird: { birdsLifeId?: string | null; scientificName?: string | null }
+): boolean {
+  const itemLifeId = (item as { birdsLifeId?: string }).birdsLifeId?.trim();
+  const birdLifeId = bird.birdsLifeId?.trim();
+  if (itemLifeId && birdLifeId) return itemLifeId === birdLifeId;
+  const birdName = normalizeName(bird.scientificName);
+  return !!birdName && normalizeName(item.scientificName) === birdName;
+}
+
+/**
+ * A saved list was synced into `favorites` when it was fetched, and every
+ * wishlist change since (Catalogue star, Wishlist screen, bird details) updated
+ * `favorites`, so `favorites` — not the saved flag — is the current answer.
+ */
+export function applySavedListWishlistState(
+  list: MushroomListItem[],
+  favorites: string[],
+  suppressed: string[]
+): MushroomListItem[] {
+  const fav = new Set(favorites);
+  const sup = new Set(suppressed);
+  return list.map((m) => {
+    const id = mushroomListId(m);
+    if (!id) return m;
+    const isWishlisted = !sup.has(id) && fav.has(id);
+    return isWishlisted === Boolean(m.isWishlisted)
+      ? m
+      : { ...m, isWishlisted };
+  });
+}
+
 function applyListWishlistState(
   currentFavorites: string[],
   suppressed: string[],
@@ -200,21 +263,24 @@ export const useBirdsStore = create<MushroomsState>()(
           if (generation !== listFetchGeneration) {
             return;
           }
+          // Re-read after the await: a wishlist add/remove made while this page
+          // was loading (e.g. in Collection → Wishlist) must not be overwritten.
+          const stateAfter = get();
 
           if (append) {
             const existingIds = new Set(
-              currentState.mushrooms.map((m) => m.archetypeId ?? (m as any).id)
+              stateAfter.mushrooms.map((m) => m.archetypeId ?? (m as any).id)
             );
             const newItems = (response.data ?? []).filter(
               (m: MushroomListItem) =>
                 !existingIds.has(m.archetypeId ?? (m as any).id)
             );
-            const merged = [...currentState.mushrooms, ...newItems];
-            const cap = currentState.totalCount;
+            const merged = [...stateAfter.mushrooms, ...newItems];
+            const cap = stateAfter.totalCount;
             const capped = cap > 0 ? merged.slice(0, cap) : merged;
             const wishlistState = applyListWishlistState(
-              currentState.favorites,
-              currentState.suppressedWishlistIds,
+              stateAfter.favorites,
+              stateAfter.suppressedWishlistIds,
               capped
             );
             set({
@@ -222,7 +288,7 @@ export const useBirdsStore = create<MushroomsState>()(
               favorites: wishlistState.favorites,
               suppressedWishlistIds: wishlistState.suppressedWishlistIds,
               currentPage: response.pagination.pageNo,
-              totalCount: currentState.totalCount,
+              totalCount: stateAfter.totalCount,
               isLoading: false,
               allTabPrimed: true,
             });
@@ -230,8 +296,8 @@ export const useBirdsStore = create<MushroomsState>()(
             // initial load or refresh
             const list = response.data ?? [];
             const wishlistState = applyListWishlistState(
-              currentState.favorites,
-              currentState.suppressedWishlistIds,
+              stateAfter.favorites,
+              stateAfter.suppressedWishlistIds,
               list
             );
             set({
@@ -428,6 +494,7 @@ export const useBirdsStore = create<MushroomsState>()(
           favorites: optimisticFavorites,
           mushrooms: optimisticMushrooms,
           suppressedWishlistIds: optimisticSuppressed,
+          lastFavoriteError: null,
         });
 
         try {
@@ -452,16 +519,18 @@ export const useBirdsStore = create<MushroomsState>()(
           });
           return null;
         } catch (error) {
+          // Keep the real reason (e.g. "This is already identified, can't wishlist.")
+          // for the toast; don't write it to `error`, which drives list-load UI.
+          const errorMessage =
+            error instanceof Error && error.message.trim()
+              ? error.message.trim()
+              : null;
           set({
             favorites,
             mushrooms: previousMushrooms,
             suppressedWishlistIds: previousSuppressed,
+            lastFavoriteError: errorMessage,
           });
-          const errorMessage =
-            error instanceof Error
-              ? error.message
-              : "Failed to toggle favorite";
-          set({ error: errorMessage });
           return null;
         }
       },
@@ -497,6 +566,33 @@ export const useBirdsStore = create<MushroomsState>()(
               ? { ...m, isWishlisted: false }
               : m
           ),
+        });
+      },
+
+      removeFavoriteForBird: (bird) => {
+        const ids = new Set<string>();
+        const archetypeId = bird.archetypeId?.trim();
+        if (archetypeId) ids.add(archetypeId);
+        for (const m of get().mushrooms) {
+          const id = mushroomListId(m);
+          if (id && catalogueItemMatchesBird(m, bird)) ids.add(id);
+        }
+        ids.forEach((id) => get().removeFavorite(id));
+        return [...ids];
+      },
+
+      restoreCachedList: ({ mushrooms, totalCount, currentPage }) => {
+        const { favorites, suppressedWishlistIds } = get();
+        set({
+          mushrooms: applySavedListWishlistState(
+            mushrooms,
+            favorites,
+            suppressedWishlistIds
+          ),
+          totalCount,
+          currentPage,
+          isLoading: false,
+          error: null,
         });
       },
 

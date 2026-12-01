@@ -2,21 +2,20 @@ import { AppImage } from "@/components/AppImage";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Images } from "../../../assets";
-import { APP_COLORS } from "../../../../theme/colors";
+import { useTheme } from "../../../hooks/useTheme";
 
 /** common_bg.webp — 1500×3248; anchor to bottom like auth/onboarding art. */
 
 export function FindYourBirdBackground() {
+  const theme = useTheme();
+  const isDark = theme.mode === "dark";
   return (
     <View
-      style={[
-        styles.backgroundHost,
-        { backgroundColor: APP_COLORS.surfaceAuthLight },
-      ]}
+      style={[styles.backgroundHost, { backgroundColor: theme.colors.surface }]}
       pointerEvents="none"
     >
       <AppImage
-        source={Images.commonBg}
+        source={isDark ? Images.commonBgDark : Images.commonBg}
         style={styles.background}
         resizeMode="cover"
         preferRNImage

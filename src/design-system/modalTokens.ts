@@ -29,10 +29,11 @@ export const POPUP_BORDER_RADIUS = MODAL.cardRadius;
 /** Figma secondary popup CTA radius — Radius-xl / 24px */
 export const POPUP_SECONDARY_CTA_RADIUS = 24;
 
-/** Primary popup CTA fill — bird brand purple (`primaryCTA` / `#725481`) */
+/** Primary popup CTA — light purple / dark teal. */
 export function getPopupPrimaryCtaStyle(theme: Theme): ViewStyle {
   return {
     backgroundColor: theme.colors.primaryCTA,
+    ...getDarkPrimaryCtaStyle(theme),
   };
 }
 
@@ -88,4 +89,16 @@ export function getBottomSheetChromeStyle(theme: Theme): ViewStyle {
         }
       : {}),
   };
+}
+
+/**
+ * Figma 9375:212793 — shared dark primary CTA; light callers receive no overrides.
+ * Flat fill: the former #FFAE00 glow + Android elevation read as a green haze under the
+ * teal button and is absent from the current Figma screens, so it was removed (2026-11-23).
+ */
+export function getDarkPrimaryCtaStyle(theme: Theme): ViewStyle {
+  return theme.mode === "dark" ? {
+    backgroundColor: theme.colors.primaryCTA,
+    borderRadius: 24,
+  } : {};
 }

@@ -63,15 +63,17 @@ import { EVENTS } from "../../../services/analytics/analytics.events";
 import { useStrings } from "../../../hooks/useStrings";
 import { useToast } from "../../../hooks";
 import { RemoveFromWishlistConfirmation } from "../../../components/RemoveFromWishlistConfirmation";
+import { useAppLogsStore } from "../../app-logs/app-logs.store";
 import { archetypeService } from "../../../services/archetype/archetype.service";
 import { resolveBirdDiscoveryLocation } from "../../../utils/birdDiscoveryLocation.helpers";
 import { isSessionExpiryError } from "../../../services/api/errors";
 
 import { Radius } from "../../../design";
 import { useExploreEntry } from "../../explore/useExploreEntry";
-import { useLocationPermissionGranted } from "../../explore/useLocationPermissionGranted";
 import { ExploreEntryButton } from "../../explore/components/ExploreEntryButton";
-import { HomeExploreNearYouSection } from "../../explore/components/HomeExploreNearYouSection";
+// Figma 9399:156319 has no map banner under the search. The header pill stays.
+// import { useLocationPermissionGranted } from "../../explore/useLocationPermissionGranted";
+// import { HomeExploreNearYouSection } from "../../explore/components/HomeExploreNearYouSection";
 
 import {
   mapMushroomToCatalogueCard,
@@ -163,7 +165,7 @@ export const CatalogueScreen: React.FC = () => {
   >(undefined);
   const strings = useStrings();
   const { openExplore, popups: explorePopups } = useExploreEntry();
-  const locationPermissionGranted = useLocationPermissionGranted();
+  // const locationPermissionGranted = useLocationPermissionGranted();
   const { showToast } = useToast();
   const { playingId, toggleSound } = useCatalogueCardSound();
 
@@ -193,6 +195,7 @@ export const CatalogueScreen: React.FC = () => {
     totalCount,
     favorites,
     toggleFavorite,
+    error: listError,
   } = useBirdsStore();
   const suppressedWishlistIds = useBirdsStore((s) => s.suppressedWishlistIds);
   const isFirstCatalogueFocus = useRef(true);
@@ -278,13 +281,9 @@ export const CatalogueScreen: React.FC = () => {
     if (!cached) {
       return false;
     }
-    useBirdsStore.setState({
-      mushrooms: cached.mushrooms,
-      totalCount: cached.totalCount,
-      currentPage: cached.currentPage,
-      isLoading: false,
-      error: null,
-    });
+    // Re-applies today's wishlist so a bird removed elsewhere (e.g. from a
+    // Wishlist bird's details) doesn't come back starred from the saved copy.
+    useBirdsStore.getState().restoreCachedList(cached);
     return true;
   }, []);
 
@@ -717,18 +716,33 @@ export const CatalogueScreen: React.FC = () => {
           }}
           onStarPress={() => {
             void (async () => {
+              // Diagnostics (Settings → App Logs): confirms the tap and the wishlist result.
+              const logs = useAppLogsStore.getState();
+              logs.info("[Wishlist] catalogue star pressed", {
+                archetypeId: item.id,
+                name: item.name,
+                wasStarred: isStarred,
+              });
               if (isStarred) {
                 setPendingWishlistRemove({ id: item.id, name: item.name });
                 setShowRemoveWishlistConfirm(true);
                 return;
               }
+              const startedAt = Date.now();
               const result = await toggleFavorite(item.id);
+              logs[result ? "info" : "error"]("[Wishlist] catalogue star result", {
+                archetypeId: item.id,
+                result: result ?? "failed",
+                ms: Date.now() - startedAt,
+                reason: useBirdsStore.getState().lastFavoriteError,
+              });
               if (result === "added") {
+                // Star is already filled (optimistic). Stay on Catalogue; the toast confirms it.
                 showToast(strings.collection.favorite.added, "success");
               } else if (result === "removed") {
                 showToast(strings.collection.favorite.removed, "success");
               } else {
-                showToast(strings.collection.favorite.addFailed, "error");
+                showToast(useBirdsStore.getState().lastFavoriteError ?? strings.collection.favorite.addFailed, "error");
               }
             })();
           }}
@@ -757,6 +771,7 @@ export const CatalogueScreen: React.FC = () => {
       strings.collection.favorite,
       playingId,
       toggleSound,
+      navigation,
     ]
   );
 
@@ -848,6 +863,7 @@ export const CatalogueScreen: React.FC = () => {
 
         {/* Main content below header */}
         <View style={styles.contentBelowHeader}>
+          {/* Figma 9399:156319 — no Explore near you map banner between search and tabs.
           {!hasActiveFilters && (
             <View
               style={[
@@ -865,6 +881,7 @@ export const CatalogueScreen: React.FC = () => {
               />
             </View>
           )}
+          */}
           {/* Category Tabs – hidden when filters are active */}
           {!hasActiveFilters && (
             <ScrollView
@@ -921,9 +938,9 @@ export const CatalogueScreen: React.FC = () => {
                       onPress={() => handleTabPress(tab.value)}
                       variant="underline"
                       size="small"
-                      activeColor={APP_COLORS.ctaPrimary}
+                      activeColor={(isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary)}
                       inactiveColor={colors.textSecondary}
-                      underlineColor={APP_COLORS.ctaPrimary}
+                      underlineColor={(isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary)}
                     />
                   </View>
                 );
@@ -967,7 +984,7 @@ export const CatalogueScreen: React.FC = () => {
                       styles.filterChip,
                       {
                         backgroundColor: colors.surfacePrimary,
-                        borderColor: APP_COLORS.ctaPrimary,
+                        borderColor: isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary,
                       },
                     ]}
                   >
@@ -1028,8 +1045,8 @@ export const CatalogueScreen: React.FC = () => {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={handleRefresh}
-                  tintColor={APP_COLORS.ctaPrimary}
-                  colors={[APP_COLORS.ctaPrimary]}
+                  tintColor={(isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary)}
+                  colors={[isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary]}
                 />
               }
             >
@@ -1038,12 +1055,14 @@ export const CatalogueScreen: React.FC = () => {
                 title={
                   hasActiveFilters
                     ? strings.catalogue.filterEmptyState.title
-                    : catalogueConfig.emptyState.title
+                    : listError
+                      ? "Can't load birds near you"
+                      : catalogueConfig.emptyState.title
                 }
                 subtitle={
                   hasActiveFilters
                     ? strings.catalogue.filterEmptyState.subtitle
-                    : catalogueConfig.emptyState.subtitle
+                    : listError || catalogueConfig.emptyState.subtitle
                 }
               />
             </ScrollView>
@@ -1085,8 +1104,8 @@ export const CatalogueScreen: React.FC = () => {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={handleRefresh}
-                  tintColor={APP_COLORS.ctaPrimary}
-                  colors={[APP_COLORS.ctaPrimary]}
+                  tintColor={(isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary)}
+                  colors={[isDark ? APP_COLORS.ctaPrimaryDark : APP_COLORS.ctaPrimary]}
                 />
               }
               initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
@@ -1138,7 +1157,7 @@ export const CatalogueScreen: React.FC = () => {
           if (result === "removed") {
             showToast(strings.collection.favorite.removed, "success");
           } else {
-            showToast(strings.collection.favorite.removeFailed, "error");
+            showToast(useBirdsStore.getState().lastFavoriteError ?? strings.collection.favorite.removeFailed, "error");
           }
         }}
         mushroomName={pendingWishlistRemove?.name}

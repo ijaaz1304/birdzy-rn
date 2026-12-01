@@ -7,6 +7,8 @@ import { RECORDING_TIMER_INTERVAL_MS } from "../constants/soundRecording.constan
 import { formatSoundHms } from "../utils/soundCrop";
 import { logSoundRenderCount } from "../utils/soundRecordLog";
 
+/** Recording timer pill — teal rgba(22, 182, 180, 1) / #16B6B4, label stays white. */
+const TIMER_PILL_COLOR = "rgba(22, 182, 180, 1)";
 
 /** Isolated timer — only this subtree re-renders on tick. */
 export const RecordingTimer = React.memo(function RecordingTimer() {

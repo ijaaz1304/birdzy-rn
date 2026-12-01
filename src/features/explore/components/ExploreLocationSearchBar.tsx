@@ -1,5 +1,5 @@
-import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
+import { FONTS } from "../../../common/typography";
 /** Location search with debouncing, provider pacing and cancelable requests. */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -21,6 +21,8 @@ import { spacing } from "../../../design-system/spacing";
 import {
   ExploreLocationSearchIcon,
   ExploreLocationSearchIconDark,
+  ExploreSearchTargetIcon,
+  ExploreSearchTargetIconDark,
 } from "../assets";
 import type { GeocodingSearchResult } from "@/features/explore/utils/geocodingApi";
 import { useLocationSuggestions } from "@/features/explore/hooks/useLocationSuggestions";
@@ -36,29 +38,64 @@ export type ExploreSelectedLocation = {
 type Props = {
   onSelectLocation: (location: ExploreSelectedLocation) => void;
   locationLabel?: string;
+  /** Right-hand target icon (Figma): re-locate to the device position. */
+  onUseCurrentLocation?: () => void;
+  active?: boolean;
+  draft?: {
+    value: string;
+    setValue: React.Dispatch<React.SetStateAction<string>>;
+  };
 };
 
 export const ExploreLocationSearchBar: React.FC<Props> = ({
   onSelectLocation,
   locationLabel = "",
+  onUseCurrentLocation,
+  active = true,
+  draft,
 }) => {
   const theme = useTheme();
   const isDark = useIsDark();
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = draft?.value ?? localQuery;
+  const setQuery = draft?.setValue ?? setLocalQuery;
+  const sharedDraft = !!draft;
+  const focused = useRef(false);
+  const previousLabel = useRef(locationLabel);
+  const firstLabel = useRef(true);
+  const visibility = useRef(active);
+  visibility.current = active;
+  const queryRef = useRef(query);
+  queryRef.current = query;
   const [isFocused, setIsFocused] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState(locationLabel);
   const selectedLabelRef = useRef(locationLabel);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { suggestions, isLoading, error, cancel } = useLocationSuggestions(
     query,
-    isFocused && query !== selectedLabel
+    active && isFocused && query !== selectedLabel
   );
   useEffect(() => {
     cancel();
-    setQuery(locationLabel);
+    const changed = previousLabel.current !== locationLabel;
+    if (
+      visibility.current &&
+      !focused.current &&
+      (!sharedDraft || changed || (firstLabel.current && !queryRef.current))
+    )
+      setQuery(locationLabel);
     setSelectedLabel(locationLabel);
     selectedLabelRef.current = locationLabel;
-  }, [locationLabel, cancel]);
+    previousLabel.current = locationLabel;
+    firstLabel.current = false;
+  }, [locationLabel, cancel, setQuery, sharedDraft]);
+  useEffect(() => {
+    if (active) return;
+    cancel();
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+    focused.current = false;
+    setIsFocused(false);
+  }, [active, cancel]);
   useEffect(
     () => () => {
       if (blurTimer.current) clearTimeout(blurTimer.current);
@@ -76,6 +113,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
       selectedLabelRef.current = item.name;
       // Dismissing the keyboard can schedule onBlur with the previous label.
       if (blurTimer.current) clearTimeout(blurTimer.current);
+      focused.current = false;
       setIsFocused(false);
       onSelectLocation({
         latitude: item.location.latitude,
@@ -83,7 +121,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
         label: item.name,
       });
     },
-    [onSelectLocation, cancel]
+    [onSelectLocation, cancel, setQuery]
   );
 
   const handleClear = useCallback(() => {
@@ -91,7 +129,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
     setQuery("");
     setSelectedLabel("");
     selectedLabelRef.current = "";
-  }, [cancel]);
+  }, [cancel, setQuery]);
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<GeocodingSearchResult>) => (
@@ -116,6 +154,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
   );
 
   const showDropdown =
+    active &&
     isFocused &&
     query !== selectedLabel &&
     query.trim().length >= MIN_QUERY_LENGTH;
@@ -126,15 +165,16 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
         style={[
           styles.inputRow,
           {
-            backgroundColor: theme.colors.surfacePrimary,
-            borderColor: EXPLORE_COLORS.searchBorder,
+            // Figma: Textfield Surface/Secondary + Border-0 (dark #091421 / #333).
+            backgroundColor: isDark ? "#091421" : theme.colors.surfacePrimary,
+            borderColor: theme.colors.border0,
           },
         ]}
       >
         {isDark ? (
-          <ExploreLocationSearchIconDark width={20} height={20} />
+          <ExploreLocationSearchIconDark width={24} height={24} />
         ) : (
-          <ExploreLocationSearchIcon width={20} height={20} />
+          <ExploreLocationSearchIcon width={24} height={24} />
         )}
         <TextInput
           style={[styles.input, { color: theme.colors.textPrimary }]}
@@ -149,6 +189,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
           }}
           onFocus={() => {
             if (blurTimer.current) clearTimeout(blurTimer.current);
+            focused.current = true;
             setIsFocused(true);
             // selectTextOnFocus alone is unreliable on Android (doesn't
             // always re-select on tap, especially after the field has
@@ -159,6 +200,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
           }}
           onBlur={() => {
             blurTimer.current = setTimeout(() => {
+              focused.current = false;
               setIsFocused(false);
               // Nothing was picked from the dropdown — restore the
               // previously selected label instead of leaving the field
@@ -167,7 +209,8 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
             }, 150);
           }}
         />
-        {query.length > 0 && (
+        {isFocused && query.length > 0 ? (
+          // While typing: clear the typed text.
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={EXPLORE_COPY.clearSearch}
@@ -180,7 +223,21 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
               color={theme.colors.textTertiary}
             />
           </TouchableOpacity>
-        )}
+        ) : onUseCurrentLocation ? (
+          // Figma 9376:267165 target-03 (24px): jump back to the device location.
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={EXPLORE_COPY.recenter}
+            onPress={onUseCurrentLocation}
+            hitSlop={8}
+          >
+            {isDark ? (
+              <ExploreSearchTargetIconDark width={24} height={24} />
+            ) : (
+              <ExploreSearchTargetIcon width={24} height={24} />
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {showDropdown && (
@@ -226,22 +283,31 @@ const styles = StyleSheet.create({
   wrap: {
     width: "100%",
   },
+  // Figma Search Bar: 48 high, px16/py12, gap 12, Body/16 Regular.
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
     borderWidth: 1,
     borderRadius: Radius.full ?? 999,
     paddingHorizontal: spacing[4],
-    height: 44,
+    height: 48,
   },
   input: {
     flex: 1,
-    fontSize: 14,
+    fontFamily: FONTS.regular,
+    fontSize: 16,
+    letterSpacing: -0.16,
     paddingVertical: 0,
   },
+  // Overlays the map below instead of pushing the layout down.
   dropdown: {
-    marginTop: 8,
+    position: "absolute",
+    top: 56,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    elevation: 20,
     maxHeight: 160,
     borderWidth: 1,
     borderRadius: Radius.md,

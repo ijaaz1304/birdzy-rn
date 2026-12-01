@@ -19,6 +19,7 @@ import {
   normalizeArchetypeStats,
   normalizeArchetypeListResponse,
   normalizeMushroomDetail,
+  resolveSpecimenArchetypeId,
 } from "../../utils/mushroomApiMappers";
 import type {
   BirdArchetypeFilterParams,
@@ -29,19 +30,11 @@ import { mushroomSpecimenService } from "../specimen/mushroomSpecimen.service";
 import { useAppLogsStore } from "../../features/app-logs/app-logs.store";
 import { API_ENDPOINTS } from "../../constants/api";
 import { BIRD_ARCHETYPE_FILTER_DEFAULTS } from "../../constants/birdFilterDefaults";
-
-/**
- * Temporary testing payload for every step-by-step search (wizard, Near You,
- * collection preview). Wizard answers are ignored until this is removed.
- */
-const STEP_BY_STEP_TEST_REQUEST: BirdStepByStepRequest = {
-  location: {
-    lat: 3.7,
-    lng: 101.7,
-  },
-  seenDate: "2026-06-26T10:00:00Z",
-  birdSize: ["Small", "Medium-Small"],
-};
+import {
+  isSpecimenEnumValidationError,
+  parseRejectedEnumValues,
+  stripRejectedEnumValues,
+} from "./specimenEnumSanitizer";
 
 const wishlistLog = (
   level: "info" | "warn" | "error",
@@ -247,6 +240,17 @@ class ArchetypeService {
       }
 
       const normalized = normalizeError(error);
+
+      // Backend Specimen enum drift (e.g. flightPattern "Mixed"): create the wishlist
+      // specimen ourselves without the rejected values. See specimenEnumSanitizer.ts.
+      if (isSpecimenEnumValidationError(normalized.message)) {
+        wishlistLog("warn", "[Wishlist] add: enum validation, using specimen fallback", {
+          archetypeId: id,
+          rejected: parseRejectedEnumValues(normalized.message),
+        });
+        return this.addWishlistViaSpecimen(id, normalized.message);
+      }
+
       wishlistLog("error", "[Wishlist] add: request failed", {
         archetypeId: id,
         message: normalized.message,
@@ -256,6 +260,57 @@ class ArchetypeService {
     }
   }
 
+  /**
+   * Fallback wishlist add: POST /core/specimen/add with isWishlisted=true, built from the
+   * archetype details, stripping enum values the Specimen schema rejects (up to 5 rounds).
+   * The Wishlist screen and removeWishlistArchetype both work off wishlisted specimens.
+   */
+  private async addWishlistViaSpecimen(
+    archetypeId: string,
+    firstErrorMessage: string
+  ): Promise<MushroomSpecimen> {
+    // Lazy require (runs only on this fallback): a top-level import would create a
+    // load-time cycle (collection.utils → archetype.service → editMushroomDetails.utils).
+    const { buildMushroomSpecimenAddFromRaw } =
+      require("../../features/collection/editMushroomDetails.utils") as typeof import("../../features/collection/editMushroomDetails.utils");
+    const detail = await this.getArchetypeDetails(archetypeId);
+    let payload = buildMushroomSpecimenAddFromRaw(
+      detail as unknown as Record<string, unknown>,
+      archetypeId,
+      { isIdentified: false, isWishlisted: true }
+    );
+    let rejected = parseRejectedEnumValues(firstErrorMessage);
+
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      const stripped = stripRejectedEnumValues(payload, rejected);
+      payload = stripped.payload;
+      try {
+        const specimen = await mushroomSpecimenService.addSpecimen(payload);
+        wishlistLog("info", "[Wishlist] add: specimen fallback success", {
+          archetypeId,
+          attempt,
+          removed: rejected,
+          specimen: summarizeWishlistSpecimen(specimen),
+        });
+        return specimen;
+      } catch (error) {
+        const normalized = normalizeError(error);
+        const next = parseRejectedEnumValues(normalized.message);
+        const progress = stripRejectedEnumValues(payload, next).changed;
+        if (!next.length || !progress) {
+          wishlistLog("error", "[Wishlist] add: specimen fallback failed", {
+            archetypeId,
+            attempt,
+            message: normalized.message,
+          });
+          throw normalized;
+        }
+        rejected = next;
+      }
+    }
+    throw new ApiException("Failed to add wishlist archetype");
+  }
+
   private async findSpecimensForArchetype(
     archetypeId: string
   ): Promise<MushroomSpecimenListItem[]> {
@@ -263,7 +318,16 @@ class ArchetypeService {
       { _archetype: [archetypeId] } as MushroomSpecimenFilterRequest,
       { pageNo: 0, pageSize: 20 }
     );
-    return data ?? [];
+    // `_archetype` is not a documented fetchAll filter. If the server ignores
+    // it, these are the user's latest specimens of any bird, so keep only this
+    // bird's rows — otherwise removing one bird could un-wishlist others, and
+    // another bird's identified specimen could block wishlisting this one.
+    return (data ?? []).filter(
+      (row) =>
+        resolveSpecimenArchetypeId(
+          row as unknown as Record<string, unknown>
+        ) === archetypeId
+    );
   }
 
   private async resolveWishlistedSpecimen(
@@ -287,8 +351,15 @@ class ArchetypeService {
    * Remove archetype from wishlist and clear any stale wishlisted specimen rows
    * so Collection/Wishlist lists (specimen fetchAll isWishlisted) stay in sync.
    */
-  async removeWishlistArchetype(id: string): Promise<void> {
-    wishlistLog("info", "[Wishlist] remove: request", { archetypeId: id });
+  async removeWishlistArchetype(
+    id: string,
+    /** The wishlist specimen the screen already knows (Wishlist list/details). */
+    knownSpecimenId?: string
+  ): Promise<void> {
+    wishlistLog("info", "[Wishlist] remove: request", {
+      archetypeId: id,
+      specimenId: knownSpecimenId ?? null,
+    });
     try {
       const response = await coreApi.removeWishlistArchetype(id);
       if (response.error) {
@@ -310,7 +381,7 @@ class ArchetypeService {
         );
       }
 
-      await this.clearWishlistedSpecimensForArchetype(id);
+      await this.clearWishlistedSpecimensForArchetype(id, knownSpecimenId);
       wishlistLog("info", "[Wishlist] remove: success", { archetypeId: id });
     } catch (error) {
       const normalized = normalizeError(error);
@@ -324,12 +395,27 @@ class ArchetypeService {
   }
 
   private async clearWishlistedSpecimensForArchetype(
-    archetypeId: string
+    archetypeId: string,
+    knownSpecimenId?: string
   ): Promise<void> {
-    const specimens = await this.findSpecimensForArchetype(archetypeId);
-    for (const row of specimens) {
-      if (!row.isWishlisted || !row.specimenId) continue;
-      const sid = String(row.specimenId);
+    const found = await this.findSpecimensForArchetype(archetypeId).catch(
+      () => [] as MushroomSpecimenListItem[]
+    );
+    const rows: { specimenId: string; isIdentified: boolean }[] = found
+      .filter((row) => row.isWishlisted && row.specimenId)
+      .map((row) => ({
+        specimenId: String(row.specimenId),
+        isIdentified: Boolean(row.isIdentified),
+      }));
+    // The Wishlist row the user tapped is always cleared, even if the lookup
+    // above missed it (it only reads the latest 20 specimens).
+    if (knownSpecimenId && !rows.some((r) => r.specimenId === knownSpecimenId)) {
+      // Identification state unknown here: treat as identified so a failed
+      // patch never falls through to deleting the specimen.
+      rows.unshift({ specimenId: knownSpecimenId, isIdentified: true });
+    }
+    for (const row of rows) {
+      const sid = row.specimenId;
       try {
         await mushroomSpecimenService.updateSpecimen(sid, {
           isWishlisted: false,
@@ -399,7 +485,7 @@ class ArchetypeService {
    * Nearby birds by location and date (POST /core/archetypes/step-by-step).
    */
   async stepByStep(
-    _body: BirdStepByStepRequest,
+    body: BirdStepByStepRequest,
     pagination?: { pageNo?: number; pageSize?: number }
   ): Promise<{
     data: MushroomArchetypeListItem[];
@@ -410,10 +496,9 @@ class ArchetypeService {
     };
   }> {
     try {
-      const response = await coreApi.stepByStep(
-        STEP_BY_STEP_TEST_REQUEST,
-        pagination
-      );
+      // Forward the caller's answers (wizard / Near You). Do not substitute a
+      // fixed test location — that override was removed.
+      const response = await coreApi.stepByStep(body, pagination);
       if (response.error) {
         throw new ApiException(
           response.reason || "Failed to fetch step-by-step birds"

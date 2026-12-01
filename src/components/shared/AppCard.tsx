@@ -1,3 +1,5 @@
+import CatalogueVolume from "../../assets/dark/figma/catalogue_volume.svg";
+import CatalogueVolumeOff from "../../assets/dark/figma/catalogue_volume_off.svg";
 import { AppImage } from "@/components/AppImage";
 import React from "react";
 import { View, StyleSheet, TouchableOpacity, ImageSourcePropType } from "react-native";
@@ -33,6 +35,8 @@ type Props = {
   style?: object;
   /** List grids: first image only, no auto-slide (faster catalogue scrolling). */
   enableImageCarousel?: boolean;
+  /** Explore can provide a native cached photo without changing other card callers. */
+  imageSlot?: React.ReactNode;
 };
 
 const AppCard: React.FC<Props> = React.memo(
@@ -47,11 +51,11 @@ const AppCard: React.FC<Props> = React.memo(
     onPress,
     onStarPress,
     showSoundButton = false,
-    hasSound = true,
     soundPlaying = false,
     onSoundPress,
     style,
     enableImageCarousel = true,
+    imageSlot,
   }) => {
     const theme = useTheme();
     const colors = theme.colors;
@@ -92,6 +96,7 @@ const AppCard: React.FC<Props> = React.memo(
       >
         {/* Image section – single or carousel via CardImageCarousel */}
         <View style={styles.imageContainer}>
+          {imageSlot ?? (
           <CardImageCarousel
             imageUrls={hasImageUrls ? carouselUrls : undefined}
             fallbackImage={hasImageUrls ? undefined : fallbackSource}
@@ -99,6 +104,7 @@ const AppCard: React.FC<Props> = React.memo(
             borderRadius={CARD_RADIUS}
             autoSlideIntervalMs={enableImageCarousel ? undefined : 0}
           />
+          )}
 
           {/* Reminders Badge - Bottom Left */}
           {remindersCount !== undefined && remindersCount > 0 && (
@@ -174,23 +180,23 @@ const AppCard: React.FC<Props> = React.memo(
                 soundPlaying ? "Stop bird sound" : "Play bird sound"
               }
             >
-              <AppImage
-                source={
-                  soundPlaying ? Images.soundVolumeHigh : Images.noSound
-                }
+              {isDark ? <View style={styles.soundIconDark}>
+                {soundPlaying ? <CatalogueVolumeOff /> : <CatalogueVolume />}
+              </View> : <AppImage
+                source={soundPlaying ? Images.soundVolumeHigh : Images.noSound}
                 style={styles.soundIcon}
                 resizeMode="contain"
-              />
+              />}
             </TouchableOpacity>
           ) : null}
         </View>
 
         {/* Text section */}
-        <View style={styles.textContainer}>
+        <View style={[styles.textContainer, isDark && styles.textContainerDark]}>
           <AppText
             variant="body16"
             color={colors.textPrimary}
-            numberOfLines={3}
+            numberOfLines={isDark ? 1 : 3}
             ellipsizeMode="tail"
             style={styles.title}
           >
@@ -200,8 +206,8 @@ const AppCard: React.FC<Props> = React.memo(
             <AppText
               variant="body14"
               color={colors.textSecondary}
-              style={styles.subtitle}
-              numberOfLines={2}
+              style={[styles.subtitle, isDark && { fontSize: 12, lineHeight: 16 }]}
+              numberOfLines={isDark ? 1 : 2}
               ellipsizeMode="tail"
             >
               {subtitle}
@@ -245,7 +251,8 @@ const AppCard: React.FC<Props> = React.memo(
       prevProps.soundPlaying === nextProps.soundPlaying &&
       prevProps.onSoundPress === nextProps.onSoundPress &&
       prevProps.style === nextProps.style &&
-      prevProps.enableImageCarousel === nextProps.enableImageCarousel
+      prevProps.enableImageCarousel === nextProps.enableImageCarousel &&
+      prevProps.imageSlot === nextProps.imageSlot
     );
   }
 );
@@ -309,6 +316,7 @@ const styles = StyleSheet.create({
   soundButton: {
     bottom: 8,
   },
+  soundIconDark: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
   soundIcon: {
     width: 24,
     height: 24,
@@ -333,6 +341,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.medium,
     lineHeight: 14,
   },
+  textContainerDark: { padding: 12 },
   textContainer: {
     padding: Space.md,
     alignItems: "flex-start",

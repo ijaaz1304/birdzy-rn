@@ -1,12 +1,6 @@
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -35,6 +29,7 @@ import {
   ExploreTargetIcon,
   ExploreTargetIconDark,
   ExploreArrowShrinkIcon,
+  ExploreArrowShrinkIconDark,
   ExploreArrowExpandIconDark,
   ExplorePinIcon,
   ExplorePlusIconDark,
@@ -96,6 +91,12 @@ const SELECTED_CIRCLE = {
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.selectedStroke,
 };
+/** Dark: teal selected area (keep in sync with the legend swatch). */
+const SELECTED_CIRCLE_DARK = {
+  ...SELECTED_CIRCLE,
+  circleColor: EXPLORE_COLORS.selectedFillDark,
+  circleStrokeColor: EXPLORE_COLORS.selectedStrokeDark,
+};
 
 export type ExploreMapViewProps = {
   center?: [number, number];
@@ -112,6 +113,7 @@ export type ExploreMapViewProps = {
    * frame.
    */
   headerOverlay?: React.ReactNode;
+  onPresentationChange?: (expanded: boolean) => void;
   /**
    * "Birds in This Area" preview panel — only meaningful inside the
    * expanded full-screen Modal (the collapsed map's equivalent lives below
@@ -119,6 +121,45 @@ export type ExploreMapViewProps = {
    */
   selectionOverlay?: React.ReactNode;
 };
+
+/** Selection overlays and list updates do not rebuild the native cluster source. */
+const ExploreActivitySource = React.memo(function ExploreActivitySource({
+  geoJSON,
+  sourceRef,
+  onPress,
+}: {
+  geoJSON: ExploreMapGeoJSON;
+  sourceRef: React.RefObject<ShapeSource | null>;
+  onPress: (event: OnPressEvent) => Promise<void>;
+}) {
+  return (
+    <ShapeSource
+      ref={sourceRef}
+      id="explore-sightings"
+      shape={geoJSON}
+      cluster
+      clusterRadius={50}
+      clusterMaxZoomLevel={16}
+      onPress={onPress}
+    >
+      <CircleLayer
+        id="explore-clusters"
+        filter={CLUSTER_FILTER}
+        style={CLUSTER_CIRCLE}
+      />
+      <SymbolLayer
+        id="explore-counts"
+        filter={CLUSTER_FILTER}
+        style={CLUSTER_TEXT}
+      />
+      <CircleLayer
+        id="explore-points"
+        filter={POINT_FILTER}
+        style={POINT_CIRCLE}
+      />
+    </ShapeSource>
+  );
+});
 
 /** Camera commands are imperative; native gesture state is saved for controls and remounts. */
 export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
@@ -129,6 +170,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   clearSelectionSignal,
   headerOverlay,
   selectionOverlay,
+  onPresentationChange,
 }) => {
   const theme = useTheme();
   const isDark = useIsDark();
@@ -148,7 +190,6 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     MAPBOX_ACCESS_TOKEN ? "loading" : "error"
   );
   const [selected, setSelected] = useState<[number, number] | null>(null);
-  const [excluded, setExcluded] = useState<Set<string | number>>(new Set());
   const selectionGeneration = useRef(0);
   const selectionCallback = useRef(onSelectionChange);
   selectionCallback.current = onSelectionChange;
@@ -156,7 +197,6 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   const clearSelection = useCallback(() => {
     selectionGeneration.current++;
     setSelected(null);
-    setExcluded(new Set());
     selectionCallback.current?.(null);
   }, []);
   const moveCamera = useCallback(
@@ -201,70 +241,54 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     return () => clearTimeout(timer);
   }, [status, instance, expanded]);
 
-  const shape = useMemo(
-    () =>
-      excluded.size
-        ? {
-            ...geoJSON,
-            features: geoJSON.features.filter(
-              (feature) => !excluded.has(feature.id!)
-            ),
+  const onActivityPress = useCallback(
+    async (event: OnPressEvent) => {
+      const feature = event.features[0];
+      if (feature?.geometry.type !== "Point") return;
+      const [longitude, latitude] = feature.geometry.coordinates;
+      if (!isValidCoordinate(latitude, longitude)) return;
+      const coordinate: [number, number] = [longitude, latitude];
+      const count = feature.properties?.point_count;
+      const generation = ++selectionGeneration.current;
+      const tappedSource = source.current;
+      const ids = new Set<string>();
+      const collect = (leaf: Feature) => {
+        const id = leaf.properties?.birdsLifeId;
+        if (typeof id === "string" && id) ids.add(id);
+      };
+      try {
+        if (typeof count === "number" && tappedSource) {
+          // Bound each native bridge payload and abandon work as soon as the selection changes.
+          for (let offset = 0; offset < count; offset += 200) {
+            const page = (await tappedSource.getClusterLeaves(
+              feature,
+              Math.min(200, count - offset),
+              offset
+            )) as FeatureCollection;
+            if (
+              generation !== selectionGeneration.current ||
+              tappedSource !== source.current
+            )
+              return;
+            page.features.forEach(collect);
+            if (!page.features.length) break;
           }
-        : geoJSON,
-    [geoJSON, excluded]
-  );
-
-  const onActivityPress = async (event: OnPressEvent) => {
-    const feature = event.features[0];
-    if (feature?.geometry.type !== "Point") return;
-    const [longitude, latitude] = feature.geometry.coordinates;
-    if (!isValidCoordinate(latitude, longitude)) return;
-    const coordinate: [number, number] = [longitude, latitude];
-    const count = feature.properties?.point_count;
-    const generation = ++selectionGeneration.current;
-    const tappedSource = source.current;
-    let leaves: Feature[] = [feature];
-    try {
-      if (typeof count === "number" && tappedSource) {
-        leaves = [];
-        // Bound each native bridge payload and abandon work as soon as the selection changes.
-        for (let offset = 0; offset < count; offset += 200) {
-          const page = (await tappedSource.getClusterLeaves(
-            feature,
-            Math.min(200, count - offset),
-            offset
-          )) as FeatureCollection;
-          if (
-            generation !== selectionGeneration.current ||
-            tappedSource !== source.current
-          )
-            return;
-          leaves.push(...page.features);
-          if (!page.features.length) break;
         }
+        if (typeof count !== "number" || !tappedSource) collect(feature);
+        if (generation !== selectionGeneration.current) return;
+        setSelected(coordinate);
+        selectionCallback.current?.(ids.size ? [...ids] : null);
+        const nextZoom =
+          typeof count === "number"
+            ? savedCamera.current.zoomLevel + 2
+            : Math.max(savedCamera.current.zoomLevel, 14);
+        moveCamera(coordinate, nextZoom, 500);
+      } catch {
+        if (generation === selectionGeneration.current) clearSelection();
       }
-      if (generation !== selectionGeneration.current) return;
-      const ids = [
-        ...new Set(
-          leaves
-            .map((leaf) => leaf.properties?.birdsLifeId)
-            .filter((id): id is string => typeof id === "string")
-        ),
-      ];
-      setSelected(coordinate);
-      setExcluded(
-        new Set(leaves.flatMap((leaf) => (leaf.id == null ? [] : [leaf.id])))
-      );
-      selectionCallback.current?.(ids.length ? ids : null);
-      const nextZoom =
-        typeof count === "number"
-          ? savedCamera.current.zoomLevel + 2
-          : Math.max(savedCamera.current.zoomLevel, 14);
-      moveCamera(coordinate, nextZoom, 500);
-    } catch {
-      if (generation === selectionGeneration.current) clearSelection();
-    }
-  };
+    },
+    [clearSelection, moveCamera]
+  );
   const saveCamera = (state: MapState) => {
     const coordinate = state.properties.center;
     if (!isValidCoordinate(coordinate[1], coordinate[0])) return;
@@ -284,6 +308,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     setInitialCamera(savedCamera.current);
     setStatus("loading");
     setExpanded(value);
+    onPresentationChange?.(value);
   };
   const buttonStyle = [
     styles.button,
@@ -299,6 +324,8 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           key={instance}
           style={styles.map}
           styleURL={isDark ? Mapbox.StyleURL.Dark : Mapbox.StyleURL.Street}
+          // Figma has no scale bar (it sat under the +/− chips). Logo/attribution stay (Mapbox terms).
+          scaleBarEnabled={false}
           onDidFinishLoadingMap={() => setStatus("ready")}
           onMapLoadingError={() => setStatus("error")}
           onCameraChanged={saveCamera}
@@ -313,31 +340,11 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
             minZoomLevel={MIN_ZOOM}
             maxZoomLevel={MAX_ZOOM}
           />
-          <ShapeSource
-            ref={source}
-            id="explore-sightings"
-            shape={shape}
-            cluster
-            clusterRadius={50}
-            clusterMaxZoomLevel={16}
+          <ExploreActivitySource
+            geoJSON={geoJSON}
+            sourceRef={source}
             onPress={onActivityPress}
-          >
-            <CircleLayer
-              id="explore-clusters"
-              filter={CLUSTER_FILTER}
-              style={CLUSTER_CIRCLE}
-            />
-            <SymbolLayer
-              id="explore-counts"
-              filter={CLUSTER_FILTER}
-              style={CLUSTER_TEXT}
-            />
-            <CircleLayer
-              id="explore-points"
-              filter={POINT_FILTER}
-              style={POINT_CIRCLE}
-            />
-          </ShapeSource>
+          />
           {selected && (
             <ShapeSource
               id="explore-selection"
@@ -349,7 +356,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
             >
               <CircleLayer
                 id="explore-selection-circle"
-                style={SELECTED_CIRCLE}
+                style={isDark ? SELECTED_CIRCLE_DARK : SELECTED_CIRCLE}
               />
             </ShapeSource>
           )}
@@ -413,7 +420,12 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         </View>
       )}
       <View
-        style={[styles.zoomControls, !MAPBOX_ACCESS_TOKEN && styles.hidden]}
+        style={[
+          styles.zoomControls,
+          // Expanded view overlays its own search bar at the top.
+          expanded && styles.zoomControlsExpanded,
+          !MAPBOX_ACCESS_TOKEN && styles.hidden,
+        ]}
       >
         <TouchableOpacity
           accessibilityRole="button"
@@ -478,7 +490,21 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
             <ExploreTargetIcon width={18} height={18} />
           )}
         </TouchableOpacity>
-        {!expanded && (
+        {expanded ? (
+          // Figma 9376:269342: shrink chip under the target returns to the inline map.
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={EXPLORE_COPY.minimizeMap}
+            style={buttonStyle}
+            onPress={() => changePresentation(false)}
+          >
+            {isDark ? (
+              <ExploreArrowShrinkIconDark width={20} height={20} />
+            ) : (
+              <ExploreArrowShrinkIcon width={20} height={20} />
+            )}
+          </TouchableOpacity>
+        ) : (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={EXPLORE_COPY.expand}
@@ -537,7 +563,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  zoomControls: { position: "absolute", top: 64, left: 8, gap: 4 },
+  // Figma 9376:267165: 32px chips, +/− 7 from top-left, locate/expand 7 from bottom-right.
+  zoomControls: { position: "absolute", top: 7, left: 7, gap: 4 },
+  zoomControlsExpanded: { top: 64, left: 8 },
   expandedSearchOverlay: { position: "absolute", top: 12, left: 8, right: 8 },
   expandedSelectionOverlay: {
     position: "absolute",
@@ -548,11 +576,11 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
-  bottomControls: { position: "absolute", bottom: 8, right: 8, gap: 4 },
+  bottomControls: { position: "absolute", bottom: 7, right: 7, gap: 4 },
   button: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

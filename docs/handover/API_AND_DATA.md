@@ -49,10 +49,10 @@ These are path declarations found in source, intended as navigation aids for a d
 - `/core/archetypes/identified/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/specimens-of-the-day` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/stats` — [src/constants/api.ts](../../src/constants/api.ts)
-- `/core/archetypes/step-by-step` — [src/constants/api.ts](../../src/constants/api.ts). **Temporary (testing):** [src/services/archetype/archetype.service.ts](../../src/services/archetype/archetype.service.ts) currently ignores the caller body and always posts `STEP_BY_STEP_TEST_REQUEST` (`location` 3.7/101.7, `seenDate` `2026-06-26T10:00:00Z`, `birdSize` `["Small","Medium-Small"]`). Affects wizard DiagnosisLoading, Near You catalogue, and collection preview. Remove before shipping real wizard answers.
+- `/core/archetypes/step-by-step` — [src/constants/api.ts](../../src/constants/api.ts). Callers pass location, seen date, and optional size. `coreApi.stepByStep` posts those fields and does not send the client-only `region` id. Catalogue Near You and the Collection Near You preview use `resolveBirdDiscoveryLocation` (GPS, or the saved birding-region centroid).
 - `/core/archetypes/wishlist/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/archetypes/wishlist/remove` — [src/constants/api.ts](../../src/constants/api.ts)
-- `/core/chat` — [src/constants/api.ts](../../src/constants/api.ts)
+- `/core/chat` — [src/constants/api.ts](../../src/constants/api.ts). Ask AI still sends text and photos here. When that call returns 500 “ornithological database is currently unreachable” and a photo was attached, the screen falls back to `POST /core/ai/identify` and shows the top bird match. Text-only chat has no fallback.
 - `/core/collections/add` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/collections/delete` — [src/constants/api.ts](../../src/constants/api.ts)
 - `/core/collections/fetchAll` — [src/constants/api.ts](../../src/constants/api.ts)
@@ -105,3 +105,21 @@ Explore uses `POST /core/archetypes/explore-map-geojson` with no request body; e
 `flattenBirdSpecimenUpdate` now preserves explicit empty arrays for editable list fields, instead of silently discarding clearing requests. Unknown/immutable fields remain excluded. Mock contract regressions cover this; live clearing semantics still require backend acceptance.
 
 Notification-list refresh uses `feedService.fetchFeedNotificationDocuments` and the existing Firestore subscription remains active. Refresh results are scoped to the current owner/generation; stale responses cannot repopulate a different account's state. No new HTTP endpoint was invented.
+
+## Quiz artwork cleanup — 18 November 2026
+
+The existing quiz/archetype IDs have not changed. Bundled mushroom photographs have been removed; all eight legacy IDs currently use Birdzy's generic bird mascot. `quizImageMap.ts` no longer consumes `quizMushroomImage_*` Remote Config values or the inherited mushroom URL defaults for display; its remote image map is empty, and rendering uses curated bundled artwork. Backend/API payloads and Remote Config key definitions are unchanged. Distinct approved bird artwork and a bird-specific remote image contract are open product work (owner unassigned).
+
+## 2026-11-27 — Explore API ownership and caching
+
+`explore-near-you` remains a location-only Bird POST with tab/page query parameters; it was not replaced by Mushroom v2. Bird trait filters/radius are used only for map GeoJSON, and the filtered Results screen still resolves Year-round pages locally against map BirdLife IDs (maximum 15 pages). The map continues to cover the selected location's existing radius; gestures do not introduce viewport queries.
+
+First-page, continuation and map responses have separate 12-entry / three-minute in-memory caches. Continuations include their page-one snapshot identity. Cache reads do not extend the original expiry. Private list/page caches clear on screen exit or wishlist invalidation; geography may remain only in the same account/session and clears across scope/full reset. Invalidated responses cannot refill old snapshots. Failed pagination retries that page without dropping earlier cards; `paginationStalled` stops repeated/empty/non-advancing pages without changing backend totals. Refresh bypasses both result caches while retaining cards; map retry is independent.
+
+Endpoint gates retain 300 ms spacing and now limit simultaneous reads to two per endpoint. Independent map bbox/habitat reads share cancellation, preserving trait/query semantics. Read-only rate recovery remains bounded; wishlist mutations are not automatically retried. Boundary validation rejects malformed Bird IDs/photo values/counts/pagination and unusable nonempty map responses, and deduplicates first-page cards without changing server totals.
+
+Development-only `getExploreDiagnostics()` / `resetExploreDiagnostics()` expose bounded aggregate request timing/outcome/cache counters, without coordinates, IDs, URLs, tokens or payloads. See [the audit](../audits/explore-optimization-2026-11-27.md) for validation and open backend/device evidence.
+
+## 2026-11-27 — Normalized photo replies in Ask AI
+
+The existing `aiService.identifyMushroom` Bird compatibility method returns normalized identification entries with `name`, `scientificName` and the raw matched record in `match`. Ask AI photo fallback consumes `name` / `match.summary`, not nonexistent top-level `commonName` / `summary`. A formatter regression uses the real Bird normalizer to exercise this boundary. This is a client display correction; requests and backend schemas remain unchanged.

@@ -1,6 +1,6 @@
 import { useWindowDimensions } from "react-native";
 import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
-import { AppImage } from "@/components/AppImage";
+import { AppImage, AppImageBackground } from "@/components/AppImage";
 import React from "react";
 import {
   ImageSourcePropType,
@@ -14,78 +14,78 @@ import { Images } from "../../../assets";
 import { FONTS } from "../../../common/typography";
 import { useStrings } from "../../../hooks/useStrings";
 import { useTheme } from "../../../hooks/useTheme";
+import { APP_COLORS } from "../../../../theme/colors";
 import { Radius } from "../../../design";
 
 const CARD_BORDER = "rgba(17, 17, 17, 0.05)";
-/** Flat fill of the Figma card art (#EBE5EE) — icons/decorations are separate images on top. */
-const CARD_BG = "#EBE5EE";
-
-type Deco = { source: ImageSourcePropType; width: number; height: number };
+const CARD_BG = "#F5EBEB";
 
 type CornerCardProps = {
   title: string;
   description: string;
-  icon: ImageSourcePropType;
-  deco: Deco;
+  background: ImageSourcePropType;
   onPress: () => void;
   textPrimary: string;
   textSecondary: string;
-  testID?: string;
+  illustration?: ImageSourcePropType;
+  backgroundColor: string;
+  borderColor: string;
 };
 
-/**
- * Figma 8598:65527 / 8598:65539 — 36pt icon top-left, faded decoration in the bottom-right corner,
- * title (max 3 lines) + description (max 4 lines). The card is 136pt minimum and grows with its text
- * (the old single background image scaled/cropped its icons when the card stretched).
- */
 const CornerCard: React.FC<CornerCardProps> = ({
   title,
   description,
-  icon,
-  deco,
+  background,
   onPress,
   textPrimary,
   textSecondary,
-  testID,
+  illustration,
+  backgroundColor,
+  borderColor,
 }) => (
   <TouchableOpacity
-    testID={testID}
     activeOpacity={0.85}
     onPress={onPress}
     style={styles.cornerCardWrap}
-    accessibilityRole="button"
   >
-    <View
-      style={[
-        styles.cornerCard,
-        { borderColor: CARD_BORDER, backgroundColor: CARD_BG },
-      ]}
+    <AppImageBackground
+      source={background}
+      style={[styles.cornerCard, { borderColor, backgroundColor }]}
+      imageStyle={styles.cornerCardImage}
+      resizeMode="cover"
     >
-      <AppImage
-        source={deco.source}
-        style={[styles.deco, { width: deco.width, height: deco.height }]}
-        resizeMode="contain"
-        pointerEvents="none"
-      />
-      <AppImage source={icon} style={styles.icon} resizeMode="contain" />
-      <View style={styles.cardSpacer} />
+      {illustration && (
+        <AppImage
+          source={illustration}
+          style={{
+            position: "absolute",
+            top: 8,
+            left: 12,
+            width: 60,
+            height: 40,
+          }}
+          resizeMode="contain"
+        />
+      )}
       <View style={styles.cardCopy}>
         <AppText
+          allowFontScaling={false}
           variant="body14"
-          numberOfLines={3}
           style={[styles.cardTitle, { color: textPrimary }]}
+          numberOfLines={2}
         >
           {title}
         </AppText>
         <AppText
+          allowFontScaling={false}
           variant="caption12"
-          numberOfLines={4}
-          style={[styles.cardDescription, { color: textSecondary }]}
+          style={{ color: textSecondary, lineHeight: 16 }}
+          numberOfLines={2}
         >
           {description}
         </AppText>
       </View>
-    </View>
+    </AppImageBackground>
   </TouchableOpacity>
 );
 
@@ -106,6 +106,9 @@ export const HomeBirdCornerSection: React.FC<Props> = ({
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const stacked = getResponsiveGridColumns(windowWidth, fontScale) === 1;
   const theme = useTheme();
+  const isDark = theme.mode === "dark";
+  const backgroundColor = isDark ? APP_COLORS.homeCardDark : CARD_BG;
+  const borderColor = isDark ? APP_COLORS.homeBorderDark : CARD_BORDER;
   const corner = strings.home.banners.yourBirdCorner;
   const textPrimary = theme.colors.textPrimary;
   const textSecondary = theme.colors.textSecondary;
@@ -113,6 +116,7 @@ export const HomeBirdCornerSection: React.FC<Props> = ({
   return (
     <View style={styles.section}>
       <AppText
+        allowFontScaling={false}
         variant="body16"
         style={[
           styles.sectionTitle,
@@ -126,68 +130,66 @@ export const HomeBirdCornerSection: React.FC<Props> = ({
         <CornerCard
           title={corner.birdOfTheDay}
           description={corner.birdOfTheDayDescription}
-          icon={Images.homeCornerBotdIcon}
-          deco={{ source: Images.homeCornerBotdDeco, width: 78.5, height: 75 }}
-          testID="home-corner-bird-of-the-day"
+          background={
+            isDark ? Images.homeBirdOfDayCardDark : Images.homeBirdOfDayCard
+          }
           onPress={onBirdOfTheDay}
           textPrimary={textPrimary}
           textSecondary={textSecondary}
+          backgroundColor={backgroundColor}
+          borderColor={borderColor}
         />
         <CornerCard
           title={corner.askAi.title}
           description={corner.askAi.description}
-          icon={Images.homeCornerAskAiIcon}
-          deco={{ source: Images.homeCornerAskAiDeco, width: 65, height: 70 }}
-          testID="home-corner-ask-ai"
+          background={
+            isDark ? Images.homeAskAiCardDark : Images.homeAskAiCardIcon
+          }
           onPress={onAskAi}
           textPrimary={textPrimary}
           textSecondary={textSecondary}
+          backgroundColor={backgroundColor}
+          borderColor={borderColor}
         />
       </View>
 
-      {/* Figma 8975:40017 — 72pt minimum row: icon, title + description, chevron; grows with text */}
       <TouchableOpacity
-        testID="home-corner-sound-library"
         activeOpacity={0.85}
         onPress={onBirdSoundLibrary}
         style={styles.libraryRowWrap}
-        accessibilityRole="button"
       >
-        <View
+        <AppImageBackground
+          source={
+            isDark
+              ? Images.homeBirdSoundLibraryDark
+              : Images.homeBirdSoundLibrary
+          }
           style={[
             styles.libraryRow,
-            { borderColor: CARD_BORDER, backgroundColor: CARD_BG },
+            { borderColor, backgroundColor },
+            isDark && styles.libraryRowDark,
           ]}
+          imageStyle={styles.libraryRowImage}
+          resizeMode="stretch"
         >
-          <AppImage
-            source={Images.homeCornerLibraryDeco}
-            style={styles.libraryDeco}
-            resizeMode="contain"
-            pointerEvents="none"
-          />
-          <AppImage
-            source={Images.homeCornerLibraryIcon}
-            style={styles.icon}
-            resizeMode="contain"
-          />
           <View style={styles.libraryCopy}>
             <AppText
+              allowFontScaling={false}
               variant="body14"
-              numberOfLines={2}
               style={[styles.cardTitle, { color: textPrimary }]}
             >
               {corner.birdSoundLibrary.title}
             </AppText>
             <AppText
+              allowFontScaling={false}
               variant="caption12"
-              numberOfLines={4}
-              style={[styles.cardDescription, { color: textSecondary }]}
+              style={{ color: textSecondary, lineHeight: 16 }}
             >
               {corner.birdSoundLibrary.description}
             </AppText>
           </View>
           <MaterialIcons name="chevron-right" size={20} color={textPrimary} />
-        </View>
+        </AppImageBackground>
       </TouchableOpacity>
     </View>
   );
@@ -204,32 +206,21 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     gap: 12,
+    height: 136,
   },
   cornerCardWrap: {
     flex: 1,
   },
   cornerCard: {
     flex: 1,
-    minHeight: 136,
     borderWidth: 1,
     borderRadius: Radius.md,
     padding: 12,
     overflow: "hidden",
+    justifyContent: "flex-end",
   },
-  /** Figma decoration: pinned to the card's bottom-right corner, never scaled with the card */
-  deco: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-  },
-  icon: {
-    width: 36,
-    height: 36,
-  },
-  /** Figma: copy starts 20pt below the icon; extra height pushes the copy to the bottom */
-  cardSpacer: {
-    flexGrow: 1,
-    minHeight: 20,
+  cornerCardImage: {
+    borderRadius: Radius.md,
   },
   cardCopy: {
     gap: 4,
@@ -238,9 +229,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     lineHeight: 20,
   },
-  cardDescription: {
-    lineHeight: 16,
-  },
   libraryRowWrap: {
     width: "100%",
   },
@@ -248,20 +236,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 72,
+    height: 72,
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingVertical: 8,
-    paddingLeft: 12,
+    paddingLeft: 56,
     paddingRight: 16,
     overflow: "hidden",
   },
-  libraryDeco: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    width: 87,
-    height: 57,
+  /**
+   * Figma 9375:212475 dark: pl 12 + 36pt icon + 12 gap → copy at 60pt; py 8,
+   * height hugs the two-line description (min 72).
+   */
+  libraryRowDark: {
+    height: undefined,
+    minHeight: 72,
+    paddingLeft: 60,
+  },
+  libraryRowImage: {
+    borderRadius: Radius.md,
+    resizeMode: "stretch",
   },
   libraryCopy: {
     flex: 1,

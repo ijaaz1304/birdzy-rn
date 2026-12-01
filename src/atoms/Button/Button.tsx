@@ -1,3 +1,5 @@
+import { getDarkPrimaryCtaStyle } from "../../design-system/modalTokens";
+import { FONTS } from "../../common/typography";
 /**
  * Button atom component
  */
@@ -92,6 +94,7 @@ export const Button: React.FC<ButtonProps> = ({
       ...baseStyle,
       ...sizeStyles[size],
       ...variantStyles[variant],
+      ...(variant === "primary" ? getDarkPrimaryCtaStyle(theme) : {}),
       ...(fullWidth && { width: "100%" }),
       ...(disabled && { opacity: 0.5 }),
       ...(StyleSheet.flatten(style) ?? {}),
@@ -120,7 +123,20 @@ export const Button: React.FC<ButtonProps> = ({
           size={size === "small" ? "medium" : "large"}
           weight="semibold"
           allowFontScaling={allowFontScaling}
-          style={[styles.label, { color: getTextColor() }, textStyle]}
+          /* Fixed-size labels (allowFontScaling=false) keep their design size; Android ignores minimumFontScale and over-shrinks */
+          adjustsFontSizeToFit={allowFontScaling}
+          minimumFontScale={0.85}
+          style={[
+            styles.label,
+            { color: getTextColor() },
+            theme.mode === "dark" &&
+              variant === "primary" && {
+                fontFamily: FONTS.medium,
+                fontSize: 16,
+                lineHeight: 24,
+              },
+            textStyle,
+          ]}
         >
           {title}
         </Text>

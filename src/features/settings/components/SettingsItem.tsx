@@ -87,9 +87,12 @@ export const SettingsItem: React.FC<SettingsItemProps> = ({
         <TouchableOpacity
           activeOpacity={0.8}
           disabled={disabled}
-          onPress={() => onSwitchChange(!switchValue)}
-          // Fixed 56×32 switch; 48pt touch height
-          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          onPress={(e) => {
+            e?.stopPropagation?.();
+            onSwitchChange(!switchValue);
+          }}
+          // Fixed 56×32 switch; enlarge touch target without changing visual size
+          hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
           accessibilityRole="switch"
           accessibilityState={{ checked: switchValue, disabled }}
           accessibilityLabel={title}
