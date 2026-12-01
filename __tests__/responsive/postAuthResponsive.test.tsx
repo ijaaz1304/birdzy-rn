@@ -199,3 +199,16 @@ describe("location / notification permission slide", () => {
   });
 });
 
+
+test("location illustration accepts the centered layout from the merged onboarding caller without losing responsive sizing", async () => {
+  await act(async () => { tree = create(wrap(<PostAuthLocationAccessSlide onContinue={jest.fn()} textPrimary="#111" primaryColor="#222" onPrimaryColor="#fff" heroAlign="center" heroDesignSize={{width: 295, height: 313}} />)); });
+  const heroBox = tree.root.findAllByType(View).find(node => typeof node.props.onLayout === "function")!;
+  expect(StyleSheet.flatten(heroBox.props.style).justifyContent).toBe("center");
+  await act(async () => heroBox.props.onLayout({nativeEvent:{layout:{width:335,height:240}}}));
+  const layer = tree.root.findAllByType(View).find(node => StyleSheet.flatten(node.props.style)?.paddingTop === 19)!;
+  expect(StyleSheet.flatten(layer.props.style).justifyContent).toBe("center");
+  const image = layer.findByType("AppImage" as never);
+  const size = StyleSheet.flatten(image.props.style);
+  expect(size.height).toBeLessThanOrEqual(240 - 19 - 48);
+  expect(size.width / size.height).toBeCloseTo(295 / 313);
+});

@@ -52,6 +52,9 @@ const PINNED_HERO_BOTTOM_GAP_COMPACT = 40;
 const PINNED_MIN_COPY_TO_HERO_GAP = 24;
 /** Figma home-indicator bar under "Maybe later" */
 const PINNED_FOOTER_BOTTOM = 32;
+const CENTERED_HERO_TOP_BIAS = 19;
+const CENTERED_COPY_TOP_FROM_SCREEN = 116;
+const CENTERED_HERO_MIN_GAP = 24;
 
 type PostAuthLocationAccessSlideProps = {
   onContinue: () => void;
@@ -73,6 +76,7 @@ type PostAuthLocationAccessSlideProps = {
    * the bottom of the content area at up to this size (Figma notifications layout).
    */
   heroDesignSize?: { width: number; height: number };
+  heroAlign?: "bottom" | "center";
 };
 
 export const PostAuthLocationAccessSlide: React.FC<
@@ -91,6 +95,7 @@ export const PostAuthLocationAccessSlide: React.FC<
   secondaryLabel,
   onSecondaryPress,
   heroDesignSize,
+  heroAlign = "bottom",
 }) => {
   const strings = useStrings();
   const insets = useSafeAreaInsets();
@@ -114,7 +119,10 @@ export const PostAuthLocationAccessSlide: React.FC<
    * free space in between. Illustration shrinks on short screens.
    */
   const pinned = heroDesignSize != null;
-  const contentTopPadding = pinned
+  const centered = pinned && heroAlign === "center";
+  const contentTopPadding = centered
+    ? Math.max(PINNED_CONTENT_TOP, CENTERED_COPY_TOP_FROM_SCREEN - insets.top)
+    : pinned
     ? layout.isVeryCompact
       ? 48
       : layout.isCompact
@@ -122,7 +130,9 @@ export const PostAuthLocationAccessSlide: React.FC<
       : PINNED_CONTENT_TOP
     : layout.contentTopPadding;
   const [tight, setTight] = React.useState(false);
-  const regularHeroBottomGap = pinned
+  const regularHeroBottomGap = centered
+    ? 0
+    : pinned
     ? layout.isCompact
       ? PINNED_HERO_BOTTOM_GAP_COMPACT
       : PINNED_HERO_BOTTOM_GAP
@@ -130,11 +140,13 @@ export const PostAuthLocationAccessSlide: React.FC<
   const regularContentTop = contentTopPadding;
   /** Room the tight spacing frees up — used as hysteresis so it doesn't flip back and forth. */
   const tightSavings =
-    regularContentTop - TIGHT_CONTENT_TOP + (regularHeroBottomGap - TIGHT_HERO_BOTTOM_GAP);
+    regularContentTop -
+    TIGHT_CONTENT_TOP +
+    (regularHeroBottomGap - TIGHT_HERO_BOTTOM_GAP);
   const effectiveContentTop =
     pinned && tight ? TIGHT_CONTENT_TOP : regularContentTop;
   const heroBottomGap =
-    pinned && tight ? TIGHT_HERO_BOTTOM_GAP : regularHeroBottomGap;
+    centered ? 0 : pinned && tight ? TIGHT_HERO_BOTTOM_GAP : regularHeroBottomGap;
   /**
    * Explicit hero size from the measured free space: Figma frame size scaled
    * by screen width (295/375), shrunk to fit the available height, aspect kept.
@@ -146,9 +158,15 @@ export const PostAuthLocationAccessSlide: React.FC<
     }
     const aspect = heroDesignSize.width / heroDesignSize.height;
     const maxWidth = (heroDesignSize.width * windowWidth) / FIGMA_FRAME_WIDTH;
-    const width = Math.min(maxWidth, heroBox.w, heroBox.h * aspect);
+    const maxHeight = centered
+      ? Math.max(
+          0,
+          heroBox.h - CENTERED_HERO_TOP_BIAS - CENTERED_HERO_MIN_GAP * 2
+        )
+      : heroBox.h;
+    const width = Math.min(maxWidth, heroBox.w, maxHeight * aspect);
     return { width, height: width / aspect };
-  }, [heroBox, heroDesignSize, windowWidth]);
+  }, [centered, heroBox, heroDesignSize, windowWidth]);
   /** SafeAreaView already pads insets.bottom; top up to Figma's 32pt home-indicator area */
   const footerPaddingBottom = pinned
     ? Math.max(0, PINNED_FOOTER_BOTTOM - insets.bottom)
@@ -186,9 +204,11 @@ export const PostAuthLocationAccessSlide: React.FC<
         <View
           style={[
             styles.heroWrap,
-            pinned && styles.heroWrapPinned,
+            pinned && !centered && styles.heroWrapPinned,
             {
-              marginTop: pinned
+              marginTop: centered
+                ? 0
+                : pinned
                 ? PINNED_MIN_COPY_TO_HERO_GAP
                 : layout.titleToHeroGap,
             },
@@ -216,7 +236,16 @@ export const PostAuthLocationAccessSlide: React.FC<
               // Out of the layout flow: the box's size comes only from the free
               // space (flex) and HERO_MIN_HEIGHT, never from the image itself, so
               // the illustration can shrink when text grows.
-              <View style={styles.heroPinnedLayer} pointerEvents="none">
+              <View
+                style={[
+                  styles.heroPinnedLayer,
+                  centered && {
+                    justifyContent: "center",
+                    paddingTop: CENTERED_HERO_TOP_BIAS,
+                  },
+                ]}
+                pointerEvents="none"
+              >
                 <AppImage
                   source={hero}
                   style={pinnedHeroSize}

@@ -248,3 +248,7 @@ Requester checklist (both platforms and themes):
 Record exact build, OS/device, logical viewport, font/display setting, locale, tier/variant and screenshot/video for each result. This handoff does not claim device success or release sign-off. The earlier simulator attempt stopped in CocoaPods framework copy/generated-header tasks before app visual verification; generated headers were regenerated afterward, and no new simulator attempt was made following the request to skip checks.
 
 Final code-only handoff checks: iOS and Android production JavaScript bundles compiled successfully. Installed Firebase export-resolution fallback warnings remain. Native build/device testing is delegated to the requester; no simulator was launched for these final bundle checks. The final TypeScript check and whitespace/documentation checks passed.
+
+## Responsive merge repair — 1 December 2026
+
+21 UI regression suites / 125 tests passed, including 320/393/768-width Explore banners in both themes at 1×/2× text and dark Bird Corner artwork. Four pre-repair responsive failures were reproduced. Source/test evidence is in [the repair guide](../responsive-merge-repair-2026-12-01.md). Native iOS/Android visual acceptance remains open; verify default and enlarged font/display sizes, standalone Catalogue Explore, artwork scale, readable copy, CTA placement and shared buttons. Owner unassigned.

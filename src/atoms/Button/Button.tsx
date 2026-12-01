@@ -123,9 +123,6 @@ export const Button: React.FC<ButtonProps> = ({
           size={size === "small" ? "medium" : "large"}
           weight="semibold"
           allowFontScaling={allowFontScaling}
-          /* Fixed-size labels (allowFontScaling=false) keep their design size; Android ignores minimumFontScale and over-shrinks */
-          adjustsFontSizeToFit={allowFontScaling}
-          minimumFontScale={0.85}
           style={[
             styles.label,
             { color: getTextColor() },

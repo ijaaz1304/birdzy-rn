@@ -125,3 +125,9 @@ test("account dialog: capped at the window and scrolls only if needed; title cle
     expect(StyleSheet.flatten(t.props.style)?.fontWeight).toBeUndefined();
   }
 });
+
+test("delete-account dialog renders the supplied dark vector icon inside scrollable content", async () => {
+  await render(<SettingsAccountDialog visible kind="delete" iconNode={<View testID="dark-delete-icon" />} onClose={jest.fn()} onConfirm={jest.fn()} />);
+  expect(tree.root.findAllByProps({testID: "dark-delete-icon"}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByType(ScrollView)).toHaveLength(1);
+});

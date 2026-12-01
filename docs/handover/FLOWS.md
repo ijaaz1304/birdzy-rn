@@ -152,3 +152,9 @@ Compact/expanded search shares a draft and only the visible field reads suggesti
 ## 2026-11-27 — Ask AI photo fallback fields
 
 When the existing BirdBot database-unreachable/photo fallback runs, it formats the normalized identification's display `name`, adds a different scientific name once in brackets, and includes `match.summary` when present. A missing name still yields the existing clearer-photo message. The legacy service bridge does not expose top-level `commonName` or `summary`; no endpoint, usage limit, chat/Got Bitten routing or identification schema was changed.
+
+## Responsive Home / Explore repair — 1 December 2026
+
+On the responsive branch, Explore Near You uses the supplied dark map in dark mode and full-width copy without a second artwork row at enlarged text sizes. Bird Corner and Sound Library grow with wrapping text without stretching their illustrations. Identify-entry titles scale, the identify banner can grow, and shared buttons wrap without shrinking their labels. See [merge regression repair and QA](../responsive-merge-repair-2026-12-01.md).
+
+Shared popups retain bounded scrollable content, dark delete-account dialogs render the supplied icon node, and location onboarding honors its centered hero option without losing responsive image sizing. These repair caller/component mismatches from the merge.

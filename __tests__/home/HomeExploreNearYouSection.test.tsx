@@ -1,7 +1,11 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
-import { TouchableOpacity } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 
+let mockDark = false;
+const mockDims = { width: 393, height: 852, scale: 3, fontScale: 1 };
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => mockDims }));
+jest.mock("../../src/assets", () => ({ Images: { homeExploreMapDark: 2 } }));
 jest.mock("@/components/AppImage", () => ({ AppImage: "AppImage" }));
 jest.mock("react-native-vector-icons/MaterialIcons", () => "MaterialIcons");
 jest.mock("react-native-svg", () => ({
@@ -16,12 +20,12 @@ jest.mock("../../src/features/explore/assets", () => ({
   exploreImages: { homeMap: 1 },
 }));
 jest.mock("../../src/hooks/useTheme", () => ({
-  useIsDark: () => false,
+  useIsDark: () => mockDark,
   useTheme: () => ({
     colors: {
       surfacePrimary: "#fff",
       surfaceSecondary: "#111",
-      textPrimary: "#000",
+      textPrimary: mockDark ? "#fff" : "#000",
       border0: "#ccc",
     },
   }),
@@ -52,6 +56,7 @@ const labelled = (label: string) =>
   );
 afterEach(async () => {
   if (tree) await act(async () => tree.unmount());
+  mockDark = false; mockDims.width = 393; mockDims.fontScale = 1;
 });
 
 test("the whole banner is tappable and shows Explore Map when location is on", async () => {
@@ -87,4 +92,29 @@ test("hides Spotted Now and Year-round rows in catalogue standalone mode", async
     .map((node) => String(node.props.children));
   expect(labels).not.toContain("Spotted Now");
   expect(labels).not.toContain("Year-round");
+});
+
+const layoutCases = [320, 393, 768].flatMap(width => [false, true].flatMap(dark => [1, 2].map(fontScale => ({ width, dark, fontScale }))));
+test.each(layoutCases)("Explore banner keeps its theme and content layout at width=$width dark=$dark text=$fontScale", async ({ width, dark, fontScale }) => {
+  mockDims.width = width; mockDims.fontScale = fontScale; mockDark = dark;
+  await render();
+  const banner = labelled("Explore Map")[0];
+  const measuredWidth = width - 58;
+  await act(async () => banner.props.onLayout({ nativeEvent: { layout: { width: measuredWidth } } }));
+  const style = StyleSheet.flatten(banner.props.style);
+  expect(style.height).toBeUndefined();
+  expect(style.minHeight).toBeGreaterThan(0);
+  const description = tree.root.findAllByType("AppText" as never).find(node => node.props.children === "Discover bird sightings, hotspots, and species around your area.")!;
+  expect(description.props.allowFontScaling).not.toBe(false);
+  const art = tree.root.findAllByType("AppImage" as never);
+  if (fontScale === 1) {
+    expect(art).toHaveLength(1);
+    expect(art[0].props.source).toBe(dark ? 2 : 1);
+    expect(StyleSheet.flatten(art[0].props.style).opacity).toBeUndefined();
+    expect(tree.root.findAllByType("MapOutline" as never)).toHaveLength(dark ? 0 : 1);
+  } else {
+    // Large text gets full-width copy, with no extra map row underneath the CTA.
+    expect(art).toHaveLength(0);
+    expect(tree.root.findAllByType(View).some(node => StyleSheet.flatten(node.props.style)?.width === measuredWidth - 32)).toBe(true);
+  }
 });

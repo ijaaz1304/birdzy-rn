@@ -225,8 +225,9 @@ export const AppModal: React.FC<AppModalProps> = ({
                 <CloseIcon isDark={theme.mode === "dark"} />
               </TouchableOpacity>
             )}
-            <View
-              style={[
+            <ScrollView
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={[
                 styles.popupContent,
                 type === "deletePost"
                   ? { padding: 20 }

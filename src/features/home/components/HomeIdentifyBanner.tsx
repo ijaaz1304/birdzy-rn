@@ -52,7 +52,7 @@ export const HomeIdentifyBanner: React.FC<Props> = ({ onPress }) => {
 const styles = StyleSheet.create({
   wrap: {
     width: "100%",
-    aspectRatio: 393 / 154,
+    minHeight: 154,
     borderRadius: HOME_LAYOUT.BANNER_RADIUS,
     overflow: "hidden",
     flexDirection: "row",

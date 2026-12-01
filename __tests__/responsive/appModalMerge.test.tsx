@@ -1,0 +1,25 @@
+import React from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { AppModal } from "../../src/components/AppModal/AppModal";
+let mockDark = false;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 320, height: 568, scale: 2, fontScale: 2 }) }));
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }) }));
+jest.mock("../../src/hooks/useTheme", () => ({ useTheme: () => require("../../src/design-system/themes").themes[mockDark ? "dark" : "light"] }));
+jest.mock("../../src/components/AppImage", () => ({ AppImage: "AppImage" }));
+jest.mock("../../src/components/shared/CloseIcon", () => ({ CloseIcon: () => null }));
+jest.mock("../../src/molecules/BackgroundHeader", () => ({ BackgroundHeader: () => null }));
+jest.mock("../../src/assets", () => ({ Images: new Proxy({}, { get: () => 1 }), DeleteAccountTrashDark: () => null }));
+jest.mock("../../src/atoms", () => ({ Text: require("react-native").Text, Button: "Button" }));
+jest.mock("../../src/features/auth/auth.store", () => ({ useAuthStore: () => ({}) }));
+jest.mock("../../src/services/permissions", () => ({ requestNotificationPermission: jest.fn() }));
+let tree: ReactTestRenderer;
+afterEach(async () => { await act(async () => tree?.unmount()); mockDark = false; });
+it.each([false, true])("merged popup renders bounded, scrollable content in dark=%s", async dark => {
+  mockDark = dark;
+  await act(async () => { tree = create(<AppModal visible type="deletePost" payload={{ onConfirm: jest.fn() }} onClose={jest.fn()} />); });
+  const scroll = tree.root.findByType(ScrollView);
+  expect(StyleSheet.flatten(scroll.props.style).flexShrink).toBe(1);
+  expect(StyleSheet.flatten(scroll.props.contentContainerStyle).padding).toBe(20);
+  expect(tree.root.findAllByType(View).some(node => StyleSheet.flatten(node.props.style)?.maxHeight === 450)).toBe(true);
+});

@@ -18,6 +18,7 @@ type Props = {
   visible: boolean;
   kind: "delete" | "logout";
   icon?: ImageSourcePropType;
+  iconNode?: React.ReactNode;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
 };
@@ -27,6 +28,7 @@ export function SettingsAccountDialog({
   visible,
   kind,
   icon,
+  iconNode,
   onClose,
   onConfirm,
 }: Props) {
@@ -80,9 +82,16 @@ export function SettingsAccountDialog({
             contentContainerStyle={styles.scrollContent}
           >
             <View style={styles.header}>
-              {kind === "delete" && icon ? (
-                <Image source={icon} style={styles.icon} resizeMode="contain" />
-              ) : null}
+              {kind === "delete"
+                ? iconNode ??
+                  (icon ? (
+                    <Image
+                      source={icon}
+                      style={styles.icon}
+                      resizeMode="contain"
+                    />
+                  ) : null)
+                : null}
               <Text
                 weight="bold"
                 accessibilityRole="header"

@@ -219,3 +219,5 @@ For each phase append: date, operator, app/branch/commit, environment/build, act
 - [ ] Requester will perform [simulator/device acceptance](QA_AND_OPERATIONS.md#responsive-device-handoff--12-november-2026); agent checks skipped at explicit requester direction. Actual device/build/setting evidence and named QA owner remain unrecorded.
 - [ ] Design and release acceptance remain open. Source completion is not a claim of full visual/device verification.
 - [ ] Existing step-by-step API payload/test disagreement remains open outside this responsive change; API/release owner unassigned.
+
+- 2026-12-01: responsive-only Home/Explore merge repair implemented; 125 UI regression tests and dark-asset verification passed. Identification branch untouched. Native visual acceptance and named QA/release owner remain open/unassigned. See [repair details and acceptance](../responsive-merge-repair-2026-12-01.md). Commit and push authorized on 1 December 2026.

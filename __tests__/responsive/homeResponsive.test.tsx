@@ -47,10 +47,10 @@ afterEach(async () => {
   mockDims.width = 393;
   mockDims.fontScale = 1;
 });
-const render = async (el: React.ReactElement) => {
+const render = async (el: React.ReactElement, mode: "light" | "dark" = "light") => {
   await act(async () => {
     tree = create(
-      <ThemeContext.Provider value={{ theme: themes.light, themeMode: "light", setThemeMode: jest.fn() } as never}>
+      <ThemeContext.Provider value={{ theme: themes[mode], themeMode: mode, setThemeMode: jest.fn() } as never}>
         {el}
       </ThemeContext.Provider>
     );
@@ -104,10 +104,11 @@ describe("Home identify entry (Android light, Figma frame contract)", () => {
     expect(row).toBeDefined();
   });
 
-  test("identify banner keeps the 393×154 aspect instead of a fixed height", async () => {
+  test("identify banner retains its design minimum but can grow for narrow screens and larger text", async () => {
     await render(<HomeIdentifyBanner onPress={jest.fn()} />);
     const wrap = tree.root.findAllByType(TouchableOpacity)[0];
-    expect(flat(wrap).aspectRatio).toBeCloseTo(393 / 154);
+    expect(flat(wrap).aspectRatio).toBeUndefined();
+    expect(flat(wrap).minHeight).toBe(154);
     expect(flat(wrap).height).toBeUndefined();
   });
 });
@@ -165,4 +166,19 @@ describe("discount banners (light)", () => {
     const label = texts().find((n) => n.props.numberOfLines === 3)!;
     expect(flat(label)).toMatchObject({ fontSize: 14, lineHeight: 20 });
   });
+});
+
+test("dark Bird Corner keeps supplied artwork at its native design size while large text grows the cards", async () => {
+  mockDims.width = 320;
+  mockDims.fontScale = 2;
+  await render(<HomeBirdCornerSection onBirdOfTheDay={jest.fn()} onAskAi={jest.fn()} onBirdSoundLibrary={jest.fn()} />, "dark");
+  const card = tree.root.findByProps({ testID: "home-corner-bird-of-the-day" });
+  const box = card.findAllByType(View).find(node => flat(node).minHeight === 136)!;
+  expect(flat(box).height).toBeUndefined();
+  const label = card.findAllByType(Text)[0];
+  expect(flat(label).fontSize).toBe(28);
+  const images = card.findAll(node => (node.type as any) === "AppImage");
+  expect(images).toHaveLength(2);
+  images.forEach(image => expect(flat(image)).toMatchObject({ width: 161.5, height: 136, position: "absolute" }));
+  expect(card.findAllByType(View).some(node => flat(node).width === 36 && flat(node).height === 36 && flat(node).overflow === "hidden")).toBe(true);
 });

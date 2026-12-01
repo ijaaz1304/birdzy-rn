@@ -57,7 +57,6 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
       >
         <View style={styles.soundHeader}>
           <AppText
-            allowFontScaling={false}
             variant="body14"
             numberOfLines={CARD_TITLE_MAX_LINES}
             ellipsizeMode="tail"
@@ -91,7 +90,6 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
       >
         <View style={styles.cardHeader}>
           <AppText
-            allowFontScaling={false}
             variant="body14"
             numberOfLines={CARD_TITLE_MAX_LINES}
             ellipsizeMode="tail"
