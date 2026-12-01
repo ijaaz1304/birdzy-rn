@@ -1,5 +1,23 @@
 # Birdzy — handover change history
 
+## 2026-12-01 — Sync origin/main into birdzy-identification-figma
+
+Merged `origin/main` (`1dba145`, Explore Near You optimization + Ask AI photo reply fields) into `codex/birdzy-identification-figma`. Kept Top 5 / capture / wishlist-toast docs and behavior; Explore list now uses shared `useExploreWishlist` with toast success/error feedback instead of alerts. Conflict markers cleared. Native/device acceptance still open.
+
+
+## 2026-11-24 — Shared crop and two-photo capture
+
+- Applied Mushroom-style light/dark crop, vertical one/two-photo review and Add Another Photo replacement/cancellation handling. Added BirdCrop native edited-JPEG exporter, kept existing multi-image API and added submit/busy guards. Birdzy's closer-photo popup has no illustration and shows only once per install after Add Another Photo; its seen flag survives account changes. Updated flow, source, setup, data, QA and handover docs.
+- Validation: 12 focused Jest suites / 58 tests passed; diagnostic TypeScript bundler-resolution check passed; scoped ESLint zero errors / 31 warnings. Android module Kotlin compile, Swift syntax parse and native autolinking inspection and pod installation passed. Full app/iOS builds, device visual/EXIF/export and live backend acceptance not run; owner unassigned. Native pod setup result recorded in the capture guide.
+
+
+## 2026-11-24 — Top 5 database image autoplay
+
+- Top 5 match cards display all available database/reference image URLs from the match payload (including nested match.imageUrls/images and defaultImageUrl). Rockzy/Shroomzy resolve database filenames using the existing storage URL helper. Uploaded identification photos and local file/content/Photos URIs are excluded. No sample images or static species image lists are added. Each 100pt image carousel advances every four seconds and wraps; touching/dragging/pressing that carousel stops automatic movement for that card until its image list changes. Manual swiping and details/wishlist actions remain available. Single-image cards stay still; failed images are removed independently and all-failed/empty sets show No image. Autoplay pauses off-screen/on background and is disabled for reduced motion.
+- Validation: carousel/helper plus available affected card/flow Jest regressions passed (3 suites / 15 tests). Targeted lint completed with existing screen/card warnings and no errors. Handover documentation checker passed (14 pages, 312 local links). No native builds or device tests run.
+- Follow-up: On iOS and Android, identify a subject whose match has multiple database photos; confirm each Top 5 card cycles every four seconds, then swipe/touch a carousel and confirm it stays manual. Verify Light/Dark, details/wishlist navigation, background/foreground, leaving/returning, System reduced motion, one/zero photos and broken URLs. Live API/database contents and device gesture/visual acceptance are unverified; owner unassigned.
+
+
 ## 2026-11-25 — Step-by-step uses caller answers (no static test body)
 
 - Confirmed `archetypeService.stepByStep` forwards the caller body (wizard location/date/size, or Near You discovery coords). The temporary Malaysia test override (`lat` 3.7 / `lng` 101.7, fixed date and sizes) is not present on this branch.
@@ -662,6 +680,55 @@ Validation: `npx jest` on the seven new Explore/Home UI suites passed (7 suites 
 - Updated this changelog. No environment or credential changes.
 - Validation: `python3 docs/handover/check_docs.py` reported OK (14 handover pages, 297 local links). Push both remotes to the same tip after the merge commit. Device acceptance not re-run in this sync.
 
+
+## 2026-11-12 — App-local responsive audit documentation
+
+Added/linked the [Birdzy responsive audit](../audits/responsiveness-2026-11-11/05-birdzy-responsive-audit.md) in this app’s documentation, retaining the original 2026-11-11 evidence and pending runtime verification. Source-link paths were checked after distribution. No application code or configuration changed; no build/device tests run. Named owners and device acceptance remain open.
+
+
+## 2026-11-12 — Responsiveness implementation batch 1
+
+Started implementation on the existing `feat/responsiveness` branch from `30dcbbf`. Shared Button labels wrap instead of shrinking; BirdSoundRow semantic copy scales and stacks; CameraPermissionInlineState scales and CameraScreen scrolls it within separate camera-chrome/safe-area bounds. CatalogueDetailCarousel uses measured parent width, preserves/clamps its selected page on resize/list shrink and ignores late old-width momentum events. CardImageCarousel reconciles page offsets after resize and native content-size updates, preserves manual-scroll pause behavior and prevents page shrinkage. ScreenContainer backgrounds follow the actual host bounds. No dependency, environment, API, purchase or audio-service contract changed.
+
+Updated DEVELOPMENT, QA_AND_OPERATIONS, HANDOVER_60_DAYS and the audit's dated implementation status. Original audit evidence is preserved as a historical snapshot. Core-detail/home scaling, purchase/legal, tabs, modals/sheets, legacy generic carousels and sound-state height remain open; named Design/Development/QA owners unassigned.
+
+Validation actually run: 8 Jest suites / 25 tests passed (`__tests__/responsive`, accountDialog, birdSoundListItems, soundPlayback, cameraIdentifyReview, captureFrameLayout and SubscriptionPaywallScreen) using `--runInBand --no-coverage`; `tsc --noEmit --pretty false` passed; scoped ESLint on eight changed source files: 0 errors / 20 warnings. New regressions cover 320/393/430 measured-parent widths, page preservation/list shrink, stale-width momentum events and scalable action/sound/permission copy with handler/busy state retention. Native text layout, full app test suite, builds, simulator/device and screen-reader acceptance were not run. Follow-up is the documented per-platform acceptance and remaining audit backlog, not a claim of full responsiveness completion.
+
+
+## 2026-11-12 — Complete prioritized Birdzy responsive source pass
+
+Continued on `feat/responsiveness` from batch 1; all nine prioritized audit areas now have source fixes. Semantic font opt-outs were removed across home/details/feed/search/filter/post-auth/purchase content, with intrinsic/wrapping controls, cards and details. Home rows and catalogue/search/collection/wishlist/explore/other-app grids share a compact/large-text column policy. Paywall/post-auth layouts scroll, plans stack, financial/renewal/legal text remains complete, and legal/restore/selection handlers are retained. Sound entry/record/no-match/crop and permission/popup content scroll. AppSheet sizes to current window and measured keyboard-avoiding bounds, clamps short windows, and avoids replaying entrance animation on resize. Standalone/legacy modals/sheets, backgrounds, image paging, map dimensions, labeled FABs, search fields and navigation labels received the corresponding responsive changes.
+
+Updated the audit's dated status, DEVELOPMENT, QA_AND_OPERATIONS and HANDOVER_60_DAYS. Earlier audit evidence and batch statuses remain historical; current source completion and unverified visual acceptance are clearly separated. The requester explicitly asked to skip further simulator checks and will handle them. Changes remain local/uncommitted. No API, environment, dependency, billing/audio-service or native source contract changed.
+
+Actual validation: full Jest run: 91 suites / 822 tests passed, one suite / two API payload tests failed. Those same two failures reproduce against extracted clean HEAD `30dcbbf`; the temporary step-by-step service payload is outside this change. TypeScript passed. Scoped ESLint completed with 0 errors / 398 warnings before the final sheet dependency cleanup. New tests cover resize/page preservation, shrinking image lists, scalable long content, stacked pricing, legal/restore callbacks, column policy and short-window overlay bounds. An iOS JavaScript bundle compiled successfully with installed Firebase package-export fallback warnings.
+
+An attempted native iOS simulator build failed in Turf XCFramework copy and missing generated RCTAppDependencyProvider header tasks, before app visual checks. Codegen successfully regenerated the ignored header afterward; simulator work was then stopped at requester direction, and only the temporary QA simulator was shut down. No native build success, visual/device pass, transaction, screen-reader run or release acceptance is claimed. Follow-up: requester executes the documented matrix and reports any remaining device-specific issues; Design/release owners and actual acceptance evidence remain open.
+
+Final handoff checks: production-mode JavaScript bundle compilation completed successfully for both iOS and Android on the final source (`--dev false --max-workers 2`), without launching either platform. Both emitted the installed Firebase package-export fallback warnings; asset copying was omitted for these final code-only checks. The full Jest result remained 822 passed / 2 clean-HEAD-reproduced API failures, and the final reviewed TypeScript check emitted no diagnostics. Handover checker passed (14 pages, 307 local links); the audit's 732 local link targets resolve. `git diff --check` passed. Explicit `allowFontScaling={false}` attributes are absent from src TSX files after the migration. No native/device acceptance is claimed.
+
+
+## 2026-11-13 — Birdzy identification Figma implementation
+
+Implemented supplied light/dark photo Top 5 cards/location presentation and unbadged-capture/Reference detail-photo designs. Added View Details/new cards to sound and step-by-step Possible Matches while retaining their existing not-found/report/add-manually/edit-answer and audio playback/save/note flows and full result lists. Photo summaries persist locally (20 entries, bounded public names/counts) and integrate with existing App Logs exports/clear. Catalogue-return alternate cards, endpoints, dependencies, environment and quota policy are unchanged.
+
+See [implementation, design references and validation](../identification-figma-2026-11-13.md), [flows](FLOWS.md) and [QA](QA_AND_OPERATIONS.md). Work remains local on `codex/birdzy-identification-figma`, based on responsiveness commit `93f7f5a`. Simulator/device checks were intentionally skipped. QA/release owners, live-backend and signed-build acceptance remain unassigned/open. Actual automated results are appended on completion.
+
+Automated validation (2026-11-13): focused Jest passed 8 suites / 51 tests, including mounted sound/wizard screens and their preserved not-found sections; changed-file lint passed with 0 errors (81 warnings); native Babel/SVG transforms passed for 9 source modules / 8 assets. Handover checker passed 14 pages / 312 links and blank templates; whitespace checks passed.
+
+Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final implementation; the unchanged responsiveness baseline also passed. Production iOS JavaScript bundle passed and copied 292 assets. This verifies JavaScript packaging, not a signed native build or device rendering.
+
+
+## 2026-11-25 — Port Mushroom crop and UI corrections (902ec0b)
+
+- Applied full-photo initial crop, resizable corners and the applicable review, popup/report/menu and saved-photo corrections, adapted to Birdzy native/storage/navigation contracts. Updated the flow/data/QA and owner acceptance documentation where present. No environment or native dependency changes.
+- Actual validation: focused Jest passed 8 suites / 49 tests. TypeScript passed with --noEmit --moduleResolution bundler --module esnext. Scoped ESLint has zero errors. Handover checker passed (14 pages / 323 local links). Native builds, device visual/export, live backend and release acceptance not run; owner unassigned. See [port guide](../top5-crop-port-2026-11-25.md).
+
+## 2026-11-26 — Sharp user photos with blurred carousel backdrop
+
+Birdzy user-photo details slides now contain the full sharp photo over its own blurred cover backdrop. Reference photos retain cover rendering. Updated `../top5-crop-port-2026-11-25.md` with behavior and QA. Focused Jest: 7 tests in 2 suites passed; device/native validation not run. Commit and push authorized on 2026-11-26. Device acceptance and owner assignment remain open.
+Documentation link check passed (optional sibling portfolio links unavailable). Diff whitespace check passed.
+
 ## 2026-11-20 — Supplied dark artwork and onboarding duplicates
 
 - Retained the original root `Dark Mode/` folder and copied matching PNGs byte-for-byte into `src/assets/dark/supplied/`. Replaced dark-only registry routes for onboarding/auth, Home, Ask AI, feed/catalogue/collection empty states, post-auth illustrations, upgrade and permission sheets. Existing light/shared registry routes are unchanged and protected by the asset verifier.
@@ -767,3 +834,23 @@ Baseline TypeScript comparison was also executed on the untouched `9850d3c` chec
 - Actual validation: targeted camera/formatter checks passed **2 suites / 8 tests**. Full Jest (`--runInBand --no-coverage --testTimeout=15000`) passed **106 suites / 909 tests** (12.061 seconds). Both standard `tsc --noEmit --pretty false` and the bundler-resolution check passed. Explicit installed RN ESLint over the new helper/regression files passed with **0 errors / 0 warnings**. Whitespace and handover links are checked before publication.
 - Updated FLOWS, API_AND_DATA, DEVELOPMENT, QA_AND_OPERATIONS, KNOWN_GAPS, HANDOVER_60_DAYS and specialist API_DOMAIN_MAPPING. Prior baseline failures in earlier entries remain historical evidence, now resolved.
 - Device availability was checked: ADB reports no connected Android device; no iOS simulator was booted. No current-branch native build/device/FPS/heap or live backend result is claimed. Target selection/reconnection and native/release acceptance remain open; owner unassigned.
+
+## 2026-11-26 — Sync latest main into Top 5
+
+Merged `origin/main` at `c3f500e` into the existing Top 5 work branch. Resolved dark-mode / responsive layout overlaps while retaining the photo Top 5 flow, scrollable sound/permission surfaces, scalable action labels, and complete common names. Updated test providers for the new theme/safe-area/icon dependencies. Firebase media URL normalization now preserves uploaded-photo provenance, so captures retain their sharp foreground and blurred backdrop. TypeScript check still reports two existing AskAIScreen MushroomIdentification field errors (commonName and summary).
+
+Validation: 38 Jest suites / 192 tests passed (camera, identification/carousel and responsive checks for Birdzy; camera, collection, image-processing and carousel checks for Mushroom). Babel parsed all changed JS/TS source/test files (Birdzy 163; Mushroom 62). No native build or device acceptance run. Owner/release acceptance remain open. See QA and handover entries below.
+Dark asset verification passed: 410 registry references, 46 obsolete assets absent, all relative source asset references resolved. Documentation link checker passed (optional sibling portfolio links unavailable). Final diff whitespace check passed.
+
+## 2026-12-01 — Stop detail autoplay after interaction; hide crop Rotate
+
+Birdzy: touch, swipe/drag or arrow activation stops detail-carousel autoplay for the mounted gallery, with no resume timer. Removed the new crop screen’s Rotate control in both themes while keeping its layout slot and native processing. Source Figma untouched. Updated [capture behavior and QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden). Focused Jest: 23 tests passed, including actual carousel interaction and crop export without rotation. No native build/device visual acceptance run; owner and acceptance remain open. Commit and push authorized on 1 December 2026.
+Babel parsed all 6 changed/new JS/TS files. Handover link checker passed (optional sibling portfolio links unavailable). Final diff whitespace check passed.
+
+## 2026-12-01 — Wishlist feedback uses concise toasts
+
+Birdzy: removed wishlist confirmation UI in favor of immediate actions and `Bird added to Wishlist` / `Bird removed from Wishlist` notifications. Existing state reconciliation and error handling remain; Insecto now prevents duplicate row requests and retains failed-removal rows. Updated flow/QA guidance where present; see [wishlist toast behavior](../wishlist-toasts-2026-12-01.md). Focused Jest: 5 suites / 21 tests passed with mocked APIs. Native builds, live-backend mutation and device acceptance were not run. Owner/release acceptance remain open; commit and push authorized on 1 December 2026.
+Final validation: Babel parsed 15 local changed/new JS/TS files (including the earlier uncommitted carousel work); diff whitespace check passed. Handover documentation checker passed; optional sibling portfolio links are unavailable in these checkouts.
+
+Publication authorized 1 December 2026: commit the verified carousel/crop and wishlist changes together and push the existing Top 5 branch. Validation remains 102 carousel/crop and 76 wishlist tests across all five apps; no native/device acceptance is claimed.
+

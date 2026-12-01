@@ -1,4 +1,8 @@
-import { useFreeScanPromptSurface } from '../../hooks/useFreeScanPromptSurface';
+import { CapturePhotoReview } from "./components/CapturePhotoReview";
+import { CaptureCloserPhotoModal } from "./components/CaptureCloserPhotoModal";
+import { useCloserPhotoPrompt } from "./useCloserPhotoPrompt";
+import { appendCaptureImage } from "./captureReview";
+import { useFreeScanPromptSurface } from "../../hooks/useFreeScanPromptSurface";
 import {
   getFreeScanLimitPrompt,
   subscribeFreeScanLimitPrompt,
@@ -32,6 +36,7 @@ import {
   BackHandler,
   Platform,
   StatusBar,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -80,7 +85,7 @@ import { CameraIdentifyReview } from "./components/CameraIdentifyReview";
 import { CameraPermissionInlineState } from "./components/CameraPermissionInlineState";
 import {
   CameraPermissionGateChrome,
-  getCameraPermissionGateContentInset,
+  getCameraPermissionGateContentInsets,
 } from "./components/CameraPermissionGateChrome";
 import { CameraDailyScanBanner } from "./components/CameraDailyScanBanner";
 import { CameraScanCountBadge } from "./components/CameraScanCountBadge";
@@ -170,7 +175,8 @@ export const CameraScreen: React.FC = () => {
   const [captureControlsHeight, setCaptureControlsHeight] = useState(220);
   const [bottomControlsHeight, setBottomControlsHeight] = useState(120);
   const captureFrameLayout = useCaptureFrameLayout({
-    minimumTop: insets.top + LOCATION_BANNER_TOP_GAP + locationBannerHeight + 16,
+    minimumTop:
+      insets.top + LOCATION_BANNER_TOP_GAP + locationBannerHeight + 16,
     bottomInset:
       captureControlsHeight + bottomControlsHeight + CAPTURE_CONTENT_GAP + 12,
   });
@@ -312,9 +318,21 @@ export const CameraScreen: React.FC = () => {
   const resetCapture = route.params?.resetCapture === true;
 
   const showIdentifyReview =
-    selectedImages.length === 1 &&
+    selectedImages.length > 0 &&
     !isAddingAnotherPhoto &&
     !isExternalCameraReturn;
+
+  const lastAppliedCropRef = useRef<string | null>(null);
+  const submitInFlightRef = useRef(false);
+  const closerPhotoPrompt = useCloserPhotoPrompt(
+    isFocused &&
+      isAppActive &&
+      !isExternalCameraReturn &&
+      isAddingAnotherPhoto &&
+      !isNativeDialogActive &&
+      !showTipsModal,
+    freeScanPopupVisible
+  );
 
   const showCameraPermissionInline = !!cameraPermissionInline && !hasPermission;
 
@@ -348,12 +366,16 @@ export const CameraScreen: React.FC = () => {
   useEffect(() => {
     if (!resetCapture) return;
     setSelectedImages([]);
+    selectedImagesRef.current = [];
+    lastAppliedCropRef.current = null;
     setIsAddingAnotherPhoto(false);
     navigation.setParams({ resetCapture: undefined });
   }, [navigation, resetCapture]);
 
   useEffect(() => {
-    if (!pendingCropUri) return;
+    if (!pendingCropUri || lastAppliedCropRef.current === pendingCropUri)
+      return;
+    lastAppliedCropRef.current = pendingCropUri;
     const uri = pendingCropUri;
     const displayUri = pendingCropDisplayUri ?? uri;
     const previewUri = `${displayUri}${
@@ -361,18 +383,16 @@ export const CameraScreen: React.FC = () => {
     }t=${Date.now()}`;
     const fileName =
       uri.split("/").pop()?.split("?")[0] || `image-${Date.now()}.jpg`;
-    setSelectedImages((prev) => {
-      if (prev.length >= MAX_CAMERA_IDENTIFY_IMAGES) return prev;
-      const nextImage = {
-        uri,
-        previewUri,
-        fileName,
-        type: getMimeType(uri),
-        width: pendingCropWidth,
-        height: pendingCropHeight,
-      };
-      return [...prev, nextImage].slice(0, MAX_CAMERA_IDENTIFY_IMAGES);
+    const next = appendCaptureImage(selectedImagesRef.current, {
+      uri,
+      previewUri,
+      fileName,
+      type: getMimeType(uri),
+      width: pendingCropWidth,
+      height: pendingCropHeight,
     });
+    selectedImagesRef.current = next;
+    setSelectedImages(next);
     setIsAddingAnotherPhoto(false);
     navigation.setParams({ pendingCrop: undefined });
     identifyFlowLog("preview_ready", { uriPrefix: uri.slice(0, 32) });
@@ -531,6 +551,7 @@ export const CameraScreen: React.FC = () => {
   const isCameraSessionActive =
     hasPermission &&
     !showTipsModal &&
+    !closerPhotoPrompt.visible &&
     !showUpgradeSheet &&
     !isNativeDialogActive &&
     !isLocationPermissionFlowActive &&
@@ -783,17 +804,14 @@ export const CameraScreen: React.FC = () => {
 
     analyticsService.logEvent(EVENTS.identify_photo, { source: "gallery" });
 
-    if (selectedImagesRef.current.length >= MAX_CAMERA_IDENTIFY_IMAGES) {
-      setWarning(strings.camera.limits.maxPhotosSelected);
-      setTimeout(() => setWarning(null), 3000);
-      return;
-    }
-
     navigation.navigate(
       "GalleryPicker",
       buildGalleryPickerParams(cameraReturnTarget, {
         feedDraft: route.params?.feedDraft,
-        currentImageCount: selectedImagesRef.current.length,
+        currentImageCount: Math.min(
+          selectedImagesRef.current.length,
+          MAX_CAMERA_IDENTIFY_IMAGES - 1
+        ),
       })
     );
   }, [
@@ -829,12 +847,6 @@ export const CameraScreen: React.FC = () => {
         isCapturing,
       });
       setWarning("Camera is still starting. Wait a moment and try again.");
-      setTimeout(() => setWarning(null), 3000);
-      return;
-    }
-
-    if (selectedImagesRef.current.length >= MAX_CAMERA_IDENTIFY_IMAGES) {
-      setWarning(strings.camera.limits.maxPhotosSelected);
       setTimeout(() => setWarning(null), 3000);
       return;
     }
@@ -948,44 +960,36 @@ export const CameraScreen: React.FC = () => {
   ]);
 
   const removePhoto = (idx: number) => {
-    setSelectedImages((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
-      if (next.length === 0) {
-        setIsAddingAnotherPhoto(false);
-      }
-      return next;
-    });
+    const next = selectedImagesRef.current.filter((_, i) => i !== idx);
+    selectedImagesRef.current = next;
+    setSelectedImages(next);
+    if (!next.length) {
+      setIsAddingAnotherPhoto(false);
+      restoreCameraSession();
+    }
   };
 
   const handleAddAnotherPhoto = useCallback(() => {
-    if (selectedImagesRef.current.length >= MAX_CAMERA_IDENTIFY_IMAGES) {
-      setWarning(strings.camera.limits.maxPhotosSelected);
-      setTimeout(() => setWarning(null), 3000);
-      return;
-    }
-    const galleryOnly = !device || !hasPermission;
-    if (galleryOnly) {
-      void openGallery();
-      return;
-    }
-    restoreCameraSession();
+    setIsCameraReady(false);
+    isCameraReadyRef.current = false;
     setShowHint(false);
     setShowTipsModal(false);
     setIsAddingAnotherPhoto(true);
-  }, [
-    device,
-    hasPermission,
-    openGallery,
-    restoreCameraSession,
-    strings.camera.limits.maxPhotosSelected,
-  ]);
+    closerPhotoPrompt.request();
+    restoreCameraSession();
+  }, [restoreCameraSession, closerPhotoPrompt.request]);
 
   const submit = async () => {
     const imgs = selectedImagesRef.current;
-    if (!imgs.length) return;
-    identifyFlowLog("submit_started", { count: imgs.length });
-    await submitProcessed(imgs);
-    identifyFlowLog("submit_finished");
+    if (!imgs.length || submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
+    try {
+      identifyFlowLog("submit_started", { count: imgs.length });
+      await submitProcessed(imgs);
+      identifyFlowLog("submit_finished");
+    } finally {
+      submitInFlightRef.current = false;
+    }
   };
 
   const handleTipsClose = () => setShowTipsModal(false);
@@ -1004,6 +1008,22 @@ export const CameraScreen: React.FC = () => {
       setShowTipsModal(false);
     }
   };
+
+  if (showIdentifyReview) {
+    return (
+      <CapturePhotoReview
+        busy={isProcessing}
+        images={selectedImages}
+        onRemove={removePhoto}
+        onAddAnother={handleAddAnotherPhoto}
+        onIdentify={() => void submit()}
+        onBack={() => {
+          setIsAddingAnotherPhoto(true);
+          restoreCameraSession();
+        }}
+      />
+    );
+  }
 
   // Wait for permission check before choosing camera vs gallery-only UI.
   if (!isCameraUiReady) {
@@ -1085,7 +1105,10 @@ export const CameraScreen: React.FC = () => {
       );
     }
 
-    if (selectedImages.length >= MAX_CAMERA_IDENTIFY_IMAGES) {
+    if (
+      selectedImages.length >= MAX_CAMERA_IDENTIFY_IMAGES &&
+      !isAddingAnotherPhoto
+    ) {
       return (
         <View
           style={[
@@ -1111,10 +1134,7 @@ export const CameraScreen: React.FC = () => {
             onLayout={(event) =>
               setLocationBannerHeight(event.nativeEvent.layout.height)
             }
-            style={[
-              styles.locationBannerWrap,
-              { top: locationBannerTop },
-            ]}
+            style={[styles.locationBannerWrap, { top: locationBannerTop }]}
           >
             <IdentificationLocationBanner
               variant="camera"
@@ -1135,6 +1155,7 @@ export const CameraScreen: React.FC = () => {
             ]}
           >
             <CameraImageSlots
+              onSlotPress={() => setIsAddingAnotherPhoto(false)}
               images={selectedImages}
               maxImages={MAX_CAMERA_IDENTIFY_IMAGES}
               onRemove={removePhoto}
@@ -1254,6 +1275,7 @@ export const CameraScreen: React.FC = () => {
               Upload image
             </Text>
           </TouchableOpacity>
+          <CaptureCloserPhotoModal {...closerPhotoPrompt} />
         </View>
 
         {warning && <CameraWarnings text={warning} />}
@@ -1269,8 +1291,8 @@ export const CameraScreen: React.FC = () => {
           backgroundColor: showUpgradeSheet
             ? theme.colors.background
             : isCameraPermissionGateActive
-              ? APP_COLORS.cameraPermissionSurface
-              : CAMERA_BG_FALLBACK,
+            ? APP_COLORS.cameraPermissionSurface
+            : CAMERA_BG_FALLBACK,
         },
       ]}
     >
@@ -1364,10 +1386,7 @@ export const CameraScreen: React.FC = () => {
               !isCameraPermissionGateActive && (
                 <View
                   pointerEvents="box-none"
-                  style={[
-                    styles.topCenterInfoHost,
-                    { top: insets.top + 12 },
-                  ]}
+                  style={[styles.topCenterInfoHost, { top: insets.top + 12 }]}
                 >
                   <TouchableOpacity
                     onPress={() => setShowTipsModal(true)}
@@ -1468,28 +1487,27 @@ export const CameraScreen: React.FC = () => {
             ) : null}
 
             {showCameraPermissionInline ? (
-              <View
+              <ScrollView
                 style={[
                   styles.cameraPermissionInlineHost,
-                  // Figma centers the permission content on the full screen;
-                  // symmetric inset keeps it clear of both bars on short screens.
                   {
-                    top: 0,
-                    bottom: 0,
-                    paddingVertical: getCameraPermissionGateContentInset(
+                    ...getCameraPermissionGateContentInsets(
                       insets.top,
                       insets.bottom
                     ),
+                    left: insets.left + 20,
+                    right: insets.right + 20,
                   },
                 ]}
-                pointerEvents="box-none"
+                contentContainerStyle={styles.cameraPermissionInlineContent}
+                keyboardShouldPersistTaps="handled"
               >
                 <CameraPermissionInlineState
                   variant={cameraPermissionInline!}
                   loading={cameraPermissionLoading}
                   onAction={() => void handleCameraPermissionAction()}
                 />
-              </View>
+              </ScrollView>
             ) : null}
 
             {showIdentifyReview ? (
@@ -1556,6 +1574,7 @@ export const CameraScreen: React.FC = () => {
                 pointerEvents="box-none"
               >
                 <CameraImageSlots
+                  onSlotPress={() => setIsAddingAnotherPhoto(false)}
                   images={selectedImages}
                   maxImages={MAX_CAMERA_IDENTIFY_IMAGES}
                   onRemove={removePhoto}
@@ -1591,7 +1610,8 @@ export const CameraScreen: React.FC = () => {
                   />
                 </View>
 
-                {selectedImages.length >= MAX_CAMERA_IDENTIFY_IMAGES ? (
+                {selectedImages.length >= MAX_CAMERA_IDENTIFY_IMAGES &&
+                !isAddingAnotherPhoto ? (
                   <TouchableOpacity
                     onPress={submit}
                     activeOpacity={0.85}
@@ -1719,6 +1739,7 @@ export const CameraScreen: React.FC = () => {
         </>
       )}
 
+      <CaptureCloserPhotoModal {...closerPhotoPrompt} />
       <CameraTipsModal
         visible={showTipsModal && !freeScanPopupVisible}
         onClose={handleTipsClose}
@@ -1879,6 +1900,10 @@ const styles = StyleSheet.create({
     right: 20,
     zIndex: 25,
     elevation: 25,
+  },
+  cameraPermissionInlineContent: {
+    paddingVertical: 12,
+    flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
   },

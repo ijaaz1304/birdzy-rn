@@ -107,6 +107,84 @@ Run `npx jest __tests__/lifecycle --runInBand` for account/session isolation, in
 
 Device/backend/sandbox acceptance and QA owner assignment remain open. Automated results are recorded in the handover changelog.
 
+
+## App-local responsive audit — 12 November 2026
+
+See [Birdzy responsive design audit](../audits/responsiveness-2026-11-11/05-birdzy-responsive-audit.md) for source findings, proposed fixes and the pending QA matrix. Original audit date: 11 November 2026. No application code changed.
+
+
+## Responsiveness implementation batch 1 — 12 November 2026
+
+Implemented on `feat/responsiveness`: scalable wrapping shared action labels, scalable stacked sound-row copy, scrollable camera permission content bounded above the bottom controls and below the top controls, measured-parent detail paging, list-card page reconciliation and host-sized screen backgrounds. See [implementation contracts](DEVELOPMENT.md#responsive-implementation-foundation--12-november-2026) and [audit progress](../audits/responsiveness-2026-11-11/05-birdzy-responsive-audit.md#implementation-progress--12-november-2026).
+
+Automated validation: 8 focused Jest suites / 25 tests passed; `tsc --noEmit --pretty false` passed; scoped ESLint completed with 0 errors / 20 warnings. Node 22.23.1 was used from the existing nvm installation. Renderer tests verify props, callbacks and paging offsets, not Yoga or native visual rendering. No native build, simulator/device, screen-reader or full font/display matrix was run.
+
+Device acceptance remains open, owner unassigned:
+
+- [ ] At 320×568, 360×800, 393×852 and 430×932, enlarge OS text to 200%/maximum and combine with display enlargement. Long shared-button labels must wrap without clipping; inspect parent fixed-height overrides, especially nested popups.
+- [ ] Deny camera permission, inspect allow-access and settings variants, scroll from explanation to CTA, trigger loading and return from Settings. Back/gallery must remain reachable and enlarged content must not hide under camera chrome; repeat in short/wide app windows.
+- [ ] Open bird sounds with a long title, My Recording badge, timer and long location metadata; confirm full text, play/pause, countdown and list scroll in both themes.
+- [ ] On bird details, select a nonfirst image and resize the active window or tablet column; confirm image, dots and next/previous actions agree. Repeat while loading and after fewer images are returned.
+- [ ] On a list card with multiple photos, swipe, resize and let auto-advance resume; confirm selection, page alignment and missing-image fallback.
+- [ ] Verify raster and custom-SVG ScreenContainer backgrounds cover actual screen/column bounds after resize without seams or unwanted safe-area padding.
+
+Remaining audit work includes core-detail/home semantic text scaling, purchase/legal layouts, custom tab labels, generic/legacy carousels, AppModal/AppSheet and sound-identification short-height states. These are not closed by shared-component changes.
+
+
+## Responsive device handoff — 12 November 2026
+
+The full responsive source pass is implemented on `feat/responsiveness`; [audit status](../audits/responsiveness-2026-11-11/05-birdzy-responsive-audit.md#full-audit-implementation-pass--12-november-2026) maps every finding to its changes. The requester will perform simulator/device checks and explicitly asked the agent to skip further simulator testing. All checkboxes below remain open until actual evidence is recorded.
+
+Automated results: full Jest run: 91 suites / 822 tests passed, with one API-services suite / two tests failing. The same two failures reproduce on an extracted clean HEAD `30dcbbf`: the branch's temporary step-by-step API payload differs from the expected location; these services were not changed. TypeScript passed. Scoped lint has no errors, with warnings remaining. Documentation/whitespace and final bundle checks are recorded in CHANGELOG.
+
+Requester checklist (both platforms and themes):
+
+- [ ] Default text at 320×568, 360×640, 360×800, 375×812, 393×852 and 430×932 logical windows; repeat key paths at 200%/maximum text and display enlargement. Keep width and height stress cases separate.
+- [ ] Home: full titles/descriptions, stacked identification/discovery/corner cards, nearby map panel and labeled FAB. Header and tab labels must grow without hiding Identify or the last list row.
+- [ ] Onboarding/post-auth: every slide, Skip/Continue/guest/auth actions, denied/loading/settings-return location/notification states and short-window copy fallback. Confirm no duplicated safe padding or artwork covering copy.
+- [ ] Purchase: monthly/yearly/lifetime, discount/original price, longest localized amount/currency, trial/no-trial, loading/retry, disabled/busy selection, subscribe/restore and every legal link. Stacked plans and complete disclosure must be scroll-reachable. Use the approved sandbox account for actual transaction tests.
+- [ ] Catalogue/search/wishlist/all collection variants/explore/other apps: normal and large-text column changes, long names, empty/error/loading, last items, filters and star actions. Confirm no half-width cards in one-column mode or FlatList column-change errors.
+- [ ] Bird details: long names/facts, overview tabs, range/map sections, sound library and recording labels. Swipe a nonfirst image, resize or change display settings, refresh to fewer images, then verify arrows/dots/current photo agree.
+- [ ] Camera/microphone/location/photo permissions: explanation and both actions at large text; keyboard where applicable; close/back/gallery stay reachable. Camera tip grid and standalone popup content must scroll on short windows.
+- [ ] Sound: idle/record/pause/resume/processing, crop/full recording, denied mic, no-match/retry/save-note and audio gallery. Check long location/metadata, play/pause/timer and cropped waveform gestures inside scrolling content.
+- [ ] Forms/sheets: feedback/report/create/rename/move/add collection/custom location with keyboard, multiline errors and long input. Verify focused field, final error, primary action and close stay reachable; custom keyboard lifts must not be doubled.
+- [ ] Device rotation/window resize where reachable, Android gesture/three-button bars, cutouts, tablet column and safe insets. Background art fills its current host; map/preview/crop geometry remains consistent.
+
+Record exact build, OS/device, logical viewport, font/display setting, locale, tier/variant and screenshot/video for each result. This handoff does not claim device success or release sign-off. The earlier simulator attempt stopped in CocoaPods framework copy/generated-header tasks before app visual verification; generated headers were regenerated afterward, and no new simulator attempt was made following the request to skip checks.
+
+Final code-only handoff checks: iOS and Android production JavaScript bundles compiled successfully. Installed Firebase export-resolution fallback warnings remain. Native build/device testing is delegated to the requester; no simulator was launched for these final bundle checks. The final TypeScript check and whitespace/documentation checks passed.
+
+
+## 2026-11-13 — Identification Figma acceptance
+
+See [implementation and six design targets](../identification-figma-2026-11-13.md). Simulator/device checks were skipped at the user's request. QA owner unassigned:
+
+- [ ] Compare light/dark photo Top 5 and detail reference/unbadged capture layouts at small/standard/large widths and large text/display scaling.
+- [ ] Check photo/View Details navigation preserves the capture, full candidates and existing Back behavior; exercise immediate wishlist removal and toast success/failure/retry.
+- [ ] Confirm sound and step-by-step Possible Matches use the new cards and retain all results, playback, not-found/report, manual/edit-answer and recording save/note actions, including pinned short lists.
+- [ ] Verify location permissions/settings/custom location, carousel swipe/arrows/rotation, failed/replaced photos and collection save/reopen.
+- [ ] Restart and inspect/export/copy/clear saved summaries in App Logs. Email/share requires the user's existing UI action; no automated send is implemented.
+
+Live backend/provider, signed builds and release acceptance remain open.
+
+Automated validation (2026-11-13): focused Jest passed 8 suites / 51 tests, including mounted sound/wizard screens and their preserved not-found sections; changed-file lint passed with 0 errors (81 warnings); native Babel/SVG transforms passed for 9 source modules / 8 assets. Handover checker passed 14 pages / 312 links and blank templates; whitespace checks passed.
+
+Final validation (2026-11-13): `tsc --noEmit --pretty false` passed on the final implementation; the unchanged responsiveness baseline also passed. Production iOS JavaScript bundle passed and copied 292 assets. This verifies JavaScript packaging, not a signed native build or device rendering.
+
+## Top 5 database image autoplay — 24 November 2026
+
+On iOS and Android, identify a subject whose match has multiple database photos; confirm each Top 5 card cycles every four seconds, then swipe/touch a carousel and confirm it stays manual. Verify Light/Dark, details/wishlist navigation, background/foreground, leaving/returning, System reduced motion, one/zero photos and broken URLs. Live API/database contents and device gesture/visual acceptance are unverified; owner unassigned.
+
+
+## Birdzy capture — 24 November 2026
+
+Capture regressions: 12 suites / 58 tests passed, TypeScript bundler-resolution check passed, scoped ESLint zero errors (31 warnings), Android crop module compile and Swift parse passed. Full iOS/app builds and device/backend acceptance remain open. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+Port regressions passed (8 suites / 49 tests). Device visual, gesture/EXIF/export, live upload/feedback and native build acceptance remain open. See [scope and acceptance](../top5-crop-port-2026-11-25.md).
+
 ## Dark asset cleanup acceptance — 18 November 2026
 
 Automated checks: `npm run verify:dark-assets`, `node scripts/verify-app-image-routing.js`, `npx tsc --noEmit`, and `npx jest src/features/theme src/features/quiz/data/quizImageMap.test.ts --runInBand --watchman=false`. The source guard prevents known removed paths and non-dark registry aliases; it does not classify image content.
@@ -190,3 +268,14 @@ Owner unassigned. Source/mocked regressions are separate from device/backend acc
 The camera layout unit fixtures provide ThemeContext with actual light/dark tokens; the banner/slot stacking and gesture-inset CTA checks now execute in both modes. Ask AI photo fallback tests exercise the actual normalized Bird identification result, nested summary, scientific-only label and no-match response. Camera runtime layout, AI routing and request contracts were not changed.
 
 Executed: full Jest **106 suites / 909 tests passed**, standard `tsc --noEmit --pretty false` passed, and the new helper/camera/formatter regression files linted with zero errors or warnings using the installed React Native ESLint config. Native/device acceptance is separate: at inspection ADB listed no Android devices and no iOS simulator was booted. Reconnect/select a target before physical UI/performance checks; owner unassigned.
+
+### 2026-11-26 — main / Top 5 merge validation
+
+Integration source: `origin/main` `c3f500e`. Focused Jest: 38 suites, 192 tests passed. Babel syntax checks passed for changed JS/TS. Resolved dark-mode / responsive layout overlaps while retaining the photo Top 5 flow, scrollable sound/permission surfaces, scalable action labels, and complete common names. Updated test providers for the new theme/safe-area/icon dependencies. Firebase media URL normalization now preserves uploaded-photo provenance, so captures retain their sharp foreground and blurred backdrop. TypeScript check still reports two existing AskAIScreen MushroomIdentification field errors (commonName and summary).
+
+Pending device QA: light/dark Top 5 result navigation, portrait/landscape user photos and reference slides, capture/crop/add-another flow, sound entry/crop controls where supported, and collection add/reopen. Native builds not run.
+
+## Wishlist feedback — 1 December 2026
+
+Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
+

@@ -128,6 +128,24 @@ The legacy Discount Code route now offers “View Plans” and opens Subscriptio
 Specimen PATCH transport preserves explicit empty editable arrays (including collections, habitat and captured sounds); omitted values remain unchanged and immutable image fields remain excluded. A caller must intentionally supply an empty list to clear it.
 
 
+## 2026-11-13 — Identification match-card and photo design update
+
+Photo identification shows a five-result Top 5 screen with a location panel and photo-left View Details cards. Sound and step-by-step Possible Matches reuse the new cards while preserving their complete lists, existing not-found/report/add-manually/edit-answer and recording save/note/player actions. Catalogue-return alternatives keep their previous cards. Detail captures remain unbadged and catalogue photos show Reference. Bounded photo-result summaries persist locally in existing App Logs. See [design scope, implementation and validation](../identification-figma-2026-11-13.md); native/backend acceptance remains open.
+
+## Top 5 database image autoplay — 24 November 2026
+
+Top 5 match cards display all available database/reference image URLs from the match payload (including nested match.imageUrls/images and defaultImageUrl). Rockzy/Shroomzy resolve database filenames using the existing storage URL helper. Uploaded identification photos and local file/content/Photos URIs are excluded. No sample images or static species image lists are added. Each 100pt image carousel advances every four seconds and wraps; touching/dragging/pressing that carousel stops automatic movement for that card until its image list changes. Manual swiping and details/wishlist actions remain available. Single-image cards stay still; failed images are removed independently and all-failed/empty sets show No image. Autoplay pauses off-screen/on background and is disabled for reduced motion.
+
+
+## Birdzy capture — 24 November 2026
+
+Camera/gallery → shared themed crop → one/two-photo review. Add Another Photo requests a one-time icon-free closer-photo tip and then captures another image. Both photos submit together; a confirmed new crop at the two-photo cap replaces the second without losing the first on cancellation. See [capture guide](../capture-2026-11-24.md).
+
+
+## Crop and Top 5 port — 25 November 2026
+
+Crop starts with the full photo and supports resizable corner bounds. Identification Top 5 now exposes Report no matches through the app’s existing feedback form; old notes saying it stays hidden are superseded. See [scope and acceptance](../top5-crop-port-2026-11-25.md).
+
 ## Settings bottom-sheet previews — 20 November 2026
 
 Settings → Previews → Bottom sheets opens a gallery in the current Light/Dark appearance. It lists every registered AppSheet type, all nine limit/upgrade categories, 50%/70% offers, custom/post/comment action sheets, password create/change, location add/change, removal, plan selection/switching and promotional sheet variants. Select a row to open the real component; close/backdrop/drag follow that sheet's normal dismissal rules. Community Rules can be dismissed with its close control even though backdrop dismissal is disabled.
@@ -152,3 +170,12 @@ Compact/expanded search shares a draft and only the visible field reads suggesti
 ## 2026-11-27 — Ask AI photo fallback fields
 
 When the existing BirdBot database-unreachable/photo fallback runs, it formats the normalized identification's display `name`, adds a different scientific name once in brackets, and includes `match.summary` when present. A missing name still yields the existing clearer-photo message. The legacy service bridge does not expose top-level `commonName` or `summary`; no endpoint, usage limit, chat/Got Bitten routing or identification schema was changed.
+
+### Detail hero and crop update — 1 December 2026
+
+Birdzy detail carousel autoplay stops permanently for that mounted carousel after touch, drag or arrow interaction; no idle resume is scheduled. A fresh mount can autoplay. The new crop UI hides Rotate in both themes and retains Retake/Confirm placement. See [behavior and QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden).
+
+## Wishlist feedback — 1 December 2026
+
+Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
+

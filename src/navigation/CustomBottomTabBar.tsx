@@ -217,10 +217,6 @@ export function CustomBottomTabBar({
               fontFamily: focused ? "Satoshi-Medium" : "Satoshi-Regular",
             },
           ]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          allowFontScaling={false}
         >
           {TAB_LABELS[name]}
         </Text>
@@ -237,7 +233,8 @@ export function CustomBottomTabBar({
           backgroundColor: isDark ? tabColors.background : theme.colors.surface,
           borderTopColor: theme.colors.border,
           paddingBottom: tabBarBottomInset,
-          height: tabBarHeight,
+          paddingLeft: Math.max(insets.left, spacing[2]),
+          paddingRight: Math.max(insets.right, spacing[2]),
           minHeight: tabBarHeight,
         },
       ]}
@@ -325,7 +322,7 @@ const styles = StyleSheet.create({
   darkScanFrame: { position: "absolute", left: 1.9, top: 0.53 },
   bar: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing[2],
     paddingTop: 6,
@@ -370,8 +367,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   tabPressable: {
-    flex: 1,
     width: "100%",
+    minHeight: 48,
+    paddingVertical: 4,
     alignItems: "center",
     justifyContent: "center",
   },

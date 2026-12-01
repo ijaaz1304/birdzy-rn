@@ -1,3 +1,5 @@
+import AddCollectionLight from "../../../assets/iconfix/details_more/light/add_collection.svg";
+import AddCollectionDark from "../../../assets/iconfix/details_more/dark/add_collection.svg";
 /**
  * Mushroom Details Screen
  * Displays detailed information about a mushroom species.
@@ -137,6 +139,7 @@ import {
   SUBSCRIPTION_COLORS,
 } from "../../../constants/colorConstants";
 import { typography } from "../../../design-system/typography";
+import { buildBirdPhotoGallery } from "../birdPhotoGallery";
 import { CatalogueDetailCarousel } from "../components/CatalogueDetailCarousel";
 import {
   BirdDetailsScrollSections,
@@ -1871,7 +1874,7 @@ export const BirdDetailsScreen: React.FC = () => {
         edges={["top"]}
       >
         <View style={styles.loadingContainer}>
-          <Text allowFontScaling={false} variant="body" size="medium" style={{ marginBottom: 16 }}>
+          <Text variant="body" size="medium" style={{ marginBottom: 16 }}>
             No bird data available
           </Text>
           <TouchableOpacity
@@ -1883,7 +1886,7 @@ export const BirdDetailsScreen: React.FC = () => {
               borderRadius: Radius.sm,
             }}
           >
-            <Text allowFontScaling={false}
+            <Text
               variant="body"
               size="medium"
               style={{ color: colors.onPrimary }}
@@ -1924,10 +1927,20 @@ export const BirdDetailsScreen: React.FC = () => {
           id: `fb-${index}`,
           uri: url,
         }));
-  const images =
-    isFromIdentification && identificationImage?.uri
-      ? [{ id: "identification", uri: identificationImage.uri }, ...baseImages]
-      : baseImages;
+  const knownCaptures = [
+    ...(isFromIdentification && identificationImage?.uri
+      ? [identificationImage.uri]
+      : []),
+    ...(Array.isArray(mushroomDataAny.userCapturedImages)
+      ? mushroomDataAny.userCapturedImages.filter(
+          (uri): uri is string => typeof uri === "string"
+        )
+      : []),
+  ];
+  const images = buildBirdPhotoGallery(
+    baseImages.map((image) => image.uri),
+    knownCaptures
+  );
 
   // Support both camelCase and snake_case from API so detailed description and name origin always show when present
   const detailedDescription =
@@ -1984,7 +1997,7 @@ export const BirdDetailsScreen: React.FC = () => {
                   resizeMode="contain"
                 />
               </View>
-              <Text allowFontScaling={false}
+              <Text
                 variant="headline"
                 size="medium"
                 weight="bold"
@@ -1995,7 +2008,7 @@ export const BirdDetailsScreen: React.FC = () => {
             </View>
           ) : (
             <>
-              <Text allowFontScaling={false}
+              <Text
                 variant="headline"
                 size="medium"
                 weight="bold"
@@ -2003,7 +2016,7 @@ export const BirdDetailsScreen: React.FC = () => {
               >
                 {MODAL_STRINGS.identificationFeedback.title}
               </Text>
-              <Text allowFontScaling={false}
+              <Text
                 variant="body"
                 size="medium"
                 color="textSecondary"
@@ -2048,7 +2061,7 @@ export const BirdDetailsScreen: React.FC = () => {
                   );
                 })}
               </View>
-              <Text allowFontScaling={false}
+              <Text
                 variant="body"
                 size="small"
                 weight="medium"
@@ -2125,7 +2138,7 @@ export const BirdDetailsScreen: React.FC = () => {
                     style={styles.rateMatchSpinner}
                   />
                 ) : null}
-                <Text allowFontScaling={false}
+                <Text
                   variant="label"
                   size="medium"
                   weight="medium"
@@ -2307,7 +2320,7 @@ export const BirdDetailsScreen: React.FC = () => {
           <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <NavBackIcon color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text allowFontScaling={false}
+          <Text
             variant="title"
             size="medium"
             weight="semibold"
@@ -2339,7 +2352,15 @@ export const BirdDetailsScreen: React.FC = () => {
               style={StyleSheet.absoluteFillObject}
               onPress={() => setShowMenu(false)}
             />
-            <View style={[styles.menu, { backgroundColor: SECTION_CARD_BG }]}>
+            <View
+              style={[
+                styles.menu,
+                {
+                  backgroundColor: colors.surfacePrimary,
+                  borderColor: colors.border0,
+                },
+              ]}
+            >
               {/* Edit: only for Owned / Identified; hidden when from catalogue or Wishlist */}
               {canEdit && (
                 <TouchableOpacity
@@ -2384,10 +2405,15 @@ export const BirdDetailsScreen: React.FC = () => {
                       : DetailsMoreEditLight;
                     return <EditIcon width={20} height={20} />;
                   })()}
-                  <Text allowFontScaling={false}
+                  <Text
                     variant="body"
                     size="medium"
-                    style={{ marginLeft: spacing[2] }}
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: "Satoshi-Regular",
+                      fontSize: 14,
+                      lineHeight: 20,
+                    }}
                   >
                     Edit
                   </Text>
@@ -2398,152 +2424,70 @@ export const BirdDetailsScreen: React.FC = () => {
                 Wishlist list context + already wishlisted: only the dedicated "Remove from Wishlist"
                 row below (with confirmation). Omit star row here to avoid two identical removes.
               */}
-              {!isFromIdentification &&
-                !(
-                  ((source === "collection" && collectionName === "Wishlist") ||
-                    (source === "catalogue" &&
-                      collectionName === "Wishlist")) &&
-                  isWishlisted
-                ) && (
-                  <>
-                    {/* Add to Wishlist / Remove from Wishlist */}
-                    <TouchableOpacity
-                      style={styles.menuItem}
-                      onPress={async () => {
-                        if (addingToCollection) return;
-                        if (isWishlisted) {
-                          openRemoveFromWishlistConfirm();
-                          return;
-                        }
-                        setShowMenu(false);
-                        setAddingToCollection(true);
-                        try {
-                          await archetypeService.addWishlistArchetype(
-                            effectiveArchetypeId
-                          );
-                          setIsWishlisted(true);
-                          setMushroomData((prev) =>
-                            prev ? { ...prev, isWishlisted: true } : null
-                          );
-                          useBirdsStore
-                            .getState()
-                            .addFavorite(effectiveArchetypeId);
-                          useWishlistInvalidationStore.getState().invalidate();
-                          showToast("Added to wishlist", "success");
-                        } catch (e: any) {
-                          showToast(
-                            e?.response?.data?.reason ||
-                              "Failed to add to wishlist",
-                            "error"
-                          );
-                        }
-                        setAddingToCollection(false);
+              {!isFromIdentification && (
+                <>
+                  {/* Add to Wishlist / Remove from Wishlist */}
+                  <TouchableOpacity
+                    style={styles.menuItem}
+                    onPress={async () => {
+                      if (addingToCollection) return;
+                      if (isWishlisted) {
+                        openRemoveFromWishlistConfirm();
+                        return;
+                      }
+                      setShowMenu(false);
+                      setAddingToCollection(true);
+                      try {
+                        await archetypeService.addWishlistArchetype(
+                          effectiveArchetypeId
+                        );
+                        setIsWishlisted(true);
+                        setMushroomData((prev) =>
+                          prev ? { ...prev, isWishlisted: true } : null
+                        );
+                        useBirdsStore
+                          .getState()
+                          .addFavorite(effectiveArchetypeId);
+                        useWishlistInvalidationStore.getState().invalidate();
+                        showToast("Added to wishlist", "success");
+                      } catch (e: any) {
+                        showToast(
+                          e?.response?.data?.reason ||
+                            "Failed to add to wishlist",
+                          "error"
+                        );
+                      }
+                      setAddingToCollection(false);
+                    }}
+                  >
+                    {(() => {
+                      const AddStarIcon = isDark
+                        ? DetailsMoreAddStarDark
+                        : DetailsMoreAddStarLight;
+                      const RemoveStarIcon = isDark
+                        ? DetailsMoreRemoveStarDark
+                        : DetailsMoreRemoveStarLight;
+                      const StarIcon = isWishlisted
+                        ? RemoveStarIcon
+                        : AddStarIcon;
+                      return <StarIcon width={20} height={20} />;
+                    })()}
+                    <Text
+                      variant="body"
+                      size="medium"
+                      style={{
+                        marginLeft: 8,
+                        fontFamily: "Satoshi-Regular",
+                        fontSize: 14,
+                        lineHeight: 20,
                       }}
                     >
-                      {(() => {
-                        const AddStarIcon = isDark
-                          ? DetailsMoreAddStarDark
-                          : DetailsMoreAddStarLight;
-                        const RemoveStarIcon = isDark
-                          ? DetailsMoreRemoveStarDark
-                          : DetailsMoreRemoveStarLight;
-                        const StarIcon = isWishlisted
-                          ? RemoveStarIcon
-                          : AddStarIcon;
-                        return <StarIcon width={20} height={20} />;
-                      })()}
-                      <Text allowFontScaling={false}
-                        variant="body"
-                        size="medium"
-                        style={{ marginLeft: spacing[2] }}
-                      >
-                        {isWishlisted
-                          ? "Remove from Wishlist"
-                          : "Add to Wishlist"}
-                      </Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-
-              {/* Collection actions */}
-              {canAddToCollectionFromCatalogue && (
-                <TouchableOpacity
-                  style={styles.menuItem}
-                  onPress={() => {
-                    setShowMenu(false);
-                    InteractionManager.runAfterInteractions(() => {
-                      requestAnimationFrame(() => {
-                        setShowAddToCollectionSheet(true);
-                        setRefreshAddSheetTrigger((t) => t + 1);
-                      });
-                    });
-                  }}
-                >
-                  <MaterialIcons
-                    name="add"
-                    size={20}
-                    color={colors.textPrimary}
-                  />
-                  <Text allowFontScaling={false}
-                    variant="body"
-                    size="medium"
-                    style={{ marginLeft: spacing[2] }}
-                  >
-                    Add to Collection
-                  </Text>
-                </TouchableOpacity>
-              )}
-              {canMoveToCollection && (
-                <TouchableOpacity
-                  style={styles.menuItem}
-                  onPress={() => {
-                    setShowMenu(false);
-                    InteractionManager.runAfterInteractions(() => {
-                      requestAnimationFrame(() =>
-                        setShowMoveToCollectionSheet(true)
-                      );
-                    });
-                  }}
-                >
-                  <AppImage
-                    source={Images.iconMove}
-                    style={styles.menuItemIcon}
-                    resizeMode="contain"
-                  />
-                  <Text allowFontScaling={false}
-                    variant="body"
-                    size="medium"
-                    style={{ marginLeft: spacing[2] }}
-                  >
-                    {strings.collection.moveToCollection.title}
-                  </Text>
-                </TouchableOpacity>
-              )}
-              {canAddToAnotherCollection && (
-                <TouchableOpacity
-                  style={styles.menuItem}
-                  onPress={() => {
-                    setShowMenu(false);
-                    InteractionManager.runAfterInteractions(() => {
-                      requestAnimationFrame(() =>
-                        setShowAddToAnotherCollectionSheet(true)
-                      );
-                    });
-                  }}
-                >
-                  <MaterialIcons
-                    name="library-add"
-                    size={20}
-                    color={colors.textPrimary}
-                  />
-                  <Text allowFontScaling={false}
-                    variant="body"
-                    size="medium"
-                    style={{ marginLeft: spacing[2] }}
-                  >
-                    {strings.collection.addToAnotherCollection.title}
-                  </Text>
-                </TouchableOpacity>
+                      {isWishlisted
+                        ? "Remove from Wishlist"
+                        : "Add to Wishlist"}
+                    </Text>
+                  </TouchableOpacity>
+                </>
               )}
 
               {/* Share & Report: always show (Catalogue, Rock of the day, Collection, etc.) */}
@@ -2567,10 +2511,15 @@ export const BirdDetailsScreen: React.FC = () => {
                     : DetailsMoreShareLight;
                   return <ShareIcon width={20} height={20} />;
                 })()}
-                <Text allowFontScaling={false}
+                <Text
                   variant="body"
                   size="medium"
-                  style={{ marginLeft: spacing[2] }}
+                  style={{
+                    marginLeft: 8,
+                    fontFamily: "Satoshi-Regular",
+                    fontSize: 14,
+                    lineHeight: 20,
+                  }}
                 >
                   Share
                 </Text>
@@ -2588,36 +2537,117 @@ export const BirdDetailsScreen: React.FC = () => {
                     : DetailsMoreReportLight;
                   return <ReportIcon width={20} height={20} />;
                 })()}
-                <Text allowFontScaling={false}
+                <Text
                   variant="body"
                   size="medium"
-                  style={{ marginLeft: spacing[2] }}
+                  style={{
+                    marginLeft: 8,
+                    fontFamily: "Satoshi-Regular",
+                    fontSize: 14,
+                    lineHeight: 20,
+                  }}
                 >
                   Report
                 </Text>
               </TouchableOpacity>
 
-              {/* Remove from Collection / Wishlist: when opening from collection Wishlist or catalogue with Wishlist context */}
-              {(source === "collection" && collectionName === "Wishlist") ||
-              (source === "catalogue" && collectionName === "Wishlist") ? (
+              {/* Collection actions */}
+              {canAddToCollectionFromCatalogue && (
                 <TouchableOpacity
                   style={styles.menuItem}
-                  onPress={openRemoveFromWishlistConfirm}
+                  onPress={() => {
+                    setShowMenu(false);
+                    InteractionManager.runAfterInteractions(() => {
+                      requestAnimationFrame(() => {
+                        setShowAddToCollectionSheet(true);
+                        setRefreshAddSheetTrigger((t) => t + 1);
+                      });
+                    });
+                  }}
+                >
+                  <>{isDark ? <AddCollectionDark /> : <AddCollectionLight />}</>
+                  <Text
+                    variant="body"
+                    size="medium"
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: "Satoshi-Regular",
+                      fontSize: 14,
+                      lineHeight: 20,
+                    }}
+                  >
+                    Add to Collection
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {canMoveToCollection && (
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    InteractionManager.runAfterInteractions(() => {
+                      requestAnimationFrame(() =>
+                        setShowMoveToCollectionSheet(true)
+                      );
+                    });
+                  }}
+                >
+                  <AppImage
+                    source={Images.iconMove}
+                    style={styles.menuItemIcon}
+                    resizeMode="contain"
+                  />
+                  <Text
+                    variant="body"
+                    size="medium"
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: "Satoshi-Regular",
+                      fontSize: 14,
+                      lineHeight: 20,
+                    }}
+                  >
+                    {strings.collection.moveToCollection.title}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {canAddToAnotherCollection && (
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    InteractionManager.runAfterInteractions(() => {
+                      requestAnimationFrame(() =>
+                        setShowAddToAnotherCollectionSheet(true)
+                      );
+                    });
+                  }}
                 >
                   <MaterialIcons
-                    name="remove-circle-outline"
+                    name="library-add"
                     size={20}
                     color={colors.textPrimary}
                   />
-                  <Text allowFontScaling={false}
+                  <Text
                     variant="body"
                     size="medium"
-                    style={{ marginLeft: spacing[2] }}
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: "Satoshi-Regular",
+                      fontSize: 14,
+                      lineHeight: 20,
+                    }}
                   >
-                    Remove from Wishlist
+                    {strings.collection.addToAnotherCollection.title}
                   </Text>
                 </TouchableOpacity>
-              ) : (
+              )}
+
+              {/* Wishlist removal uses the star toggle above. */}
+              {!(
+                collectionName === "Wishlist" &&
+                (source === "collection" || source === "catalogue")
+              ) &&
                 canRemoveFromCollectionFromDetails && (
                   <TouchableOpacity
                     style={styles.menuItem}
@@ -2636,16 +2666,20 @@ export const BirdDetailsScreen: React.FC = () => {
                         : DetailsMoreRemoveLight;
                       return <RemoveIcon width={20} height={20} />;
                     })()}
-                    <Text allowFontScaling={false}
+                    <Text
                       variant="body"
                       size="medium"
-                      style={{ marginLeft: spacing[2] }}
+                      style={{
+                        marginLeft: 8,
+                        fontFamily: "Satoshi-Regular",
+                        fontSize: 14,
+                        lineHeight: 20,
+                      }}
                     >
                       Remove from Collection
                     </Text>
                   </TouchableOpacity>
-                )
-              )}
+                )}
             </View>
           </View>
         )}
@@ -3420,6 +3454,7 @@ export const BirdDetailsScreen: React.FC = () => {
                     <View style={styles.aiCarouselWrap}>
                       <CatalogueDetailCarousel
                         images={images}
+                        figmaDesign
                         isDark={isDark}
                         widthPercent={100}
                         autoScrollInterval={4000}
@@ -3435,7 +3470,6 @@ export const BirdDetailsScreen: React.FC = () => {
                     <View style={[styles.birdNameRow, isDark && styles.darkBirdNameRow]}>
                       <View style={styles.birdNameCopy}>
                         <Text
-                          allowFontScaling={false}
                           style={{
                             ...NAME_HEADING,
                             fontSize: 24,
@@ -3448,7 +3482,6 @@ export const BirdDetailsScreen: React.FC = () => {
                           mushroomData
                         ) ? (
                           <Text
-                            allowFontScaling={false}
                             style={[
                               styles.aiSynonym,
                               {
@@ -3522,7 +3555,7 @@ export const BirdDetailsScreen: React.FC = () => {
                             { backgroundColor: nameOriginBg },
                           ]}
                         >
-                          <Text allowFontScaling={false} style={SUB_TEXT_SPEC}>{nameOrigin}</Text>
+                          <Text style={SUB_TEXT_SPEC}>{nameOrigin}</Text>
                           <AppImage
                             source={Images.detailPinned}
                             style={styles.aiNameOriginPinnedIcon}
@@ -3569,11 +3602,10 @@ export const BirdDetailsScreen: React.FC = () => {
                           },
                         ]}
                       >
-                        <Text allowFontScaling={false}
+                        <Text
                           variant="body"
                           size="medium"
                           weight={activeTab === tab.id ? "bold" : "normal"}
-                          numberOfLines={1}
                           style={[
                             styles.aiTabLabel,
                             /* Figma tab-atom: 16/24 — active Medium brand, inactive Regular secondary (-0.16) */
@@ -3665,7 +3697,7 @@ export const BirdDetailsScreen: React.FC = () => {
                       ]}
                       activeOpacity={0.8}
                     >
-                      <Text allowFontScaling={false}
+                      <Text
                         variant="label"
                         size="medium"
                         weight="normal"
@@ -3734,7 +3766,7 @@ export const BirdDetailsScreen: React.FC = () => {
                 style={{ width: 20, height: 20 }}
                 resizeMode="contain"
               />
-              <Text allowFontScaling={false}
+              <Text
                 variant="label"
                 size="medium"
                 weight="normal"
@@ -3801,7 +3833,7 @@ export const BirdDetailsScreen: React.FC = () => {
                 ]}
                 activeOpacity={0.8}
               >
-                <Text allowFontScaling={false}
+                <Text
                   variant="label"
                   size="medium"
                   weight="semibold"
@@ -3859,12 +3891,13 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
   },
   backButton: {
     width: 44,
-    height: 44,
+    minHeight: 44,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -3919,21 +3952,31 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 48,
     right: 16,
-    borderRadius: Radius.sm,
-    padding: 8,
-    minWidth: 150,
+    borderRadius: 8,
+    padding: 0,
+    minWidth: 210,
     zIndex: 1000,
     shadowColor: ACCENT_COLORS.SHADOW,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+    width: 210,
+
+    maxWidth: 210,
+
+    borderWidth: 1,
+
+    paddingVertical: 0,
+
+    gap: 4,
   },
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 12,
+    minHeight: 36,
   },
   menuItemIcon: {
     width: 20,
@@ -4004,6 +4047,7 @@ const styles = StyleSheet.create({
   },
   altHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -4014,7 +4058,8 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   altCard: {
-    width: 268,
+    width: "100%",
+    maxWidth: 480,
     height: 100,
     paddingRight: 12,
     justifyContent: "space-between",
@@ -4075,6 +4120,7 @@ const styles = StyleSheet.create({
   },
   rateMatchEmojiRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
     alignItems: "center",
     gap: 16,
@@ -4082,7 +4128,7 @@ const styles = StyleSheet.create({
   },
   rateMatchEmojiBtn: {
     width: 40,
-    height: 40,
+    minHeight: 40,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -4170,6 +4216,7 @@ const styles = StyleSheet.create({
   birdNameSoundIconSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
   birdNameRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-start",
     gap: 16,
     width: "100%",
@@ -4181,7 +4228,7 @@ const styles = StyleSheet.create({
   },
   birdNameSoundButton: {
     width: 48,
-    height: 48,
+    minHeight: 48,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "#E7E7E7",
@@ -4259,7 +4306,7 @@ const styles = StyleSheet.create({
   },
   aiTabBadge: {
     width: 20,
-    height: 20,
+    minHeight: 20,
     marginLeft: 4,
   },
   aiTabGoProWrap: {

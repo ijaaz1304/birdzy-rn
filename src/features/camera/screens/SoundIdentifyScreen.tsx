@@ -7,6 +7,7 @@ import { AppImage } from "@/components/AppImage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -321,7 +322,7 @@ export const SoundIdentifyScreen: React.FC = () => {
             <View style={styles.headerBtn} />
           </View>
 
-          <View style={[styles.entryBody, isDark && styles.darkEntryBody]}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.entryBody, isDark && styles.darkEntryBody]} keyboardShouldPersistTaps="handled">
             <View
               style={[
                 styles.entryMiddle,
@@ -394,7 +395,7 @@ export const SoundIdentifyScreen: React.FC = () => {
                 )}
               </TouchableOpacity>
             </View>
-          </View>
+          </ScrollView>
         </SafeAreaView>
 
         <MicrophonePermissionPopup

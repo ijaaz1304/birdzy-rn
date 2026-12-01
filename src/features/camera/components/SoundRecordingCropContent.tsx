@@ -9,6 +9,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
+  ScrollView,
 } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Text, NavBackIcon, Toggle } from "../../../atoms";
@@ -219,6 +220,7 @@ export function SoundRecordingCropContent({
         <View style={styles.headerBtn} />
       </View>
 
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={styles.body}>
         <View style={isDark ? styles.darkCopy : styles.lightCopy}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>
@@ -365,6 +367,7 @@ export function SoundRecordingCropContent({
         ) : null}
       </View>
 
+      </ScrollView>
       <LimitReachedBottomSheet
         visible={showUpgradeSheet}
         onClose={closeUpgradeSheet}

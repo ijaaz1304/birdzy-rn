@@ -1,13 +1,26 @@
+import { CloseIcon } from "@/components/shared/CloseIcon";
+import { NoMatchFeedback } from "../../../components/NoMatchFeedback";
+import { topMatchImageUrls } from "../../../utils/topMatchImageUrls";
 /**
  * Possible Matches Screen (post-identification)
  * Figma: Mushroom App — Possible matches (8672:87227), location banner (8728:31542)
  */
 
+import { TopFiveMatchCard } from "../components/TopFiveMatchCard";
+import { useIdentificationDiagnosticsStore } from "../identificationDiagnostics.store";
+import BackLight from "../../../assets/identification/figma/back-light.svg";
+import BackDark from "../../../assets/identification/figma/back-dark.svg";
 import { AppImage } from "@/components/AppImage";
-import { CloseIcon } from "@/components/shared/CloseIcon";
 import React, { useCallback, useRef, useEffect, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { View, StyleSheet, FlatList, TouchableOpacity, StatusBar, Pressable } from "react-native";
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  StatusBar,
+  Pressable,
+} from "react-native";
 import { CachedRemoteImage } from "@/components/AppImage";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
@@ -18,8 +31,18 @@ import { useToast } from "../../../hooks/useToast";
 import { useStrings } from "../../../hooks/useStrings";
 import { Text, NavBackIcon } from "../../../atoms";
 import { CameraStackParamList } from "../../../navigation/types";
-import { Images, SoundLibraryEditIcon, DetailsMoreShareLight, DetailsMoreShareDark, DetailsMoreReportLight, DetailsMoreReportDark } from "../../../assets";
-import { getDisplayName, getMushroomDisplayScientificFromFields } from "../../../utils/mushroomDisplayUtils";
+import {
+  Images,
+  SoundLibraryEditIcon,
+  DetailsMoreShareLight,
+  DetailsMoreShareDark,
+  DetailsMoreReportLight,
+  DetailsMoreReportDark,
+} from "../../../assets";
+import {
+  getDisplayName,
+  getMushroomDisplayScientificFromFields,
+} from "../../../utils/mushroomDisplayUtils";
 import { analyticsService } from "../../../services/analytics/analytics.service";
 import { EVENTS } from "../../../services/analytics/analytics.events";
 import {
@@ -34,13 +57,20 @@ import { Radius } from "../../../design";
 import { useIdentificationResultsStore } from "../identificationResults.store";
 import { IdentificationLocationBanner } from "../components/IdentificationLocationBanner";
 import { SoundSampleCard } from "../components/SoundSampleCard";
-import { SoundMatchesFooter, SoundCantFindSection } from "../components/SoundMatchesFooter";
+import {
+  SoundMatchesFooter,
+  SoundCantFindSection,
+} from "../components/SoundMatchesFooter";
 import { SoundPlayButton } from "../components/SoundPlayButton";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { useBirdsStore } from "../../../features/catalogue/birds.store";
 import { RemoveFromWishlistConfirmation } from "../../../components/RemoveFromWishlistConfirmation";
-import { WizardAnswersFooter, WizardCantFindSection, WizardSectionDivider } from "../../discovery/components/WizardAnswersFooter";
+import {
+  WizardAnswersFooter,
+  WizardCantFindSection,
+  WizardSectionDivider,
+} from "../../discovery/components/WizardAnswersFooter";
 import { useStepByStepStore } from "../../discovery/stepByStep.store";
 import { buildWizardAnswerRows } from "../../discovery/utils/stepByStepAnswers";
 import type { WizardQuestion } from "../../discovery/stepByStep.types";
@@ -82,6 +112,24 @@ type OtherPossibleMatchesScreenNavigationProp = NativeStackNavigationProp<
   CameraStackParamList,
   "OtherPossibleMatches"
 >;
+
+const getMatchDisplayName = (item: any): string => {
+  const nested = item?.match ?? {};
+  return (
+    getDisplayName({
+      commonNames: item?.commonNames ?? nested.commonNames,
+      genusCommonNames: item?.genusCommonNames ?? nested.genusCommonNames,
+      commonName: item?.commonName ?? nested.commonName,
+      name: item?.name ?? nested.name,
+      scientificName:
+        item?.scientificName ??
+        nested.scientificName ??
+        nested.verbatimScientificName,
+      canonicalName: item?.canonicalName ?? nested.canonicalName,
+      verbatimScientificName: nested.verbatimScientificName,
+    }) || "Unknown"
+  );
+};
 
 /** Identify sends similarityScore as 0–1. Mapped matches already store 0–100. */
 function matchAccuracyPercent(item: {
@@ -146,6 +194,10 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   const screenTitle =
     route.params?.title ?? strings.camera.results.possibleMatchesHeading;
   const returnTo = route.params?.returnTo;
+  const useNewMatchCards = returnTo?.tab !== "Catalogue";
+  const isPhotoTopFive =
+    !fromSound && !fromStepByStep && returnTo?.tab !== "Catalogue";
+  const Back = isDark ? BackDark : BackLight;
   const identificationImage =
     route.params?.identificationImage ?? storedIdentificationImage;
   const {
@@ -221,23 +273,15 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     }, [matches.length])
   );
 
-  const getMatchDisplayName = (item: any): string => {
-    const nested = item?.match ?? {};
-    return (
-      getDisplayName({
-        commonNames: item?.commonNames ?? nested.commonNames,
-        genusCommonNames: item?.genusCommonNames ?? nested.genusCommonNames,
-        commonName: item?.commonName ?? nested.commonName,
-        name: item?.name ?? nested.name,
-        scientificName:
-          item?.scientificName ??
-          nested.scientificName ??
-          nested.verbatimScientificName,
-        canonicalName: item?.canonicalName ?? nested.canonicalName,
-        verbatimScientificName: nested.verbatimScientificName,
-      }) || "Unknown"
-    );
-  };
+  const recordDiagnostics = useIdentificationDiagnosticsStore(
+    (state) => state.record
+  );
+  useEffect(() => {
+    if (isPhotoTopFive)
+      recordDiagnostics(matches.map(getMatchDisplayName), {
+        totalCount: matches.length,
+      });
+  }, [isPhotoTopFive, matches, recordDiagnostics]);
 
   const exitToCameraMain = useCallback(() => {
     if (typeof navigation.popToTop === "function") {
@@ -259,7 +303,9 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       return;
     }
     if (fromStepByStep) {
-      useIdentificationEntryStore.getState().setSuppressFtueAutoNavigation(true);
+      useIdentificationEntryStore
+        .getState()
+        .setSuppressFtueAutoNavigation(true);
       navigation.getParent()?.navigate("Home", { screen: "HomeMain" });
       return;
     }
@@ -417,7 +463,13 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       return;
     }
     setShowAddNote(true);
-  }, [savingRecording, uploadedSoundUrls, uploadedImageUrls, matches, showToast]);
+  }, [
+    savingRecording,
+    uploadedSoundUrls,
+    uploadedImageUrls,
+    matches,
+    showToast,
+  ]);
 
   const handleNoteContinue = useCallback(
     async (note: string) => {
@@ -521,7 +573,13 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     toggleFavorite,
   ]);
 
-  const renderSoundMatchItem = ({ item, index }: { item: any; index: number }) => {
+  const renderSoundMatchItem = ({
+    item,
+    index,
+  }: {
+    item: any;
+    index: number;
+  }) => {
     const displayName = getMatchDisplayName(item);
     const nested = item?.match ?? {};
     const scientific = getMushroomDisplayScientificFromFields({
@@ -543,6 +601,42 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     const soundUrls: string[] | undefined =
       item?.match?.soundUrls ?? item?.soundUrls;
     const isPlaying = playingId === itemKey;
+
+    if (useNewMatchCards) {
+      const archetypeId = getMatchArchetypeId(item);
+      return (
+        <TopFiveMatchCard
+          name={displayName}
+          scientificName={scientific}
+          imageUrls={topMatchImageUrls(item)}
+          wishlisted={archetypeId != null && favorites.includes(archetypeId)}
+          onPress={() => handleMatchPress(item, index)}
+          onWishlistPress={() => {
+            void handleWishlistPress(item);
+          }}
+          accessory={
+            <View style={styles.soundCardAccessory}>
+              <Text
+                style={[
+                  styles.soundCardMetadata,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {soundStamp} • {soundPlace}
+              </Text>
+              {soundUrls?.length ? (
+                <SoundPlayButton
+                  isPlaying={isPlaying}
+                  onPress={() => {
+                    void toggleSound(itemKey, soundUrls);
+                  }}
+                />
+              ) : null}
+            </View>
+          }
+        />
+      );
+    }
 
     return (
       <TouchableOpacity
@@ -590,7 +684,10 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             {scientific ? (
               <Text
                 numberOfLines={1}
-                style={[styles.soundScientific, { color: colors.textSecondary }]}
+                style={[
+                  styles.soundScientific,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {scientific}
               </Text>
@@ -599,7 +696,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               numberOfLines={1}
               style={[styles.soundMeta, { color: colors.textSecondary }]}
             >
-              {soundStamp}  •  {soundPlace}
+              {soundStamp} • {soundPlace}
             </Text>
           </View>
           {soundUrls?.length ? (
@@ -623,11 +720,34 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     const imageUri = getMatchImageUri(item);
     const itemKey = item.id ?? item._id ?? `match-${index}`;
     const archetypeId = getMatchArchetypeId(item);
-    const isWishlisted =
-      archetypeId != null && favorites.includes(archetypeId);
+    const isWishlisted = archetypeId != null && favorites.includes(archetypeId);
     const thumbnailError = imageErrorKeys.has(String(itemKey));
     const cardBg = isDark ? colors.surfacePrimary : APP_COLORS.surfaceWhite;
     const cardBorder = isDark ? colors.border0 : APP_COLORS.borderLight;
+
+    if (useNewMatchCards) {
+      const nested = item?.match ?? {};
+      const scientificName = getMushroomDisplayScientificFromFields({
+        ...nested,
+        ...item,
+        scientificName:
+          item?.scientificName ??
+          nested.scientificName ??
+          nested.verbatimScientificName,
+      });
+      return (
+        <TopFiveMatchCard
+          name={displayName}
+          scientificName={scientificName}
+          imageUrls={topMatchImageUrls(item)}
+          wishlisted={isWishlisted}
+          onPress={() => handleMatchPress(item, index)}
+          onWishlistPress={() => {
+            void handleWishlistPress(item);
+          }}
+        />
+      );
+    }
 
     return (
       <TouchableOpacity
@@ -702,7 +822,11 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             <TouchableOpacity
               style={[
                 styles.starBadge,
-                { backgroundColor: isDark ? colors.surfacePrimary : APP_COLORS.surfaceWhite },
+                {
+                  backgroundColor: isDark
+                    ? colors.surfacePrimary
+                    : APP_COLORS.surfaceWhite,
+                },
               ]}
               activeOpacity={0.85}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -717,9 +841,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               <AppImage
                 key={isWishlisted ? "star-filled" : "star-empty"}
                 source={
-                  isWishlisted
-                    ? Images.wishlistStarFilled
-                    : Images.wishlistStar
+                  isWishlisted ? Images.wishlistStarFilled : Images.wishlistStar
                 }
                 style={styles.starIcon}
                 resizeMode="contain"
@@ -733,264 +855,328 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
 
   return (
     <>
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {fromSound ? <FindYourBirdBackground /> : null}
-    <SafeAreaView
-      style={styles.safe}
-      edges={["top", "bottom"]}
-    >
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={handleBack}
-          style={styles.backButton}
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <NavBackIcon color={colors.textPrimary} />
-        </TouchableOpacity>
-        {fromSound ? (
-          <View style={styles.headerCenterFlex} />
-        ) : (
-          <Text
-            variant="title"
-            size="medium"
-            weight="bold"
-            style={[styles.headerTitle, { color: colors.textPrimary }]}
-          >
-            {screenTitle}
-          </Text>
-        )}
-        {fromSound ? (
-          <TouchableOpacity
-            onPress={() => setShowMenu((open) => !open)}
-            style={styles.backButton}
-            activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel="More options"
-          >
-            <MaterialIcons
-              name="more-horiz"
-              size={24}
-              color={colors.textPrimary}
-            />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
-
-      {fromSound && showMenu ? (
-        <View style={[StyleSheet.absoluteFillObject, styles.menuOverlay]} pointerEvents="box-none">
-          <Pressable
-            style={StyleSheet.absoluteFillObject}
-            onPress={() => setShowMenu(false)}
-          />
-          <View
-            style={[
-              styles.menu,
-              {
-                backgroundColor: isDark
-                  ? colors.surfacePrimary
-                  : APP_COLORS.surfaceWhite,
-              },
-            ]}
-          >
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: isPhotoTopFive
+              ? colors.surfacePrimary
+              : colors.background,
+          },
+        ]}
+      >
+        {fromSound ? <FindYourBirdBackground /> : null}
+        <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
+          <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+          <View style={[styles.header, isPhotoTopFive && styles.photoHeader]}>
             <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => {
-                void handleShareTopMatch();
-              }}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={handleBack}
+              style={styles.backButton}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              {isDark ? (
-                <DetailsMoreShareDark width={20} height={20} />
+              {isPhotoTopFive ? (
+                <Back />
               ) : (
-                <DetailsMoreShareLight width={20} height={20} />
+                <NavBackIcon color={colors.textPrimary} />
               )}
-              <Text
-                variant="body"
-                size="medium"
-                style={[styles.menuItemLabel, { color: colors.textPrimary }]}
-              >
-                Share
-              </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => {
-                setShowMenu(false);
-                setShowReportModal(true);
-              }}
-            >
-              {isDark ? (
-                <DetailsMoreReportDark width={20} height={20} />
-              ) : (
-                <DetailsMoreReportLight width={20} height={20} />
-              )}
+            {fromSound ? (
+              <View style={styles.headerCenterFlex} />
+            ) : (
               <Text
-                variant="body"
+                variant="title"
                 size="medium"
-                style={[styles.menuItemLabel, { color: colors.textPrimary }]}
+                weight="bold"
+                style={[styles.headerTitle, { color: colors.textPrimary }]}
               >
-                Report
+                {isPhotoTopFive ? "Top 5 Matches" : screenTitle}
               </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : null}
-
-      {showLocationBanner ? (
-        <View style={styles.locationBannerWrap}>
-          <IdentificationLocationBanner
-            variant="results"
-            permissionGranted={showLocationAsGranted}
-            locationLabel={locationLabel}
-            onToggleLocation={handleLocationToggle}
-            onPressLocation={handlePressSetLocation}
-          />
-        </View>
-      ) : null}
-
-      <FlatList
-        data={matches}
-        extraData={[favorites, wizardAnswerRows, playingId, recordingNote]}
-        keyExtractor={(item, index) => item.id ?? item._id ?? `match-${index}`}
-        renderItem={fromSound ? renderSoundMatchItem : renderMatchItem}
-        contentContainerStyle={styles.list}
-        style={styles.listFlex}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={8}
-        removeClippedSubviews={false}
-        ListHeaderComponent={
-          fromSound ? (
-            <View style={styles.soundHeader}>
-              {audioUri ? (
-                <SoundSampleCard
-                  durationSec={audioDurationSec}
-                  stamp={soundStamp}
-                  place={soundPlace}
-                  birdCount={matches.length}
-                  audioUri={audioUri}
-                  isPlaying={playingId === "user-recording"}
-                  onTogglePlay={() => {
-                    void toggleSound("user-recording", [audioUri]);
-                  }}
+            )}
+            {fromSound ? (
+              <TouchableOpacity
+                onPress={() => setShowMenu((open) => !open)}
+                style={styles.backButton}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="More options"
+              >
+                <MaterialIcons
+                  name="more-horiz"
+                  size={24}
+                  color={colors.textPrimary}
                 />
-              ) : null}
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.headerSpacer} />
+            )}
+          </View>
+
+          {fromSound && showMenu ? (
+            <View
+              style={[StyleSheet.absoluteFillObject, styles.menuOverlay]}
+              pointerEvents="box-none"
+            >
+              <Pressable
+                style={StyleSheet.absoluteFillObject}
+                onPress={() => setShowMenu(false)}
+              />
+              <View
+                style={[
+                  styles.menu,
+                  {
+                    backgroundColor: isDark
+                      ? colors.surfacePrimary
+                      : APP_COLORS.surfaceWhite,
+                  },
+                ]}
+              >
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    void handleShareTopMatch();
+                  }}
+                >
+                  {isDark ? (
+                    <DetailsMoreShareDark width={20} height={20} />
+                  ) : (
+                    <DetailsMoreShareLight width={20} height={20} />
+                  )}
+                  <Text
+                    variant="body"
+                    size="medium"
+                    style={[
+                      styles.menuItemLabel,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    Share
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowMenu(false);
+                    setShowReportModal(true);
+                  }}
+                >
+                  {isDark ? (
+                    <DetailsMoreReportDark width={20} height={20} />
+                  ) : (
+                    <DetailsMoreReportLight width={20} height={20} />
+                  )}
+                  <Text
+                    variant="body"
+                    size="medium"
+                    style={[
+                      styles.menuItemLabel,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    Report
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
+
+          {showLocationBanner && !isPhotoTopFive ? (
+            <View style={styles.locationBannerWrap}>
               <IdentificationLocationBanner
                 variant="results"
                 permissionGranted={showLocationAsGranted}
                 locationLabel={locationLabel}
-                prompt={soundCopy.enableLocation}
                 onToggleLocation={handleLocationToggle}
                 onPressLocation={handlePressSetLocation}
               />
-              {recordingNote ? (
-                <View
-                  style={[
-                    styles.noteCard,
-                    { backgroundColor: `${colors.primaryCTA}14` },
-                  ]}
-                >
-                  <View style={styles.noteHeader}>
-                    <Text
-                      style={[styles.noteLabel, { color: colors.textPrimary }]}
+            </View>
+          ) : null}
+
+          <FlatList
+            data={isPhotoTopFive ? matches.slice(0, 5) : matches}
+            extraData={[favorites, wizardAnswerRows, playingId, recordingNote]}
+            keyExtractor={(item, index) =>
+              item.id ?? item._id ?? `match-${index}`
+            }
+            renderItem={fromSound ? renderSoundMatchItem : renderMatchItem}
+            contentContainerStyle={[
+              styles.list,
+              isPhotoTopFive && styles.photoList,
+            ]}
+            style={styles.listFlex}
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={8}
+            removeClippedSubviews={false}
+            ListHeaderComponent={
+              isPhotoTopFive ? (
+                <View style={styles.photoIntro}>
+                  <IdentificationLocationBanner
+                    variant="top-matches"
+                    permissionGranted={showLocationAsGranted}
+                    locationLabel={locationLabel}
+                    onToggleLocation={handleLocationToggle}
+                    onPressLocation={handlePressSetLocation}
+                  />
+                  <Text
+                    style={[
+                      styles.photoIntroTitle,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    Choose Your Bird Match
+                  </Text>
+                  <Text
+                    style={[
+                      styles.photoIntroBody,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    Select the closest match from the options below
+                  </Text>
+                </View>
+              ) : fromSound ? (
+                <View style={styles.soundHeader}>
+                  {audioUri ? (
+                    <SoundSampleCard
+                      durationSec={audioDurationSec}
+                      stamp={soundStamp}
+                      place={soundPlace}
+                      birdCount={matches.length}
+                      audioUri={audioUri}
+                      isPlaying={playingId === "user-recording"}
+                      onTogglePlay={() => {
+                        void toggleSound("user-recording", [audioUri]);
+                      }}
+                    />
+                  ) : null}
+                  <IdentificationLocationBanner
+                    variant="results"
+                    permissionGranted={showLocationAsGranted}
+                    locationLabel={locationLabel}
+                    prompt={soundCopy.enableLocation}
+                    onToggleLocation={handleLocationToggle}
+                    onPressLocation={handlePressSetLocation}
+                  />
+                  {recordingNote ? (
+                    <View
+                      style={[
+                        styles.noteCard,
+                        { backgroundColor: `${colors.primaryCTA}14` },
+                      ]}
                     >
-                      {soundCopy.noteLabel}
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => setShowAddNote(true)}
-                      hitSlop={HIT_SLOP.SMALL}
+                      <View style={styles.noteHeader}>
+                        <Text
+                          style={[
+                            styles.noteLabel,
+                            { color: colors.textPrimary },
+                          ]}
+                        >
+                          {soundCopy.noteLabel}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => setShowAddNote(true)}
+                          hitSlop={HIT_SLOP.SMALL}
                       style={styles.noteEditIcon}
                       accessibilityRole="button"
                       accessibilityLabel="Edit note"
-                    >
+                        >
                       {/* Figma pencil-edit-01: 20px frame; white in dark, #5D5D5D in light. */}
-                      <SoundLibraryEditIcon
+                          <SoundLibraryEditIcon
                         width={14.8333}
                         height={14.8333}
                         color={isDark ? "#FFFFFF" : "#5D5D5D"}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  <Text
+                          />
+                        </TouchableOpacity>
+                      </View>
+                      <Text
                     allowFontScaling={false}
                     numberOfLines={1}
                     ellipsizeMode="tail"
                     style={[styles.noteBody, { color: colors.textSecondary }]}
+                      >
+                        {recordingNote}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.soundSectionTitle,
+                      { color: colors.textPrimary },
+                    ]}
                   >
-                    {recordingNote}
+                    {soundCopy.possibleMatches.replace(
+                      "{count}",
+                      String(matches.length)
+                    )}
                   </Text>
                 </View>
-              ) : null}
-              <Text
-                style={[styles.soundSectionTitle, { color: colors.textPrimary }]}
-              >
-                {soundCopy.possibleMatches.replace(
-                  "{count}",
-                  String(matches.length)
-                )}
-              </Text>
+              ) : null
+            }
+            ListFooterComponent={
+              fromStepByStep ? (
+                <>
+                  <WizardSectionDivider />
+                  <WizardAnswersFooter
+                    rows={wizardAnswerRows}
+                    answersTitle={wizardCopy.yourAnswers}
+                    answersSubtitle={wizardCopy.yourAnswersSubtitle}
+                    editLabel={wizardCopy.edit}
+                    cantFindTitle={wizardCopy.cantFindTitle}
+                    cantFindBody={wizardCopy.cantFindBody}
+                    addManuallyLabel={wizardCopy.addManually}
+                    reportLabel={wizardCopy.reportNoMatches}
+                    onEdit={handleEditAnswer}
+                    onAddManually={handleAddManually}
+                    onReport={() => setShowReportModal(true)}
+                    hideCantFind={pinCantFindFooter}
+                  />
+                </>
+              ) : fromSound ? (
+                <SoundMatchesFooter
+                  onSave={() => {
+                    void handleSaveRecording();
+                  }}
+                  onReport={() => setShowReportModal(true)}
+                  hideCantFind={pinCantFindFooter}
+                />
+              ) : isPhotoTopFive &&
+                returnTo?.tab !== "Catalogue" &&
+                matches.length > 0 ? (
+                <NoMatchFeedback
+                  names={matches.slice(0, 5).map(getMatchDisplayName)}
+                  colors={colors}
+                />
+              ) : null
+            }
+          />
+
+          {pinCantFindFooter ? (
+            <View style={styles.pinnedCantFindWrap}>
+              {fromStepByStep ? (
+                <WizardCantFindSection
+                  cantFindTitle={wizardCopy.cantFindTitle}
+                  cantFindBody={wizardCopy.cantFindBody}
+                  addManuallyLabel={wizardCopy.addManually}
+                  reportLabel={wizardCopy.reportNoMatches}
+                  onAddManually={handleAddManually}
+                  onReport={() => setShowReportModal(true)}
+                />
+              ) : (
+                <SoundCantFindSection
+                  onSave={() => {
+                    void handleSaveRecording();
+                  }}
+                  onReport={() => setShowReportModal(true)}
+                />
+              )}
             </View>
-          ) : null
-        }
-        ListFooterComponent={
-          fromStepByStep ? (
-            <>
-              <WizardSectionDivider />
-              <WizardAnswersFooter
-              rows={wizardAnswerRows}
-              answersTitle={wizardCopy.yourAnswers}
-              answersSubtitle={wizardCopy.yourAnswersSubtitle}
-              editLabel={wizardCopy.edit}
-              cantFindTitle={wizardCopy.cantFindTitle}
-              cantFindBody={wizardCopy.cantFindBody}
-              addManuallyLabel={wizardCopy.addManually}
-              reportLabel={wizardCopy.reportNoMatches}
-              onEdit={handleEditAnswer}
-              onAddManually={handleAddManually}
-              onReport={() => setShowReportModal(true)}
-              hideCantFind={pinCantFindFooter}
-            />
-            </>
-          ) : fromSound ? (
-            <SoundMatchesFooter
-              onSave={() => {
-                void handleSaveRecording();
-              }}
-              onReport={() => setShowReportModal(true)}
-              hideCantFind={pinCantFindFooter}
-            />
-          ) : null
-        }
-      />
-
-      {pinCantFindFooter ? (
-        <View style={styles.pinnedCantFindWrap}>
-          {fromStepByStep ? (
-            <WizardCantFindSection
-              cantFindTitle={wizardCopy.cantFindTitle}
-              cantFindBody={wizardCopy.cantFindBody}
-              addManuallyLabel={wizardCopy.addManually}
-              reportLabel={wizardCopy.reportNoMatches}
-              onAddManually={handleAddManually}
-              onReport={() => setShowReportModal(true)}
-            />
-          ) : (
-            <SoundCantFindSection
-              onSave={() => {
-                void handleSaveRecording();
-              }}
-              onReport={() => setShowReportModal(true)}
-            />
-          )}
-        </View>
-      ) : null}
-
-    </SafeAreaView>
+          ) : null}
+        </SafeAreaView>
     {fromSound && savedToUnknown ? (
       // Figma "Toast message" (9380:171249): same light success toast in both modes.
       <View
@@ -1048,45 +1234,45 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         </View>
       </View>
     ) : null}
-    </View>
+      </View>
 
-    <RemoveFromWishlistConfirmation
-      visible={showRemoveWishlistConfirm}
-      onClose={() => {
-        setShowRemoveWishlistConfirm(false);
-        setPendingWishlistRemove(null);
-      }}
-      onConfirm={handleConfirmWishlistRemove}
-      mushroomName={pendingWishlistRemove?.name}
-    />
-    <ReportModal
-      visible={showReportModal}
-      variant="mushroom"
-      title={fromSound ? soundCopy.reportTitle : wizardCopy.reportTitle}
-      description={
-        fromSound ? soundCopy.reportDescription : wizardCopy.reportDescription
-      }
-      onClose={() => setShowReportModal(false)}
-      onSubmit={async () => {
-        setShowReportModal(false);
-        showToast(
-          fromSound ? soundCopy.reportSent : wizardCopy.reportSent,
-          "success"
-        );
-      }}
-    />
-    <AddSoundNotePopup
-      visible={showAddNote}
-      initialNote={recordingNote}
-      busy={savingRecording}
-      onClose={() => {
-        if (savingRecording) return;
-        setShowAddNote(false);
-      }}
-      onContinue={(note) => {
-        void handleNoteContinue(note);
-      }}
-    />
+      <RemoveFromWishlistConfirmation
+        visible={showRemoveWishlistConfirm}
+        onClose={() => {
+          setShowRemoveWishlistConfirm(false);
+          setPendingWishlistRemove(null);
+        }}
+        onConfirm={handleConfirmWishlistRemove}
+        mushroomName={pendingWishlistRemove?.name}
+      />
+      <ReportModal
+        visible={showReportModal}
+        variant="mushroom"
+        title={fromSound ? soundCopy.reportTitle : wizardCopy.reportTitle}
+        description={
+          fromSound ? soundCopy.reportDescription : wizardCopy.reportDescription
+        }
+        onClose={() => setShowReportModal(false)}
+        onSubmit={async () => {
+          setShowReportModal(false);
+          showToast(
+            fromSound ? soundCopy.reportSent : wizardCopy.reportSent,
+            "success"
+          );
+        }}
+      />
+      <AddSoundNotePopup
+        visible={showAddNote}
+        initialNote={recordingNote}
+        busy={savingRecording}
+        onClose={() => {
+          if (savingRecording) return;
+          setShowAddNote(false);
+        }}
+        onContinue={(note) => {
+          void handleNoteContinue(note);
+        }}
+      />
     </>
   );
 };
@@ -1105,6 +1291,24 @@ const SAVED_TOAST = {
 } as const;
 
 const styles = StyleSheet.create({
+  soundCardAccessory: { flexDirection: "row", alignItems: "center", gap: 8 },
+  soundCardMetadata: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  photoHeader: { paddingVertical: 0, minHeight: 52 },
+  photoList: { paddingTop: 12 },
+  photoIntro: { paddingBottom: 16 },
+  photoIntroTitle: {
+    fontFamily: FONTS.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    marginTop: 20,
+    marginBottom: 8,
+  },
+  photoIntroBody: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 20 },
   container: {
     flex: 1,
     overflow: "hidden",

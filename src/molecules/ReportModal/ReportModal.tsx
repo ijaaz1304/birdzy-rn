@@ -4,25 +4,39 @@
 
 import { CloseIcon } from "@/components/shared/CloseIcon";
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Modal, TouchableOpacity, TouchableWithoutFeedback, TextInput } from "react-native";
+import {
+  View,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  TextInput,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  InputAccessoryView,
+} from "react-native";
 import { useTheme } from "../../hooks/useTheme";
 import { UI_COLORS } from "../../constants/colorConstants";
 import { Text } from "../../atoms";
 import { Button } from "../../atoms";
 import { MODAL_STRINGS } from "../../config/strings/modals.strings";
+import { COMMON_STRINGS } from "../../config/strings/common.strings";
 import { FONTS } from "../../common/typography";
 import { dismissKeyboardSmooth } from "../../utils/dismissKeyboardSmooth";
-import { getPopupChromeStyle, getPopupPrimaryCtaStyle } from "../../design-system/modalTokens";
+import { getPopupChromeStyle } from "../../design-system/modalTokens";
 
-import { spacing } from "../../design-system/spacing";
+const REPORT_INPUT_ACCESSORY_ID = "reportModalInputAccessory";
+const MESSAGE_LABEL = "Message";
 
 /** Brief pause after keyboard hide — avoids parent KeyboardAvoidingView keeping bottom inset. */
 const KEYBOARD_LAYOUT_SETTLE_MS = 80;
-/** Keep parent keyboard avoidance disabled briefly after close (see BirdDetailsScreen). */
+/** Keep parent keyboard avoidance disabled briefly after close (see MushroomDetailsScreen). */
 export const REPORT_MODAL_KEYBOARD_COOLDOWN_MS = 450;
 
 const POST_COPY = MODAL_STRINGS.modals.reportPost;
-const BIRD_COPY = MODAL_STRINGS.modals.reportBird;
+const MUSHROOM_COPY = MODAL_STRINGS.modals.reportBird;
 
 export type ReportModalVariant = "post" | "mushroom";
 
@@ -41,26 +55,30 @@ export interface ReportModalProps {
   submitLabel?: string;
   /** Preset copy for post vs mushroom report flows. */
   variant?: ReportModalVariant;
+  /** When false, submit works with an empty message (e.g. block user). */
+  requireMessage?: boolean;
 }
 
 export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
   onClose,
   onSubmit,
+  plantName: _plantName,
   title: titleProp,
   description: descriptionProp,
   placeholder: placeholderProp,
   submitLabel: submitLabelProp,
   variant = "mushroom",
+  requireMessage = true,
 }) => {
   const theme = useTheme();
   const colors = theme.colors;
-  const radius = theme.radius;
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const textInputRef = useRef<TextInput>(null);
 
-  const preset = variant === "post" ? POST_COPY : BIRD_COPY;
+  const preset = variant === "post" ? POST_COPY : MUSHROOM_COPY;
   const title = titleProp ?? preset.title;
   const description = descriptionProp ?? preset.description;
   const placeholder = placeholderProp ?? preset.placeholder;
@@ -70,12 +88,30 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     if (!visible) {
       setMessage("");
       setIsSubmitting(false);
+      setKeyboardVisible(false);
     }
   }, [visible]);
 
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setKeyboardVisible(true);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardVisible(false);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
   const handleSubmit = async () => {
     const trimmed = message.trim();
-    if (!trimmed || isSubmitting) return;
+    if (isSubmitting || (requireMessage && !trimmed)) return;
     setIsSubmitting(true);
     try {
       textInputRef.current?.blur();
@@ -105,6 +141,50 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     onClose();
   };
 
+  const dismissKeyboard = () => {
+    textInputRef.current?.blur();
+    Keyboard.dismiss();
+  };
+
+  const handleBackdropPress = () => {
+    if (keyboardVisible) {
+      dismissKeyboard();
+      return;
+    }
+    void handleClose();
+  };
+
+  const keyboardAccessory =
+    Platform.OS === "ios" ? (
+      <InputAccessoryView nativeID={REPORT_INPUT_ACCESSORY_ID}>
+        <View
+          style={[
+            styles.inputAccessoryBar,
+            {
+              backgroundColor: colors.surfaceSecondary,
+              borderTopColor: colors.border,
+            },
+          ]}
+        >
+          <TouchableOpacity
+            onPress={dismissKeyboard}
+            style={styles.inputAccessoryDone}
+            accessibilityRole="button"
+            accessibilityLabel={COMMON_STRINGS.buttons.done}
+          >
+            <Text
+              variant="body"
+              size="medium"
+              weight="semibold"
+              style={{ color: colors.primary }}
+            >
+              {COMMON_STRINGS.buttons.done}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </InputAccessoryView>
+    ) : null;
+
   return (
     <Modal
       visible={visible}
@@ -116,92 +196,140 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       statusBarTranslucent
       presentationStyle="overFullScreen"
     >
-      <View style={[styles.container, { zIndex: 9998, elevation: 9998 }]}>
-        <TouchableWithoutFeedback
-          onPress={() => {
-            void handleClose();
-          }}
-        >
+      <KeyboardAvoidingView
+        style={[styles.container, { zIndex: 9998, elevation: 9998 }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 24 : 0}
+      >
+        <TouchableWithoutFeedback onPress={handleBackdropPress}>
           <View
-            style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+            style={[
+              styles.backdrop,
+              {
+                // Figma 1453:535685 — 60% black scrim in light mode.
+                backgroundColor:
+                  theme.mode === "dark" ? colors.overlay : "rgba(0,0,0,0.6)",
+              },
+            ]}
           />
         </TouchableWithoutFeedback>
 
-        <View
-          style={[
-            styles.modalContent,
-            getPopupChromeStyle(theme),
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.scrollContent,
+            keyboardVisible && styles.scrollContentKeyboardOpen,
           ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
+          }
+          bounces={false}
+          showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
-            onPress={() => {
-              void handleClose();
-            }}
+          <View
             style={[
-              styles.closeButton,
+              styles.modalContent,
+              getPopupChromeStyle(theme),
+              // Figma 11698:78483 — 16pt radius, 1pt border-secondary outline.
               {
-                backgroundColor: colors.surfaceSecondary,
-                borderRadius: radius.xl,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: colors.borderSecondary,
+                overflow: "hidden",
               },
             ]}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
           >
-            <CloseIcon isDark={theme.mode === "dark"} style={styles.closeIcon} />
-          </TouchableOpacity>
-
-          <View style={styles.body}>
-            <Text
-              variant="headline"
-              size="medium"
-              weight="bold"
-              style={[styles.title, { color: colors.textPrimary }]}
-            >
-              {title}
-            </Text>
-
-            <Text
-              variant="body"
-              size="small"
-              style={[styles.description, { color: colors.textSecondary }]}
-            >
-              {description}
-            </Text>
-
-            <TextInput
-              ref={textInputRef}
+            <TouchableOpacity
+              onPress={() => {
+                void handleClose();
+              }}
               style={[
-                styles.textInput,
+                styles.closeButton,
                 {
-                  backgroundColor: colors.surfaceVariant,
-                  color: colors.textPrimary,
-                  borderRadius: radius.md,
-                  borderColor: colors.border,
+                  backgroundColor: colors.surfacePrimary,
+                  borderColor: colors.border0,
                 },
               ]}
-              placeholder={placeholder}
-              placeholderTextColor={colors.textTertiary}
-              multiline
-              numberOfLines={6}
-              value={message}
-              onChangeText={setMessage}
-              textAlignVertical="top"
-            />
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <CloseIcon
+                isDark={theme.mode === "dark"}
+                variant="plain"
+                size={10}
+              />
+            </TouchableOpacity>
 
-            <Button
-              title={submitLabel}
-              variant="primary"
-              size="large"
-              fullWidth
-              onPress={handleSubmit}
-              disabled={isSubmitting || !message.trim()}
-              loading={isSubmitting}
-              style={[styles.submitButton, getPopupPrimaryCtaStyle(theme)]}
-            />
+            <View style={styles.body}>
+              <Text
+                variant="headline"
+                size="medium"
+                weight="bold"
+                style={[styles.title, { color: colors.textPrimary }]}
+              >
+                {title}
+              </Text>
+
+              <Text
+                variant="body"
+                size="small"
+                style={[styles.description, { color: colors.textSecondary }]}
+              >
+                {description}
+              </Text>
+
+              <Text
+                weight="medium"
+                style={[styles.fieldLabel, { color: colors.textPrimary }]}
+              >
+                {MESSAGE_LABEL}
+              </Text>
+              <TextInput
+                ref={textInputRef}
+                accessibilityLabel={MESSAGE_LABEL}
+                style={[
+                  styles.textInput,
+                  {
+                    backgroundColor: colors.surfacePrimary,
+                    color: colors.textPrimary,
+                    borderColor: colors.border0,
+                  },
+                ]}
+                // The visible "Message" label replaces a duplicate placeholder.
+                placeholder={
+                  placeholder === MESSAGE_LABEL ? undefined : placeholder
+                }
+                placeholderTextColor={colors.textTertiary}
+                multiline
+                numberOfLines={6}
+                value={message}
+                onChangeText={setMessage}
+                textAlignVertical="top"
+                inputAccessoryViewID={
+                  Platform.OS === "ios" ? REPORT_INPUT_ACCESSORY_ID : undefined
+                }
+                blurOnSubmit
+                returnKeyType="done"
+              />
+
+              <Button
+                title={submitLabel}
+                variant="primary"
+                size="large"
+                fullWidth
+                onPress={handleSubmit}
+                textStyle={styles.submitText}
+                disabled={isSubmitting || (requireMessage && !message.trim())}
+                loading={isSubmitting}
+                style={styles.submitButton}
+              />
+            </View>
           </View>
-        </View>
-      </View>
+        </ScrollView>
+        {keyboardAccessory}
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -209,12 +337,35 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+  },
+  scrollContentKeyboardOpen: {
+    justifyContent: "flex-start",
+    paddingTop: 48,
+  },
+  inputAccessoryBar: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  inputAccessoryDone: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   modalContent: {
     width: "100%",
@@ -226,48 +377,67 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 12,
   },
+  // Figma 11698:78484 "Button-Icon": 24pt outlined circle, top/right 16.
   closeButton: {
     position: "absolute",
     top: 16,
     right: 16,
     width: 24,
     height: 24,
+    borderRadius: 24,
+    borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 2,
   },
-  closeIcon: {
-    width: 12,
-    height: 12,
-  },
+  // Header 20/20/16 padding, body 4, footer 16/20 (Figma dialog sections).
   body: {
     paddingTop: 20,
     paddingBottom: 20,
     paddingHorizontal: 20,
   },
   title: {
-    textAlign: "center",
+    textAlign: "left",
     fontFamily: FONTS.bold,
     fontSize: 20,
     lineHeight: 28,
     marginBottom: 8,
-    paddingHorizontal: 8,
+    paddingRight: 32,
   },
   description: {
-    textAlign: "center",
+    textAlign: "left",
+    fontFamily: FONTS.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 20,
+  },
+  fieldLabel: {
+    fontFamily: FONTS.medium,
+    fontSize: 14,
     lineHeight: 20,
-    marginBottom: 16,
-    paddingHorizontal: 4,
+    marginBottom: 8,
   },
   textInput: {
-    minHeight: 120,
-    padding: spacing[4],
-    fontSize: 16,
+    height: 100,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
     borderWidth: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 16,
+    lineHeight: 24,
     textAlignVertical: "top",
-    marginBottom: 16,
+    marginBottom: 20,
   },
   submitButton: {
     marginBottom: 0,
+    minHeight: 44,
+    paddingVertical: 10,
+    borderRadius: 24,
+  },
+  submitText: {
+    fontFamily: FONTS.medium,
+    fontSize: 16,
+    lineHeight: 24,
   },
 });

@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   /** Body/14px/SemiBold: flex 1 0 0 so the text takes the remaining width */
   title: {
     flexGrow: 1,
-    flexShrink: 0,
+    flexShrink: 1,
     flexBasis: 0,
     fontFamily: FONTS.bold,
     fontStyle: "normal",

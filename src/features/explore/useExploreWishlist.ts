@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { Alert } from "react-native";
+import { useToast } from "../../hooks/useToast";
 import { archetypeService } from "../../services/archetype/archetype.service";
 import { useBirdsStore } from "../catalogue/birds.store";
 import { useAuthStore } from "../auth/auth.store";
@@ -9,10 +9,11 @@ import { exploreWishlistOperations as operations } from "./exploreWishlistOperat
 import { EXPLORE_COPY } from "./content/explore.strings";
 import type { ExploreArchetypeCard } from "./services/explore.api.types";
 
-/** Preserve Bird's direct star toggle/error alert while sharing operation ownership. */
+/** Preserve Bird's direct star toggle with toast feedback while sharing operation ownership. */
 export function useExploreWishlist(
   item: Pick<ExploreArchetypeCard, "archetypeId" | "isWishlisted">
 ) {
+  const { showToast } = useToast();
   const account = useAuthStore((state) => state.user?.id);
   const session = getAccountSessionVersion();
   const favorite = useBirdsStore((state) =>
@@ -70,9 +71,10 @@ export function useExploreWishlist(
       if (next) store.addFavorite(item.archetypeId);
       else store.removeFavorite(item.archetypeId);
       useWishlistInvalidationStore.getState().invalidate();
+      showToast(next ? "Bird added to Wishlist" : "Bird removed from Wishlist", "success");
     } catch {
       if (alive.current && current())
-        Alert.alert(EXPLORE_COPY.wishlist, EXPLORE_COPY.wishlistError);
+        showToast(EXPLORE_COPY.wishlistError, "error");
     } finally {
       operations.finish(key, token);
     }

@@ -1,10 +1,11 @@
+import { useAuthStore } from "../auth/auth.store";
 import { copyCaptureToStableCache } from "../camera/camera.utils";
 import { getFirebaseStorageUrl } from "../../lib/firebase/storage";
 import { storageService } from "../../services/firebase/storage.service";
 import {
   isRemoteImageUrl,
   toPublicStorageDisplayUrl,
-  USER_COLLECTION_PHOTO_STORAGE_PATH,
+  userCollectionPhotoStoragePath,
 } from "./userCollectionPhoto";
 
 /** Upload a local identification capture and return a public Storage URL. */
@@ -30,12 +31,17 @@ export async function uploadUserCaptureForCollection(
 
   const fileName = `specimen-capture-${Date.now()}.jpg`;
   const result = await storageService.uploadImage({
-    path: USER_COLLECTION_PHOTO_STORAGE_PATH,
+    path: userCollectionPhotoStoragePath(useAuthStore.getState().user?.id),
     fileName,
     uri: uploadUri,
   });
-  const url = getFirebaseStorageUrl(
-    result.path || `${USER_COLLECTION_PHOTO_STORAGE_PATH}/${fileName}`
+  const url = toPublicStorageDisplayUrl(
+    getFirebaseStorageUrl(
+      result.path ||
+        `${userCollectionPhotoStoragePath(
+          useAuthStore.getState().user?.id
+        )}/${fileName}`
+    )
   );
   if (!isRemoteImageUrl(url)) {
     throw new Error("Upload did not return a photo URL");

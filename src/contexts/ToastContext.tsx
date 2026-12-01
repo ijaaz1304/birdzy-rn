@@ -1,3 +1,4 @@
+import { normalizeWishlistToast } from '../utils/wishlistToastMessage';
 /**
  * Toast Context
  * Provides toast notification functionality throughout the app
@@ -39,7 +40,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
   const showToast = useCallback(
     (message: string, type: ToastType = "info", duration: number = 3000) => {
       const id = Date.now().toString();
-      setToast({ id, message, type, duration });
+      setToast({ id, message: normalizeWishlistToast(message, type), type, duration });
       setVisible(true);
     },
     []
