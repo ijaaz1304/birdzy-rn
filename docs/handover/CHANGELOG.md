@@ -1,5 +1,10 @@
 # Birdzy — handover change history
 
+## 2026-12-01 — Sync origin/main into birdzy-identification-figma
+
+Merged `origin/main` (`1dba145`, Explore Near You optimization + Ask AI photo reply fields) into `codex/birdzy-identification-figma`. Kept Top 5 / capture / wishlist-toast docs and behavior; Explore list now uses shared `useExploreWishlist` with toast success/error feedback instead of alerts. Conflict markers cleared. Native/device acceptance still open.
+
+
 ## 2026-11-24 — Shared crop and two-photo capture
 
 - Applied Mushroom-style light/dark crop, vertical one/two-photo review and Add Another Photo replacement/cancellation handling. Added BirdCrop native edited-JPEG exporter, kept existing multi-image API and added submit/busy guards. Birdzy's closer-photo popup has no illustration and shows only once per install after Add Another Photo; its seen flag survives account changes. Updated flow, source, setup, data, QA and handover docs.
@@ -807,6 +812,29 @@ Documentation link check passed (optional sibling portfolio links unavailable). 
 - Fixed style precedence so the explicit card fill overrides the generic dark surface. This narrow reference-specific treatment supersedes the prior generic dark location card; Light styling and enable/edit/analyzing handlers are unchanged. Updated development, QA and handover acceptance notes; no API/environment change.
 - Validation: TypeScript passed; targeted ESLint completed with 0 errors / 9 warnings; handover checker passed (14 pages, 307 links; optional sibling portfolio link unavailable); `git diff --check` passed. No device render or permission/edit-location interaction test performed. Owner unassigned: accept long-place wrapping and Light/Dark location states on iOS/Android.
 
+## 2026-11-27 — Explore optimization audit and fixes
+
+- Audited Birdzy independently on `codex/explore-near-optimization`, based on fetched `origin/codex/dark-mode` (`9850d3c`), using an isolated worktree. Preserved the location-only `explore-near-you` POST, 100 km map scope, map-only Bird traits, BirdLife identities, Spotted Now/Year-round labels, bounded Year-round filtered resolver, direct wishlist toggle, sound/details navigation and native fallback/minimize controls. No Mushroom v2/viewport/fruiting-season or Plant locked-bbox/provider/season flow was copied.
+- Added 12-entry / three-minute original-age caches for list/page/map responses, snapshot-bound continuation reuse, targeted page retry and an explicit coordinated Refresh. Private snapshots invalidate on wishlist events/account changes; only same-session scoped map geography survives screen exit. Stalled pages stop continuation without fabricating backend totals.
+- Start ready list dispatch before map-state publication; retain 300 ms endpoint spacing and bound concurrent reads to two. Map unions run independently behind the gate and cancel siblings on failure. Read-only bounded rate recovery remains; no automatic mutation retry was added.
+- Fixed stale map filters after a tab debounce, and filtered Results using the previous location's imperative page snapshot. Shared pending stars now survive duplicate/recycled cards and normal access-token refresh while old logout completions are rejected. Session invalidation happens before awaited logout cleanup.
+- Native selection streams unique BirdLife IDs and keeps the clustered source stable. Explore images use FastImage with a small low-priority buffer and tight list windows; other callers retain existing dual-cache warming with bounded hints. Search drafts are shared between compact/expanded presentations, hidden reads cancel and late place names do not restart a coordinate search or overwrite typing. List/map boundaries reject malformed native data and deduplicate repeated first-page cards.
+- Docs updated: [audit](../audits/explore-optimization-2026-11-27.md), feature README, API_AND_DATA, FLOWS, DEVELOPMENT, QA_AND_OPERATIONS, KNOWN_GAPS and HANDOVER_60_DAYS. No dependency, environment/token, deployment or API-schema change.
+- Baseline Explore: **14 suites / 65 tests passed**. Post-change scoped run (`__tests__/explore` plus `__tests__/utils/prefetchImages.test.ts`, `--runInBand --no-coverage --testTimeout=15000`): **20 suites / 101 tests passed** (2.175 seconds).
+- Full post-change Jest: **104 suites passed / 1 failed; 901 tests passed / 2 failed** (105 suites, 903 tests; 14.647 seconds). Repeated the full suite on the untouched original checkout at the same `9850d3c` baseline: **99 suites passed / 1 failed; 869 tests passed / 2 failed** (100 suites, 871 tests; 18.162 seconds). Both failures are the same existing `cameraIdentifyReview.test.tsx` cases missing ThemeProvider: photo/slot stacking and gesture-inset CTA position. No new full-suite failure was found; those unrelated camera fixtures were not changed.
+- Explicit installed React Native ESLint config over Explore and changed shared production files: **0 errors / 20 warnings**. TypeScript (`--moduleResolution bundler`) currently reports two unrelated AskAIScreen legacy `MushroomIdentification` field errors (`commonName`, `summary`); no changed Explore/source errors were reported in that run. `git diff --check` passed; handover checker passed (**14 pages / 308 local links**, optional sibling portfolio links noted).
+- No live API calls, native builds, device acceptance, release FPS/heap measurement or production speed improvement was verified. Backend/CDN and iOS/Android acceptance remain open; owner unassigned.
+
+Baseline TypeScript comparison was also executed on the untouched `9850d3c` checkout: its diagnostics exactly match the two AskAIScreen errors from the optimized worktree. No new TypeScript diagnostic was introduced.
+
+## 2026-11-27 — Fix remaining camera tests and Ask AI type errors
+
+- Camera review tests now provide the real ThemeContext/tokens and run banner/slot stacking plus gesture-inset CTA assertions in light and dark modes. The CameraIdentifyReview runtime component was not changed to hide missing application context.
+- Ask AI's existing Bird photo fallback now formats normalized `name`, `scientificName` and `match.summary` through `birdPhotoReply.ts`. Removed reads of nonexistent top-level `commonName`/`summary` without casts, new endpoint reads, schema additions or changes to chat/Got Bitten routing/usage limits. Regression inputs include the actual Bird normalizer's output, scientific-only and no-match cases.
+- Actual validation: targeted camera/formatter checks passed **2 suites / 8 tests**. Full Jest (`--runInBand --no-coverage --testTimeout=15000`) passed **106 suites / 909 tests** (12.061 seconds). Both standard `tsc --noEmit --pretty false` and the bundler-resolution check passed. Explicit installed RN ESLint over the new helper/regression files passed with **0 errors / 0 warnings**. Whitespace and handover links are checked before publication.
+- Updated FLOWS, API_AND_DATA, DEVELOPMENT, QA_AND_OPERATIONS, KNOWN_GAPS, HANDOVER_60_DAYS and specialist API_DOMAIN_MAPPING. Prior baseline failures in earlier entries remain historical evidence, now resolved.
+- Device availability was checked: ADB reports no connected Android device; no iOS simulator was booted. No current-branch native build/device/FPS/heap or live backend result is claimed. Target selection/reconnection and native/release acceptance remain open; owner unassigned.
+
 ## 2026-11-26 — Sync latest main into Top 5
 
 Merged `origin/main` at `c3f500e` into the existing Top 5 work branch. Resolved dark-mode / responsive layout overlaps while retaining the photo Top 5 flow, scrollable sound/permission surfaces, scalable action labels, and complete common names. Updated test providers for the new theme/safe-area/icon dependencies. Firebase media URL normalization now preserves uploaded-photo provenance, so captures retain their sharp foreground and blurred backdrop. TypeScript check still reports two existing AskAIScreen MushroomIdentification field errors (commonName and summary).
@@ -825,3 +853,4 @@ Birdzy: removed wishlist confirmation UI in favor of immediate actions and `Bird
 Final validation: Babel parsed 15 local changed/new JS/TS files (including the earlier uncommitted carousel work); diff whitespace check passed. Handover documentation checker passed; optional sibling portfolio links are unavailable in these checkouts.
 
 Publication authorized 1 December 2026: commit the verified carousel/crop and wishlist changes together and push the existing Top 5 branch. Validation remains 102 carousel/crop and 76 wishlist tests across all five apps; no native/device acceptance is claimed.
+

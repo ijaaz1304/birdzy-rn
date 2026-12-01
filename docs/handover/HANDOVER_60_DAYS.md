@@ -234,8 +234,24 @@ Implemented the applicable crop, review/report/menu and saved-photo fixes from 9
 - [x] 20 November 2026: matched the dark crop location view to the explicit light-card Figma reference, with dark text and blue underlined location.
 - [ ] Owner unassigned: accept location-off/known/long-place states, edit/permission actions and Light regression on iOS/Android crop screens.
 
+### 2026-11-27 — Explore optimization ownership/acceptance
+
+- [x] Audited Bird Explore independently of Mushroom/Plant product flows, starting at `9850d3c`; preserved location-only API, map-only filters, BirdLife identifiers and Results resolution. Source fixes and targeted async/cache/card/native-map regressions added in an isolated branch/worktree.
+- [ ] Owner unassigned: verify live backend count/pagination/season coverage and perform iOS/Android compact/expanded visual, permission, wishlist and release-performance acceptance. No native build/device/FPS/heap result was established by this change.
+- [ ] Owner unassigned: decide CDN thumbnail/cache policy and any future persistent-map architecture using real measurements. Environment/provider changes were not inferred from Plantzy.
+
+- [x] Scoped verification: 20 suites / 101 tests passed; explicit RN lint 0 errors / 20 warnings; handover links passed. Full-suite failures were compared with the untouched `9850d3c` checkout: the same two camera ThemeProvider failures exist on both, with no newly failing suite.
+- [x] Follow-up: resolved the camera fixture and AskAIScreen type errors; full Jest 106 suites / 909 tests and standard TypeScript passed. Native/backend/release performance acceptance for Explore remains open; owner unassigned.
+
+
+### 2026-11-27 — Full-check follow-up and device availability
+
+- [x] Fixed themed camera-review fixture coverage (both modes) and normalized Ask AI photo reply fields; full suite 106/106 and 909/909 tests passed, with standard TypeScript passing.
+- [ ] Owner unassigned: physical-device acceptance requires a connected phone or agreed simulator target; no Android device is currently connected and no iOS simulator was booted at inspection. Release FPS/heap and live API acceptance remain open.
+
 - 2026-11-26: latest `origin/main` (`c3f500e`) integrated into Top 5; 38 focused Jest suites / 192 tests pass. Merge conflicts resolved while preserving Top 5 capture/carousel behavior. Device/build acceptance and named reviewer remain open/unassigned; see QA_AND_OPERATIONS.md for limits.
 
 - 2026-12-01: Birdzy detail autoplay stops after first interaction, with no resume; crop Rotate hidden in light/dark. 23 focused Jest tests passed. iOS/Android visual acceptance and named reviewer remain open/unassigned. See [behavior/QA](../capture-2026-11-24.md#2026-12-01--detail-autoplay-stops-on-interaction-rotate-hidden). Commit and push authorized on 1 December 2026.
 
 - 2026-12-01: Birdzy immediate wishlist actions and concise category toasts implemented; 21 focused Jest tests passed. Native/device/live-backend acceptance and named QA owner remain open/unassigned. See [wishlist feedback and acceptance](../wishlist-toasts-2026-12-01.md). Commit and push authorized; earlier crop/carousel work retained.
+
