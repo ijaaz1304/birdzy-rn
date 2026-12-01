@@ -7,6 +7,7 @@ import { AppImage } from "@/components/AppImage";
 import React, { useMemo } from "react";
 import {
   View,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
@@ -30,6 +31,8 @@ export interface EmptyCollectionContentProps {
   subtitle?: string;
   ctaLabel: string;
   onCtaPress: () => void;
+  /** Height covered by a floating bottom bar (e.g. the tab bar); kept clear so the CTA is never hidden. */
+  bottomInset?: number;
 }
 
 export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
@@ -37,8 +40,9 @@ export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
   subtitle,
   ctaLabel,
   onCtaPress,
+  bottomInset = 0,
 }) => {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   const theme = useTheme();
   const colors = theme.colors;
   const ctaTextColor = APP_COLORS.modalTextOnPrimary;
@@ -46,18 +50,40 @@ export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
   const imageSize = useMemo(() => {
     const availableWidth = windowWidth - spacing[6] * 2;
     const width = Math.min(availableWidth, EMPTY_IMAGE_WIDTH);
-    const height = Math.round(width * (EMPTY_IMAGE_HEIGHT / EMPTY_IMAGE_WIDTH));
-    return { width, height };
-  }, [windowWidth]);
+    // Doc (empty states): prioritise content over the illustration — shrink it as text grows (min 40%).
+    const shrink = Math.min(1, Math.max(0.4, 0.9 / Math.max(1, fontScale)));
+    const height = Math.round(
+      width * shrink * (EMPTY_IMAGE_HEIGHT / EMPTY_IMAGE_WIDTH)
+    );
+    return { width: Math.round(width * shrink), height, ctaMinWidth: width };
+  }, [windowWidth, fontScale]);
 
   /** Empty collection inside a collection — no_mushroom.webp */
   const emptyImage = Images.emptyCatalogue;
 
   return (
-    <View style={styles.container}>
+    // Scroll is only a fallback: content fits at most sizes because the illustration shrinks first.
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[
+        styles.container,
+        // Large text: less top space so the Add button stays on screen.
+        fontScale > 1.2 && {
+          paddingTop: spacing[2],
+          justifyContent: "flex-start",
+        },
+        // Centre within the visible area only — not behind the floating tab bar (display size shrinks height).
+        bottomInset > 0 && { paddingBottom: spacing[8] + bottomInset },
+      ]}
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
       <AppImage
         source={emptyImage}
-        style={[styles.image, imageSize]}
+        style={[
+          styles.image,
+          { width: imageSize.width, height: imageSize.height },
+        ]}
         resizeMode="contain"
       />
       {title ? (
@@ -87,7 +113,7 @@ export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
           {
             backgroundColor: colors.surfaceBrand,
             // Figma width at default text; grows (never past the screen) when the label needs more room.
-            minWidth: imageSize.width,
+            minWidth: imageSize.ctaMinWidth,
           },
         ]}
         onPress={onCtaPress}
@@ -98,13 +124,17 @@ export const EmptyCollectionContent: React.FC<EmptyCollectionContentProps> = ({
           {ctaLabel}
         </Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  scroll: {
     flex: 1,
+    width: "100%",
+  },
+  container: {
+    flexGrow: 1,
     width: "100%",
     alignItems: "center",
     justifyContent: "center",

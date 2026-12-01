@@ -13,7 +13,12 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { InteractionManager, Platform, Linking } from "react-native";
+import {
+  InteractionManager,
+  Platform,
+  Linking,
+  useWindowDimensions,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   View,
@@ -143,6 +148,7 @@ const getHomeDisplayName = (rawName?: string): string => {
 };
 
 export const HomeScreen = () => {
+  const { fontScale } = useWindowDimensions();
   const rootNavigation = useNavigation<RootNavigationProp>();
   const homeStackNavigation = useNavigation<HomeStackNavigationProp>();
   const { startIdentificationEntry, startSoundIdentificationEntry } =
@@ -692,6 +698,7 @@ export const HomeScreen = () => {
           <View
             style={[
               screenStyles.header,
+              styles.headerWrap,
               {
                 paddingHorizontal: HORIZONTAL_MARGIN,
                 paddingTop: Space[4],
@@ -703,7 +710,13 @@ export const HomeScreen = () => {
               style={[
                 screenStyles.headerLeft,
                 styles.headerLeftFlexible,
-                { gap: Space[2] },
+                // Room for avatar + the word "Hello," at the user's text size; if the actions leave less,
+                // they wrap to the next row instead of the greeting breaking mid-word (narrow display size).
+                {
+                  gap: Space[2],
+                  minWidth:
+                    40 + GREETING_MIN_CHARS * 16 * 0.6 * Math.max(1, fontScale),
+                },
               ]}
             >
               <TouchableOpacity
@@ -1078,6 +1091,8 @@ export const HomeScreen = () => {
 
 const HORIZONTAL_MARGIN = 20;
 const SECTION_GAP = 24;
+/** "Hello," — the greeting's first word must fit on one line. */
+const GREETING_MIN_CHARS = 6;
 /** Breathing room below last home section (tab bar already occupies bottom inset). */
 const HOME_SCROLL_BOTTOM_PADDING = 2;
 
@@ -1090,6 +1105,10 @@ const styles = StyleSheet.create({
   },
   headerRightActions: {
     gap: 4,
+  },
+  headerWrap: {
+    flexWrap: "wrap",
+    rowGap: 8,
   },
   /** Left side takes the leftover width so a long name can't push the actions off-screen */
   headerLeftFlexible: {

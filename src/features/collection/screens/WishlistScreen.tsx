@@ -406,6 +406,7 @@ export const WishlistScreen: React.FC = () => {
             <View style={styles.emptyContainer}>
               {wishlistItems.length === 0 ? (
                 <EmptyCollectionContent
+                  bottomInset={tabBarHeight}
                   title={strings.collection.emptyStates.noWishlist.title}
                   subtitle={strings.collection.emptyStates.noWishlist.subtitle}
                   ctaLabel={

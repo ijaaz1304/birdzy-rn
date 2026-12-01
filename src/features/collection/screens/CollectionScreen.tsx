@@ -1011,15 +1011,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  // At large text the Sound Library pill wraps onto its own row instead of squeezing the title mid-word.
   header: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: spacing[3],
-    gap: 8,
+    columnGap: 8,
+    rowGap: 8,
   },
   headerTitle: {
-    flexShrink: 1,
+    maxWidth: "100%",
   },
   headerPill: {
     minHeight: 32,

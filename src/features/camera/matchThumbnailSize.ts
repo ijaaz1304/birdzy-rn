@@ -24,3 +24,20 @@ const SOUND_MATCH_STACK_FONT_SCALE = 1.3;
 export function shouldStackSoundMatchCard(fontScale: number): boolean {
   return fontScale >= SOUND_MATCH_STACK_FONT_SCALE;
 }
+
+/** Page side margins + card padding + photo/name gap around a photo-match card's name column. */
+const PHOTO_MATCH_CARD_CHROME = 32 + 24 + 16;
+/** Bold 16pt Figma name; a bird-name word needs about this many characters on one line (e.g. "Cordilleran"). */
+const PHOTO_MATCH_MIN_NAME_CHARS = 10;
+
+/**
+ * Photo-match cards keep name · photo in one row while the name column fits a long single word.
+ * On very narrow windows (large display size + large text) the photo moves to the top and the name
+ * gets the full card width, so words like "Sharp-shinned" never break mid-word.
+ */
+export function shouldStackPhotoMatchCard(windowWidth: number, fontScale: number): boolean {
+  const scale = fontScale > 0 ? fontScale : 1;
+  const nameColumn = windowWidth - PHOTO_MATCH_CARD_CHROME - getMatchThumbnailSize(scale);
+  const longWord = PHOTO_MATCH_MIN_NAME_CHARS * 16 * 0.6 * scale;
+  return nameColumn < longWord;
+}

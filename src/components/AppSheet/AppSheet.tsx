@@ -36,6 +36,7 @@ import {
   ActivityIndicator,
   ViewStyle,
   useWindowDimensions,
+  Text as RNText,
 } from "react-native";
 import { GestureDetector, Gesture } from "react-native-gesture-handler";
 import Animated, {
@@ -1803,14 +1804,12 @@ function AddToCollectionContent({
             color={textPrimary}
             style={{ marginRight: 8 }}
           />
-          <Text
-            variant="body"
-            size="large"
-            weight="semibold"
-            style={{ color: textPrimary }}
+          <RNText
+            numberOfLines={2}
+            style={[sheetStyles.addToAddNewLabel, { color: textPrimary }]}
           >
             {strings.collection.addToCollection.createNew}
-          </Text>
+          </RNText>
         </TouchableOpacity>
         <View style={sheetStyles.addToDoneWrap}>
           <Button
@@ -2139,14 +2138,12 @@ function UserCollectionPickerContent({
             color={textPrimary}
             style={{ marginRight: 8 }}
           />
-          <Text
-            variant="body"
-            size="large"
-            weight="semibold"
-            style={{ color: textPrimary }}
+          <RNText
+            numberOfLines={2}
+            style={[sheetStyles.addToAddNewLabel, { color: textPrimary }]}
           >
             {copy.createNew}
-          </Text>
+          </RNText>
         </TouchableOpacity>
         <View style={sheetStyles.addToDoneWrap}>
           <Button
@@ -4326,7 +4323,19 @@ const sheetStyles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 30,
     minHeight: 50,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
+  // Hug the label so it sits on one line at default text; wraps (max 2) only at large text.
+  // Figma Button 16 bold; one line at default text, wraps (max 2) only at large text.
+  // Figma Button 16 bold. Plain RN Text: system font scaling gives Figma × fontScale with a natural line
+  // height; the shared Text measured this label too narrow on Android and wrapped/clipped "New".
+  addToAddNewLabel: {
+    flexShrink: 1,
+    fontFamily: FONTS.bold,
+    fontSize: 16,
+  },
+
   addToDone: { width: "100%", alignItems: "center", justifyContent: "center" },
   addToDoneWrap: { width: "100%" },
 });

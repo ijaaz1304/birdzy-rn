@@ -732,6 +732,7 @@ export const CollectionDetailsScreen: React.FC = () => {
           <View style={styles.emptyContainer}>
             {isCollectionEmpty ? (
               <EmptyCollectionContent
+                bottomInset={tabBarHeight}
                 subtitle={
                   isWishlistCollection
                     ? strings.collection.emptyStates.noWishlist.subtitle

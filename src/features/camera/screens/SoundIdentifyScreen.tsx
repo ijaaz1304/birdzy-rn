@@ -330,22 +330,23 @@ export const SoundIdentifyScreen: React.FC = () => {
               </View>
               {locationCard}
             </View>
-
-            <View style={styles.entryControls}>
-              <TouchableOpacity
-                onPress={handleEntryRecordPress}
-                style={styles.entryRecordBtn}
-                accessibilityLabel={copy.startRecording}
-                activeOpacity={0.85}
-              >
-                <AppImage
-                  source={Images.soundRecord}
-                  style={styles.entryRecordImage}
-                  resizeMode="contain"
-                />
-              </TouchableOpacity>
-            </View>
           </ScrollView>
+
+          {/* Doc: primary action stays visible — record button pinned under the scrolling content at any text/display size. */}
+          <View style={styles.entryControls}>
+            <TouchableOpacity
+              onPress={handleEntryRecordPress}
+              style={styles.entryRecordBtn}
+              accessibilityLabel={copy.startRecording}
+              activeOpacity={0.85}
+            >
+              <AppImage
+                source={Images.soundRecord}
+                style={styles.entryRecordImage}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          </View>
         </SafeAreaView>
 
         <MicrophonePermissionPopup
@@ -428,7 +429,10 @@ export const SoundIdentifyScreen: React.FC = () => {
             rotate={rotate}
             processing={recording.state === "processing"}
           />
+        </ScrollView>
 
+        {/* Doc: primary action stays visible — Stop / Pause pinned under the scrolling content at any text size. */}
+        <View style={styles.recordingFooter}>
           <RecordingControls
             busy={recording.busy}
             isRecording={recording.isRecording}
@@ -437,7 +441,7 @@ export const SoundIdentifyScreen: React.FC = () => {
             onPause={() => void recording.pauseRecording()}
             onResume={() => void recording.resumeRecording()}
           />
-        </ScrollView>
+        </View>
       </SafeAreaView>
 
       {recording.state === "processing" ? (
@@ -593,6 +597,10 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: "#5D5D5D",
+  },
+  recordingFooter: {
+    paddingTop: 8,
+    paddingBottom: 16,
   },
   locationCard: {
     width: "100%",

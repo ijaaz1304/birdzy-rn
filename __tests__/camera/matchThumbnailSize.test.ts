@@ -30,3 +30,19 @@ describe("sound-match card layout under font scaling", () => {
     expect(shouldStackSoundMatchCard(2)).toBe(true);
   });
 });
+
+describe("photo-match card layout under font and display scaling", () => {
+  const { shouldStackPhotoMatchCard } = jest.requireActual(
+    "../../src/features/camera/matchThumbnailSize"
+  );
+  test("name beside the photo on 360/393/430 at default and largest text", () => {
+    for (const w of [360, 393, 430]) {
+      expect(shouldStackPhotoMatchCard(w, 1)).toBe(false);
+      expect(shouldStackPhotoMatchCard(w, 2)).toBe(false);
+    }
+  });
+  test("name moves below the photo on a narrow window (largest display size) with largest text", () => {
+    expect(shouldStackPhotoMatchCard(314, 2)).toBe(true);
+    expect(shouldStackPhotoMatchCard(314, 1)).toBe(false);
+  });
+});

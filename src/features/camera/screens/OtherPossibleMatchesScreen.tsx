@@ -59,6 +59,7 @@ import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { shareMushroom } from "../../../utils/shareUtils";
 import {
   getMatchThumbnailSize,
+  shouldStackPhotoMatchCard,
   shouldStackSoundMatchCard,
 } from "../matchThumbnailSize";
 
@@ -88,7 +89,8 @@ type OtherPossibleMatchesScreenNavigationProp = NativeStackNavigationProp<
 
 export const OtherPossibleMatchesScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const stackPhotoCards = shouldStackPhotoMatchCard(windowWidth, fontScale);
   const thumbSize = getMatchThumbnailSize(fontScale);
   const thumbSizeStyle = { width: thumbSize, height: thumbSize };
   const stackSoundCards = shouldStackSoundMatchCard(fontScale);
@@ -640,18 +642,23 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           collapsable={false}
           style={[
             styles.matchCard,
+            stackPhotoCards && styles.matchCardStacked,
             {
               borderColor: cardBorder,
               backgroundColor: cardBg,
             },
           ]}
         >
-          <View style={styles.matchInfo} collapsable={false}>
+          {/* Doc: card title up to 3 lines. Narrow window + large text: name moves below the photo, full width. */}
+          <View
+            style={[styles.matchInfo, stackPhotoCards && styles.matchInfoStacked]}
+            collapsable={false}
+          >
             <Text
               variant="body"
               size="medium"
               weight="bold"
-              numberOfLines={2}
+              numberOfLines={3}
               style={[styles.matchName, { color: colors.textPrimary }]}
             >
               {displayName}
@@ -1144,6 +1151,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
     overflow: "hidden",
+  },
+  matchCardStacked: {
+    flexDirection: "column-reverse",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  matchInfoStacked: {
+    flex: 0,
+    width: "100%",
   },
   matchInfo: {
     flex: 1,
