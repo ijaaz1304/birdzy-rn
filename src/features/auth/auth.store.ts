@@ -30,6 +30,7 @@ import {
   APPLE_LOGIN_DISABLED_MESSAGE,
   isAppleLoginEnabled,
 } from "./appleLoginFeature";
+import { isUnknownGuestIdError } from "./utils/guestLoginRecovery";
 
 const APP_LOGS_TOOLTIP_ELIGIBLE_KEY = "app_logs_tooltip_eligible_signup";
 
@@ -520,10 +521,25 @@ export const useAuthStore = create<AuthState>()(
       // Guest Login
       guestLogin: async (guestId?: string) => {
         set({ isLoading: true, error: null });
+        const requestedId = guestId || get().guestId || undefined;
         try {
-          const result = await authService.guestLogin(
-            guestId || get().guestId || undefined
-          );
+          let result;
+          try {
+            result = await authService.guestLogin(requestedId);
+          } catch (firstError) {
+            // Stale persisted guestId → API "Guest Not Found". Clear and create a new guest once.
+            if (requestedId && isUnknownGuestIdError(firstError)) {
+              set({ guestId: null });
+              useAppLogsStore
+                .getState()
+                .warn("[Auth] Stale guestId rejected; creating a new guest", {
+                  guestId: requestedId,
+                });
+              result = await authService.guestLogin(undefined);
+            } else {
+              throw firstError;
+            }
+          }
           set({
             user: result.user,
             token: result.token,

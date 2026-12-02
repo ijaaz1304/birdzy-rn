@@ -108,6 +108,8 @@
 
 **Transport:** Uses raw `fetch()` (not axios) to avoid interceptor deadlock on first guest creation.
 
+**Client recovery:** Unknown/stale `guestId` returns `reason: "Guest Not Found"` (observed as HTTP 500). `auth.store.guestLogin` clears the stored id and retries once with `{}` to create a new guest. Empty-body create remains the first-run path.
+
 ---
 
 ### Forgot / reset password

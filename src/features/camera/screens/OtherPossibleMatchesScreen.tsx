@@ -43,7 +43,6 @@ import { Text, NavBackIcon } from "../../../atoms";
 import { CameraStackParamList } from "../../../navigation/types";
 import {
   Images,
-  SoundLibraryEditIcon,
   DetailsMoreShareLight,
   DetailsMoreShareDark,
   DetailsMoreReportLight,
@@ -72,6 +71,7 @@ import {
   SoundCantFindSection,
 } from "../components/SoundMatchesFooter";
 import { SoundPlayButton } from "../components/SoundPlayButton";
+import { SoundRecordingNoteCard } from "../components/SoundRecordingNoteCard";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { useBirdsStore } from "../../../features/catalogue/birds.store";
@@ -423,12 +423,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     },
     [navigation]
   );
-
-  const handleAddManually = useCallback(() => {
-    navigation.getParent()?.navigate("Catalogue", {
-      screen: "SearchFilter",
-    });
-  }, [navigation]);
 
   const handleShareTopMatch = useCallback(async () => {
     setShowMenu(false);
@@ -1105,49 +1099,11 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                     onToggleLocation={handleLocationToggle}
                     onPressLocation={handlePressSetLocation}
                   />
-                  {recordingNote ? (
-                    <View
-                      style={[
-                        styles.noteCard,
-                        { backgroundColor: `${colors.primaryCTA}14` },
-                      ]}
-                    >
-                      <View style={styles.noteHeader}>
-                        <Text
-                          style={[
-                            styles.noteLabel,
-                            { color: colors.textPrimary },
-                          ]}
-                        >
-                          {soundCopy.noteLabel}
-                        </Text>
-                        <TouchableOpacity
-                          onPress={() => setShowAddNote(true)}
-                          hitSlop={HIT_SLOP.SMALL}
-                          style={styles.noteEditIcon}
-                          accessibilityRole="button"
-                          accessibilityLabel="Edit note"
-                        >
-                          {/* Figma pencil-edit-01: 20px frame; white in dark, #5D5D5D in light. */}
-                          <SoundLibraryEditIcon
-                            width={14.8333}
-                            height={14.8333}
-                            color={isDark ? "#FFFFFF" : "#5D5D5D"}
-                          />
-                        </TouchableOpacity>
-                      </View>
-                      <Text
-                        allowFontScaling={false}
-                        numberOfLines={1}
-                        ellipsizeMode="tail"
-                        style={[
-                          styles.noteBody,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {recordingNote}
-                      </Text>
-                    </View>
+                  {savedToUnknown ? (
+                    <SoundRecordingNoteCard
+                      note={recordingNote}
+                      onPressEdit={() => setShowAddNote(true)}
+                    />
                   ) : null}
                   <Text
                     style={[
@@ -1174,10 +1130,8 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                     editLabel={wizardCopy.edit}
                     cantFindTitle={wizardCopy.cantFindTitle}
                     cantFindBody={wizardCopy.cantFindBody}
-                    addManuallyLabel={wizardCopy.addManually}
                     reportLabel={wizardCopy.reportNoMatches}
                     onEdit={handleEditAnswer}
-                    onAddManually={handleAddManually}
                     onReport={() => setShowReportModal(true)}
                     hideCantFind={pinCantFindFooter}
                   />
@@ -1205,9 +1159,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                 <WizardCantFindSection
                   cantFindTitle={wizardCopy.cantFindTitle}
                   cantFindBody={wizardCopy.cantFindBody}
-                  addManuallyLabel={wizardCopy.addManually}
                   reportLabel={wizardCopy.reportNoMatches}
-                  onAddManually={handleAddManually}
                   onReport={() => setShowReportModal(true)}
                 />
               ) : (
@@ -1543,28 +1495,6 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 12,
   },
-  noteCard: {
-    borderRadius: Radius.md,
-    padding: 12,
-    gap: 4,
-  },
-  noteHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  noteLabel: {
-    fontFamily: FONTS.bold,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  // Figma Body/16px/Regular, Text & icon-Secondary (#D1D1D1 dark / #5D5D5D light), one line + ellipsis.
-  noteBody: {
-    fontFamily: FONTS.regular,
-    fontSize: 16,
-    lineHeight: 24,
-    letterSpacing: -0.16,
-  },
   soundSectionTitle: {
     fontFamily: FONTS.bold,
     fontSize: 18,
@@ -1610,12 +1540,6 @@ const styles = StyleSheet.create({
   soundPlaySpacer: {
     width: 40,
     height: 40,
-  },
-  noteEditIcon: {
-    width: 20,
-    height: 20,
-    alignItems: "center",
-    justifyContent: "center",
   },
   // Figma "Toast message": 335 wide, 48 high, radius 8, px12/py4, gap 16.
   // Bottom offset is set at render time from the safe-area inset (Figma 44 on iPhone).

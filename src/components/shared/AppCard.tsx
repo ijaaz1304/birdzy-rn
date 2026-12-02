@@ -51,6 +51,7 @@ const AppCard: React.FC<Props> = React.memo(
     onPress,
     onStarPress,
     showSoundButton = false,
+    hasSound = false,
     soundPlaying = false,
     onSoundPress,
     style,
@@ -162,7 +163,7 @@ const AppCard: React.FC<Props> = React.memo(
             </TouchableOpacity>
           )}
 
-          {showSoundButton ? (
+          {showSoundButton && hasSound ? (
             <TouchableOpacity
               onPress={(e) => {
                 e.stopPropagation?.();
@@ -177,16 +178,21 @@ const AppCard: React.FC<Props> = React.memo(
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={
-                soundPlaying ? "Stop bird sound" : "Play bird sound"
+                soundPlaying ? "Mute bird sound" : "Unmute bird sound"
               }
             >
-              {isDark ? <View style={styles.soundIconDark}>
-                {soundPlaying ? <CatalogueVolumeOff /> : <CatalogueVolume />}
-              </View> : <AppImage
-                source={soundPlaying ? Images.soundVolumeHigh : Images.noSound}
-                style={styles.soundIcon}
-                resizeMode="contain"
-              />}
+              {isDark ? (
+                <View style={styles.soundIconDark}>
+                  {/* Idle = muted; playing = unmuted. Only one card plays at a time. */}
+                  {soundPlaying ? <CatalogueVolume /> : <CatalogueVolumeOff />}
+                </View>
+              ) : (
+                <AppImage
+                  source={soundPlaying ? Images.soundVolumeHigh : Images.noSound}
+                  style={styles.soundIcon}
+                  resizeMode="contain"
+                />
+              )}
             </TouchableOpacity>
           ) : null}
         </View>

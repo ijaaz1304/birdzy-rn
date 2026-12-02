@@ -122,11 +122,12 @@ import {
   DetailsMoreReportDark,
   DetailsMoreRemoveLight,
   DetailsMoreRemoveDark,
-  CatalogueVolumeIcon,
 } from "../../../assets";
+import CatalogueVolume from "../../../assets/dark/figma/catalogue_volume.svg";
+import CatalogueVolumeOff from "../../../assets/dark/figma/catalogue_volume_off.svg";
 import { coreApi } from "../../../services/api/features/core.api";
 import { archetypeService } from "../../../services/archetype/archetype.service";
-import { soundRecordingService } from "../../../services/audio/soundRecording.service";
+import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
 import { useBirdsStore } from "../../../features/catalogue/birds.store";
 import { resolveCatalogueArchetypeId } from "../wishlistBirdIdentity";
 import {
@@ -461,7 +462,8 @@ export const BirdDetailsScreen: React.FC = () => {
     (typeof resolvedArchetypeId === "string" && resolvedArchetypeId.trim()) ||
     (typeof mushroomId === "string" ? mushroomId : "");
   const [activeTab, setActiveTab] = useState("sounds");
-  const [nameSoundPlaying, setNameSoundPlaying] = useState(false);
+  const { playingId: soundPlayingId, toggleSound } = useCatalogueCardSound();
+  const nameSoundPlaying = soundPlayingId === "name-sound";
   const scrollViewRef = useRef<ScrollView>(null);
   const scrollContentRef = useRef<View>(null);
   /** Section Y offsets (from onLayout) for tab scroll — avoids measureLayout ref errors on Fabric */
@@ -553,15 +555,6 @@ export const BirdDetailsScreen: React.FC = () => {
         cancelled = true;
       };
     }, [isFromIdentification, fromOtherPossibleMatches])
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        void soundRecordingService.stopPlayback();
-        setNameSoundPlaying(false);
-      };
-    }, [])
   );
 
   const canAddToAnotherCollection =
@@ -2291,6 +2284,10 @@ export const BirdDetailsScreen: React.FC = () => {
               sectionYOffsets.current[sectionId] =
                 mushroomSectionsOffsetY.current + y;
             }}
+            soundPlayingId={soundPlayingId}
+            onToggleSoundPlay={(id, url) => {
+              void toggleSound(id, [url]);
+            }}
           />
         </View>
         {isFromIdentification ? renderIdentificationRateMatch() : null}
@@ -3547,25 +3544,10 @@ export const BirdDetailsScreen: React.FC = () => {
                             isDark && styles.darkBirdNameSoundButton,
                           ]}
                           onPress={() => {
-                            const url = mushroomData.soundUrls?.find(
-                              (item) => typeof item === "string" && item.trim()
+                            void toggleSound(
+                              "name-sound",
+                              mushroomData.soundUrls
                             );
-                            if (!url) return;
-                            void (async () => {
-                              if (nameSoundPlaying) {
-                                setNameSoundPlaying(false);
-                                void soundRecordingService.stopPlayback();
-                                return;
-                              }
-                              setNameSoundPlaying(true);
-                              try {
-                                await soundRecordingService.play(url, {
-                                  onEnd: () => setNameSoundPlaying(false),
-                                });
-                              } catch {
-                                setNameSoundPlaying(false);
-                              }
-                            })();
                           }}
                           accessibilityRole="button"
                           accessibilityLabel={
@@ -3576,13 +3558,21 @@ export const BirdDetailsScreen: React.FC = () => {
                         >
                           {isDark ? (
                             <View style={styles.birdNameSoundIconSlot}>
-                              <CatalogueVolumeIcon color={TEXT_PRIMARY} />
+                              {nameSoundPlaying ? (
+                                <CatalogueVolume />
+                              ) : (
+                                <CatalogueVolumeOff />
+                              )}
                             </View>
                           ) : (
-                            <CatalogueVolumeIcon
-                              width={24}
-                              height={24}
-                              color={APP_COLORS.surfaceDark}
+                            <AppImage
+                              source={
+                                nameSoundPlaying
+                                  ? Images.soundVolumeHigh
+                                  : Images.noSound
+                              }
+                              style={{ width: 24, height: 24 }}
+                              resizeMode="contain"
                             />
                           )}
                         </TouchableOpacity>

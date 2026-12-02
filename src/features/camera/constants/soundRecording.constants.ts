@@ -4,7 +4,12 @@ import { SOUND_CROP_DURATIONS } from "../utils/soundCrop";
 /** Shortest crop window — also the minimum usable recording length for identification. */
 export const MIN_SOUND_RECORDING_SECONDS = SOUND_CROP_DURATIONS[0];
 
-export const MAX_SOUND_RECORDING_SECONDS = 30;
+/** Users may record up to 1 minute; identify still requires a cropped 9/18/27s window. */
+export const MAX_SOUND_RECORDING_SECONDS = 60;
+
+/** Longest crop chip / max identify clip metadata sent to the backend. */
+export const MAX_SOUND_IDENTIFY_SECONDS =
+  SOUND_CROP_DURATIONS[SOUND_CROP_DURATIONS.length - 1];
 
 /** UI refresh rate for spectrogram columns (~15 fps on iOS, ~10 on Android). */
 export const SPECTROGRAM_UI_FPS = 15;
@@ -18,8 +23,8 @@ export const MAX_PENDING_SPECTROGRAM_CHUNKS_ANDROID = 4;
 export const SPECTROGRAM_VIZ_BUDGET_MS = 8;
 export const SPECTROGRAM_VIZ_BUDGET_MS_ANDROID = 6;
 
-/** Retain the entire 30-second recording at 22050 Hz / 512 samples per hop. */
-export const SPECTROGRAM_MAX_COLUMNS = 1300;
+/** Retain the entire 60-second recording at 22050 Hz / 512 samples per hop. */
+export const SPECTROGRAM_MAX_COLUMNS = 2600;
 
 /**
  * Live recording shows this many time slices across the full width

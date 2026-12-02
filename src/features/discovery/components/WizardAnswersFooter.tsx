@@ -22,12 +22,10 @@ type Props = {
   editLabel: string;
   cantFindTitle: string;
   cantFindBody: string;
-  addManuallyLabel: string;
   reportLabel: string;
   answersTitle: string;
   answersSubtitle: string;
   onEdit: (question: WizardQuestion) => void;
-  onAddManually: () => void;
   onReport: () => void;
   /** When true, cant-find block is rendered elsewhere (e.g. pinned footer). */
   hideCantFind?: boolean;
@@ -36,18 +34,11 @@ type Props = {
 export function WizardCantFindSection({
   cantFindTitle,
   cantFindBody,
-  addManuallyLabel,
   reportLabel,
-  onAddManually,
   onReport,
 }: Pick<
   Props,
-  | "cantFindTitle"
-  | "cantFindBody"
-  | "addManuallyLabel"
-  | "reportLabel"
-  | "onAddManually"
-  | "onReport"
+  "cantFindTitle" | "cantFindBody" | "reportLabel" | "onReport"
 >) {
   const theme = useTheme();
 
@@ -66,16 +57,6 @@ export function WizardCantFindSection({
       >
         {cantFindBody}
       </Text>
-      <TouchableOpacity
-        onPress={onAddManually}
-        activeOpacity={0.85}
-        style={[
-          styles.addButton,
-          { backgroundColor: theme.colors.primaryCTA },
-        ]}
-      >
-        <Text style={styles.addButtonLabel}>{addManuallyLabel}</Text>
-      </TouchableOpacity>
       <TouchableOpacity onPress={onReport} hitSlop={8} style={styles.reportWrap}>
         <Text style={[styles.report, { color: theme.colors.primaryCTA }]}>
           {reportLabel}
@@ -90,12 +71,10 @@ export function WizardAnswersFooter({
   editLabel,
   cantFindTitle,
   cantFindBody,
-  addManuallyLabel,
   reportLabel,
   answersTitle,
   answersSubtitle,
   onEdit,
-  onAddManually,
   onReport,
   hideCantFind = false,
 }: Props) {
@@ -192,9 +171,7 @@ export function WizardAnswersFooter({
         <WizardCantFindSection
           cantFindTitle={cantFindTitle}
           cantFindBody={cantFindBody}
-          addManuallyLabel={addManuallyLabel}
           reportLabel={reportLabel}
-          onAddManually={onAddManually}
           onReport={onReport}
         />
       )}
@@ -303,22 +280,9 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     letterSpacing: -0.16,
   },
-  addButton: {
-    marginTop: 8,
-    alignSelf: "stretch",
-    height: 48,
-    borderRadius: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addButtonLabel: {
-    fontFamily: FONTS.bold,
-    fontSize: 16,
-    lineHeight: 16,
-    color: "#FFFFFF",
-  },
   reportWrap: {
     alignSelf: "center",
+    marginTop: 8,
     paddingVertical: 8,
   },
   report: {

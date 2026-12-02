@@ -10,6 +10,10 @@ describe("soundRecording.constants", () => {
     expect(MIN_SOUND_RECORDING_SECONDS).toBe(9);
   });
 
+  it("caps recording at 60 seconds for a compulsory 9/18/27 crop", () => {
+    expect(MAX_SOUND_RECORDING_SECONDS).toBe(60);
+  });
+
   it("formats guidance copy from the configured minimum", () => {
     expect(formatMinRecordingLengthMessage()).toBe(
       "Please record at least 9 seconds"

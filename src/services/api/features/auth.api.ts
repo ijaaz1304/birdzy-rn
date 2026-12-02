@@ -251,11 +251,13 @@ export const authApi = {
       const body = (await res.json().catch(() => ({}))) as GuestLoginResponse;
       if (!res.ok) {
         throw new ApiException(
-          (body as any)?.message ||
-            (body as any)?.reason ||
+          (body as any)?.reason ||
+            (body as any)?.message ||
             res.statusText ||
             "Guest login failed",
-          res.status
+          res.status,
+          undefined,
+          body
         );
       }
       return body;

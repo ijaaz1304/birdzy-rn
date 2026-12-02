@@ -126,7 +126,6 @@ export const HOME_STRINGS = {
       cantFindTitle: "Still can’t find your bird?",
       cantFindBody:
         "Let Birdzy know. The bird you're seeing may not be in our database yet. Your response will help improve Birdzy's accuracy.",
-      addManually: "Add bird manually",
       reportNoMatches: "Report no matches",
       reportTitle: "Report no matches",
       reportDescription:

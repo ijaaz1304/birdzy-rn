@@ -296,6 +296,9 @@ export function BirdSoundsSection({
   textPrimary,
   textSecondary,
   surfaceSecondary,
+  /** When set with onTogglePlay, shares exclusive playback with other screen sound icons. */
+  playingId: controlledPlayingId,
+  onTogglePlay,
 }: {
   soundUrls: string[];
   userCapturedSounds?: string[];
@@ -305,8 +308,12 @@ export function BirdSoundsSection({
   textPrimary: string;
   textSecondary: string;
   surfaceSecondary: string;
+  playingId?: string | null;
+  onTogglePlay?: (id: string, url: string) => void;
 }) {
-  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [localPlayingId, setLocalPlayingId] = useState<string | null>(null);
+  const isControlled = typeof onTogglePlay === "function";
+  const playingId = isControlled ? controlledPlayingId ?? null : localPlayingId;
   const allUrls = useMemo(
     () => [...soundUrls, ...(userCapturedSounds ?? [])],
     [soundUrls, userCapturedSounds]
@@ -335,32 +342,37 @@ export function BirdSoundsSection({
 
   useFocusEffect(
     useCallback(() => {
+      if (isControlled) return undefined;
       return () => {
-        setPlayingId(null);
+        setLocalPlayingId(null);
         void soundRecordingService.stopPlayback();
       };
-    }, [])
+    }, [isControlled])
   );
 
   const togglePlay = useCallback(
     async (id: string, url: string) => {
-      if (playingId === id) {
-        setPlayingId(null);
+      if (isControlled) {
+        onTogglePlay?.(id, url);
+        return;
+      }
+      if (localPlayingId === id) {
+        setLocalPlayingId(null);
         void soundRecordingService.stopPlayback();
         return;
       }
-      setPlayingId(id);
+      setLocalPlayingId(id);
       try {
         await soundRecordingService.play(url, {
           onEnd: () => {
-            setPlayingId((current) => (current === id ? null : current));
+            setLocalPlayingId((current) => (current === id ? null : current));
           },
         });
       } catch {
-        setPlayingId((current) => (current === id ? null : current));
+        setLocalPlayingId((current) => (current === id ? null : current));
       }
     },
-    [playingId]
+    [isControlled, localPlayingId, onTogglePlay]
   );
 
   if (items.length === 0) return null;

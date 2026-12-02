@@ -10,7 +10,7 @@ jest.mock("../../src/services/audio/soundIdentifyRecording.service", () => ({
     isFallbackRecorderActive: jest.fn(() => false),
     startRecording: jest.fn(),
     stopRecording: jest.fn(),
-    elapsedRecordingSeconds: jest.fn(() => 30),
+    elapsedRecordingSeconds: jest.fn(() => 60),
     getSpectrogramColumns: jest.fn(() => []),
     stopNativeCapture: jest.fn(),
     finalizeRecordingFile: jest.fn(() => Promise.resolve("file:///bird.wav")),
@@ -57,7 +57,7 @@ it("can stop a second recording on the same screen", async () => {
     soundIdentifyRecordingService.finalizeRecordingFile
   ).toHaveBeenCalledTimes(2);
 });
-it("automatically finalizes at the 30 second limit", async () => {
+it("automatically finalizes at the 60 second limit", async () => {
   jest.useFakeTimers({ doNotFake: ["setImmediate"] });
   await act(async () => {
     await api.beginRecording();
@@ -66,7 +66,7 @@ it("automatically finalizes at the 30 second limit", async () => {
     jest.advanceTimersByTime(1000);
     await new Promise<void>((resolve) => setImmediate(resolve));
   });
-  expect(completed).toHaveBeenCalledWith("file:///bird.wav", 30, []);
+  expect(completed).toHaveBeenCalledWith("file:///bird.wav", 60, []);
 });
 
 it("cancels pending microphone startup when the app backgrounds", async () => {

@@ -1,5 +1,22 @@
 # Birdzy — handover change history
 
+## 2026-12-02 — Sound note card shows after Continue (including empty)
+
+- After Save recording → note popup → Continue, Possible Matches and Sound No Match now always show the Figma note field (8913:91056 / 10196:67341). Empty notes keep the white bordered card with “Add a note here”; filled notes show the text. Tap opens the existing Add note popup to edit.
+- Docs: FLOWS. Validation: TypeScript/lint on touched files; device visual not run; owner unassigned.
+
+## 2026-12-02 — Guest login recovers from stale guestId
+
+- Continue as guest failed when a persisted/invalid `guestId` hit `POST /auth/guest-login` (`Guest Not Found`, HTTP 500). Store now clears that id and retries once with `{}` to create a new guest. Guest response mapping requires `token` / `guestId` / `guest`. `resetToPostAuthOnboarding` uses the root navigation ref (or walks parents) so AuthStack/Onboarding both reach PostAuthOnboarding.
+- Docs: API_AUTH, FLOWS. Validation: probed live `birds-api` empty body → 200, bad guestId → Guest Not Found; Jest `guestLoginRecovery` passed. Device Continue-as-guest walkthrough not run; owner unassigned.
+
+## 2026-12-02 — Remove Add bird manually; 60s sound crop rules; mute sound icons
+
+- Removed the wizard Possible Matches **Add bird manually** CTA and its Catalogue SearchFilter navigation; cant-find copy and Report no matches remain.
+- Sound identification recording max is **60 seconds** again. Crop to **9 / 18 / 27s** is compulsory in both themes (no full-recording identify path); identify always sends `startTime` + `duration` (max 27s). Spectrogram retention raised for the 60s window.
+- Catalogue/search speaker and Bird Details name speaker start **muted**; tap unmutes. Dark catalogue icons were inverted and are corrected. Bird Details name speaker and Sounds section share one exclusive `playingId` so only one clip is unmuted at a time.
+- Docs: FLOWS, QA_AND_OPERATIONS, DEVELOPMENT, HANDOVER_60_DAYS, sound-recording-device-qa. Validation: focused Jest passed for wizard/sound possible-matches filters, sound crop, constants, timer, and 60s recording lifecycle; handover doc checker passed. One unrelated photo Top 5 flow test timed out once under the full suite. Native/device mic and visual mute acceptance not run; owner unassigned.
+
 ## 2026-12-01 — Remove play control under Top 5 / sound match View Details
 
 - Sound Possible Matches cards that reuse `TopFiveMatchCard` no longer show a play button below View Details. Timestamp/place metadata remains; Sample / My Recording playback is unchanged.

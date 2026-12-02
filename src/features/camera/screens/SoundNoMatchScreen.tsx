@@ -37,6 +37,7 @@ import { CameraStackParamList } from "../../../navigation/types";
 import { FindYourBirdBackground } from "../../bird-personality/components/FindYourBirdBackground";
 import { IdentificationLocationBanner } from "../components/IdentificationLocationBanner";
 import { SoundSampleCard } from "../components/SoundSampleCard";
+import { SoundRecordingNoteCard } from "../components/SoundRecordingNoteCard";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
@@ -74,6 +75,8 @@ export const SoundNoMatchScreen: React.FC = () => {
   const [showReportModal, setShowReportModal] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
   const [savingRecording, setSavingRecording] = useState(false);
+  const [recordingNote, setRecordingNote] = useState("");
+  const [savedToUnknown, setSavedToUnknown] = useState(false);
 
   const { playingId, toggleSound } = useCatalogueCardSound();
   const {
@@ -180,6 +183,8 @@ export const SoundNoMatchScreen: React.FC = () => {
           note,
           imageUrls,
         });
+        setRecordingNote(note);
+        setSavedToUnknown(true);
         setShowAddNote(false);
         showToast(copy.savedToUnknown, "success");
       } catch (error) {
@@ -349,6 +354,13 @@ export const SoundNoMatchScreen: React.FC = () => {
                 </View>
               ) : null}
 
+              {savedToUnknown ? (
+                <SoundRecordingNoteCard
+                  note={recordingNote}
+                  onPressEdit={() => setShowAddNote(true)}
+                />
+              ) : null}
+
               <View style={styles.emptyWrap}>
                 <AppImage
                   source={Images.soundLibraryEmptyBird}
@@ -449,6 +461,7 @@ export const SoundNoMatchScreen: React.FC = () => {
       />
       <AddSoundNotePopup
         visible={showAddNote}
+        initialNote={recordingNote}
         busy={savingRecording}
         onClose={() => {
           if (!savingRecording) setShowAddNote(false);

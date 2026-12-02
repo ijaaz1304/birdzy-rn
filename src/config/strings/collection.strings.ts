@@ -214,8 +214,8 @@ export const COLLECTION_STRINGS = {
       playA11y: "Play recording",
       pauseA11y: "Pause recording",
     },
-    nameSoundA11y: "Play bird sound",
-    nameSoundStopA11y: "Stop bird sound",
+    nameSoundA11y: "Unmute bird sound",
+    nameSoundStopA11y: "Mute bird sound",
     overview: {
       size: "Size",
       colors: "Colors",

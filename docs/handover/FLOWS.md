@@ -8,11 +8,13 @@ Read each flow as **trigger → visible steps → result → recovery**. Use the
 
 1. Cold start initializes providers, persisted state, app configuration and session/bootstrap work.
 2. The entry navigator selects onboarding, an auth route, post-onboarding or the main app according to saved state.
-3. Login, sign-up/social sign-in or the configured guest path establishes the current identity.
+3. Login, sign-up/social sign-in or the configured guest path establishes the current identity. Continue as guest then opens PostAuthOnboarding.
 4. Resume a deferred route only after its authentication requirements are resolved.
 5. Logout/account changes must clear account-specific state, pending navigation and cached private data.
 
-**Recovery to demonstrate:** expired session, slow auth hydration, offline launch, cancelled sign-in, password reset link, guest promotion, logout and a second account.
+**Guest recovery (2026-12-02):** If a stored `guestId` is unknown to the API (`Guest Not Found`), the app clears it and creates a new guest once, then continues to PostAuthOnboarding.
+
+**Recovery to demonstrate:** expired session, slow auth hydration, offline launch, cancelled sign-in, password reset link, guest promotion, logout and a second account, Continue as guest with a stale guestId.
 
 Evidence: [App.tsx](../../App.tsx); [src/features/auth/auth.store.ts](../../src/features/auth/auth.store.ts); [src/navigation/RootNavigator.tsx](../../src/navigation/RootNavigator.tsx).
 
@@ -69,7 +71,9 @@ From Home, tap Identify by sound. The microphone permission popup stays on the c
 
 **Acceptance/recovery:** Test microphone denial, zero-length audio, interrupted recording, playback cleanup, no match, and saving the user recording.
 
-Evidence: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx).
+**Note after save (2026-12-02):** Save recording opens Add note. Continue (with or without text) keeps a Note card on Possible Matches / No Match — empty shows “Add a note here”; edit reopensthe popup.
+
+Evidence: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx); [src/features/camera/components/SoundRecordingNoteCard.tsx](../../src/features/camera/components/SoundRecordingNoteCard.tsx).
 
 ## Step-by-step identification
 
@@ -184,9 +188,13 @@ Wishlist add/remove actions use toast feedback without confirmation popups. Succ
 
 Birdzy’s inline location suggestions occupy layout space beneath the input, keeping rows inside their parent touch bounds on iOS and Android. Selecting a suggestion commits its label and coordinates before blurring the input and dismissing the keyboard. Current-location and recent-location choices remain available below the list. Device acceptance remains open.
 
+## 2026-12-02 — Sound recording window, compulsory crop, mute icons
+
+Sound identification allows up to **60 seconds** of recording. After stop, users must pick a **9 / 18 / 27s** crop (both themes default to the shortest available chip; clearing the chip is disabled). Identify always sends crop `startTime` + `duration` (max 27s); the full file may still be longer. Wizard Possible Matches no longer offers **Add bird manually**. Catalogue/search and Bird Details speaker controls start muted; tapping one unmutes it and mutes any other sound icon on that screen.
+
 ## 2026-12-01 — Sound recording maximum and crop markers
 
-Sound identification now has a 30-second maximum. The auto-finalize interval reads the latest callback through a ref instead of restarting when error callbacks change during renders. The displayed timer and returned duration are capped; JS PCM retention and Android native PCM retention are bounded to 30 seconds (native dependency patch requires a rebuild). Pause/resume retains the same session budget. Both red crop markers now extend to the graph height and stay inside its left/right bounds. Large-file loading investigation/testing was deferred at the user’s request.
+Sound identification previously used a 30-second maximum (superseded 2026-12-02 by the 60-second window + compulsory crop above). The auto-finalize interval reads the latest callback through a ref instead of restarting when error callbacks change during renders. The displayed timer and returned duration are capped; JS/Android PCM retention bounds follow the configured max. Pause/resume retains the same session budget. Both red crop markers extend to the graph height and stay inside its left/right bounds.
 
 ## 2026-12-01 — Sound crop playback line
 
@@ -205,7 +213,7 @@ Photo, sound and wizard result cards share the press/scroll behavior; existing r
 
 ## 2026-12-01 — Sound library, wizard and Back recovery
 
-- Sound recording status says **Listening for birds...**. Captures keep the existing 9-second minimum / 30-second maximum. A second recording on the same screen resets its stop guard. Back cancels pending startup/finalization; late completion cannot reopen crop. Recording timestamps reset for each new session.
+- Sound recording status says **Listening for birds...**. Captures keep the existing 9-second minimum / **60-second** maximum, then require a 9/18/27s crop before identify. A second recording on the same screen resets its stop guard. Back cancels pending startup/finalization; late completion cannot reopen crop. Recording timestamps reset for each new session.
 - Photo/sound/wizard results navigate as soon as the response is ready; database thumbnails load independently. The old hidden-image decode wait (up to five additional seconds) is removed. Sound results retain both returned audio and image URLs.
 - Photo Top 5, sound and wizard match cards open **BirdDetails inside CameraStack**, with BirdSounds registered there too. Explore details also register **BirdSounds** in ExploreStack so View all sounds works and Back returns to the same bird. Back from Camera details pops to the original results instance, preserving the sound graph, recording, answers and scroll position. An unsaved sound result carries its recording to the Sample / My Recording row in details. Native swipe Back uses the same stack history.
 - Results opened from Unknown retain their **Home → AudioGallery** origin, including no-match retries. Wizard results return to StepByStep to review answers; **Back while editing an answer cancels the edit** and returns to the existing results without starting another analysis. Results with no stack history recover to Home. Only the focused screen registers a custom Android Back handler; a library menu consumes Back to close itself first.
@@ -213,7 +221,7 @@ Photo, sound and wizard result cards share the press/scroll behavior; existing r
 - Step-by-step analysis requires a finite wizard location; Skip without a location no longer posts invented `0,0` coordinates. Continue stays disabled until location has coordinates; missing location surfaces a clear analyze failure.
 - Match-card carousels pause during drag/momentum and resume when the list settles (a card already touched still honors its permanent manual-interaction stop). Initial/batch/window rendering is bounded; prefetch only warms the first five thumbnails.
 - Bird Sound Library reloads on focus and ignores stale load responses after leaving. **Identified** opens its saved specimen details; **Unknown** opens sound identification. Unknown Rename updates the saved specimen common name. Delete loads the latest specimen and PATCHes only its `userCapturedSounds`, removing the selected URL after server success. It never deletes the bird or other clips; a failed/missing-owner delete remains visible with an error. Menus render in the screen rather than overlapping a native confirmation modal. Undo on a newly saved unknown recording deletes that newly created specimen before dismissing the saved state.
-- Wizard current-location selection displays the resolved place in its row, with loading and failure recovery. Today/past dates are selectable; future dates and forward navigation beyond the current month are disabled, with a store-level date guard. Catalogue/search details, including Add bird manually, expose Add to Wishlist.
+- Wizard current-location selection displays the resolved place in its row, with loading and failure recovery. Today/past dates are selectable; future dates and forward navigation beyond the current month are disabled, with a store-level date guard. Catalogue/search details expose Add to Wishlist (the former Add bird manually CTA is removed).
 - Language onboarding is excluded at the user's explicit request; existing onboarding is unchanged.
 
 Implementation is source/test verified. Physical microphone, live gallery writes, light/dark visual geometry and release scrolling/FPS still need device acceptance; see QA_AND_OPERATIONS.md.

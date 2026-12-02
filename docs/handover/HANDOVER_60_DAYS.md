@@ -259,6 +259,7 @@ Implemented the applicable crop, review/report/menu and saved-photo fixes from 9
 - 2026-12-01: Implemented step-by-step custom-location suggestion touch-bound fix and commit-before-blur ordering. Owner unassigned: verify first-tap selection with keyboard open on iOS/Android, including scrolling and light/dark appearance. Device validation not performed.
 
 - 2026-12-01: Implemented 30-second sound maximum, stable auto-finalize timer, bounded PCM retention, and full-height inset red crop markers. Owner unassigned: accept real microphone stop/export, pause/resume, and graph alignment on both platforms after a native rebuild. Large-file loading checks deferred by request.
+- 2026-12-02: Recording max restored to 60s with compulsory 9/18/27s crop (max identify clip 27s); Add bird manually removed; catalogue/details sound icons start muted with exclusive unmute. Owner unassigned: device mic + mute exclusivity acceptance.
 
 - 2026-12-01: Added Top 5-style playback tracking to recorded-sound crop preview, including nonzero selection starts. Owner unassigned: accept real-device playback line position, stop/replay and crop changes in light/dark on iOS and Android.
 

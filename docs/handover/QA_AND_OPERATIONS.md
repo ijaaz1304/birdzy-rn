@@ -146,7 +146,7 @@ Requester checklist (both platforms and themes):
 - [ ] Catalogue/search/wishlist/all collection variants/explore/other apps: normal and large-text column changes, long names, empty/error/loading, last items, filters and star actions. Confirm no half-width cards in one-column mode or FlatList column-change errors.
 - [ ] Bird details: long names/facts, overview tabs, range/map sections, sound library and recording labels. Swipe a nonfirst image, resize or change display settings, refresh to fewer images, then verify arrows/dots/current photo agree.
 - [ ] Camera/microphone/location/photo permissions: explanation and both actions at large text; keyboard where applicable; close/back/gallery stay reachable. Camera tip grid and standalone popup content must scroll on short windows.
-- [ ] Sound: idle/record/pause/resume/processing, crop/full recording, denied mic, no-match/retry/save-note and audio gallery. Check long location/metadata, play/pause/timer and cropped waveform gestures inside scrolling content.
+- [ ] Sound: idle/record/pause/resume/processing, compulsory 9/18/27s crop (no full-recording identify), denied mic, no-match/retry/save-note and audio gallery. Check long location/metadata, mute/unmute exclusivity, play/pause/timer and cropped waveform gestures inside scrolling content.
 - [ ] Forms/sheets: feedback/report/create/rename/move/add collection/custom location with keyboard, multiline errors and long input. Verify focused field, final error, primary action and close stay reachable; custom keyboard lifts must not be doubled.
 - [ ] Device rotation/window resize where reachable, Android gesture/three-button bars, cutouts, tablet column and safe insets. Background art fills its current host; map/preview/crop geometry remains consistent.
 
@@ -244,7 +244,7 @@ Open Identify by Sound from Home and the Identify chooser in Dark. Check the nig
 
 Record a clip longer than 27 seconds and inspect both the in-place crop phase and standalone SoundCrop route in Dark: whole recording initially selected, all available duration chips, 100-point spectrogram, red frame/grips, teal endpoint labels, real timestamp/location and sticky Identify CTA. Select 9/18/27 seconds; drag the fixed window to both ends and confirm bounds/labels. Tap the selected chip to restore full. Tap the spectrogram to preview/pause; verify taps do not move selection and drags do not accidentally trigger playback. Check screen-reader play/pause action, analyzing/disabled states and long/short clips with fewer available chips.
 
-Verify Identify sends either the full recording or the selected start/duration through the existing flow, and still handles no-bird/noise/limit states. Confirm real PCM spectrogram content, safe areas and short/tablet layouts. Compare Light default selection, center play control and crop behavior with the previous build. Automated crop/finalization/timer tests do not establish physical-device gesture/audio acceptance.
+Verify Identify always sends selected crop start/duration (9/18/27s, never omit crop / never >27s), and still handles no-bird/noise/limit states. Confirm real PCM spectrogram content for up to 60s recordings, safe areas and short/tablet layouts. Confirm both themes require a crop chip before Identify. Automated crop/finalization/timer tests do not establish physical-device gesture/audio acceptance.
 
 
 ### Dark crop location-card follow-up — 20 November 2026

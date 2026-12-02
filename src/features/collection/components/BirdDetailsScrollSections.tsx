@@ -168,6 +168,9 @@ type Props = {
   textSecondary: string;
   surfacePrimary: string;
   surfaceSecondary: string;
+  /** Shared exclusive sound playback with the name-row speaker. */
+  soundPlayingId?: string | null;
+  onToggleSoundPlay?: (id: string, url: string) => void;
 };
 
 function TaxonomyRows({
@@ -768,6 +771,8 @@ export const BirdDetailsScrollSections: React.FC<Props> = ({
   textSecondary,
   surfacePrimary,
   surfaceSecondary,
+  soundPlayingId,
+  onToggleSoundPlay,
 }) => {
   const insets = useSafeAreaInsets();
   const navigation =
@@ -877,6 +882,8 @@ export const BirdDetailsScrollSections: React.FC<Props> = ({
             textPrimary={textPrimary}
             textSecondary={textSecondary}
             surfaceSecondary={surfaceSecondary}
+            playingId={soundPlayingId}
+            onTogglePlay={onToggleSoundPlay}
           />
         ) : null}
         <BirdRecordSoundCtaNav

@@ -39,7 +39,6 @@ import {
   defaultSoundCropChip,
   formatSoundCropActionLabel,
   formatSoundStamp,
-  isFullSoundCrop,
   isSoundCropChipAvailable,
   resolveSoundCropWindow,
   type SoundCropDuration,
@@ -104,7 +103,7 @@ export function SoundRecordingCropContent({
   } = useSoundIdentificationFlow(navigation, { onRetrySound });
 
   const [chip, setChip] = useState<SoundCropDuration | null>(() =>
-    isDark ? null : defaultSoundCropChip(durationSec)
+    defaultSoundCropChip(durationSec)
   );
   const [startSec, setStartSec] = useState(0);
 
@@ -120,23 +119,25 @@ export function SoundRecordingCropContent({
 
   const selectChip = (next: SoundCropDuration) => {
     if (isAnalyzing || !isSoundCropChipAvailable(next, durationSec)) return;
-    setChip(isDark && chip === next ? null : next);
+    setChip(next);
     setStartSec(0);
   };
 
-  const canIdentify = meetsMinRecordingDuration(durationSec);
+  const canIdentify =
+    meetsMinRecordingDuration(durationSec) &&
+    chip != null &&
+    isSoundCropChipAvailable(chip, durationSec);
 
   const goIdentify = () => {
-    if (!canIdentify || isAnalyzing) return;
+    if (!canIdentify || isAnalyzing || chip == null) return;
     void soundRecordingService.stopPlayback();
     setPreviewing(false);
-    const usingFull = !chip || isFullSoundCrop(windowSec, durationSec);
     void startIdentification({
       audioUri,
-      audioDurationSec: usingFull ? durationSec : windowSec,
+      audioDurationSec: windowSec,
       recordedAt,
-      cropStartSec: usingFull ? undefined : clampedStart,
-      cropDurationSec: usingFull ? undefined : windowSec,
+      cropStartSec: clampedStart,
+      cropDurationSec: windowSec,
     });
   };
 
@@ -193,7 +194,7 @@ export function SoundRecordingCropContent({
     : formatSoundCropActionLabel(
         windowSec,
         durationSec,
-        copy.useFullRecording,
+        copy.useCroppedRecording,
         copy.useCroppedRecording
       );
 

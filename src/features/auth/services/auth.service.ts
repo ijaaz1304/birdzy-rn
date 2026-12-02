@@ -294,8 +294,14 @@ class AuthService {
 
       if (response.error) {
         throw new ApiException(
-          response.message || AUTH_STRINGS.errors.guestLoginFailed
+          response.reason ||
+            response.message ||
+            AUTH_STRINGS.errors.guestLoginFailed
         );
+      }
+
+      if (!response.token || !response.guestId || !response.guest) {
+        throw new ApiException(AUTH_STRINGS.errors.guestLoginFailed);
       }
 
       return {

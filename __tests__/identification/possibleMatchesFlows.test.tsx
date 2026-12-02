@@ -183,7 +183,7 @@ it("wizard Possible Matches uses new cards without truncating results or removin
   expect(tree.root.findAllByType(TopFiveMatchCard).length).toBeGreaterThan(0);
   const footer = tree.root.findByType("WizardAnswersFooter" as never);
   expect(footer.props.onReport).toEqual(expect.any(Function));
-  expect(footer.props.onAddManually).toEqual(expect.any(Function));
+  expect(footer.props.onAddManually).toBeUndefined();
 });
 it("sound Possible Matches keeps save/report actions and omits per-card play under View Details", async () => {
   await mount({ fromSound: true, audioUri: "file:///recording.m4a" });

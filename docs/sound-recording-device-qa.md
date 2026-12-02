@@ -57,8 +57,9 @@ Simulator/emulator mic behavior is not sufficient.
 
 ### Duration stress
 
-- [ ] **30 s** recording — spectrogram smooth, no crash, stop works
-- [ ] **30 s** auto-stop or manual stop at cap — no crash, valid file
+- [ ] **60 s** recording — spectrogram smooth, no crash, stop works
+- [ ] **60 s** auto-stop or manual stop at cap — no crash, valid file
+- [ ] Crop required: Identify disabled / blocked without 9/18/27s chip; max identify window 27s
 
 ### Environments
 
@@ -130,7 +131,7 @@ Source validation: TypeScript and targeted lint passed; recordingTimer and sound
 ## Dark crop design acceptance — 20 November 2026
 
 - [ ] Compare Figma 9380:171133: compact copy/chips, 100-point spectrogram, red frame/grips, timestamp/location and Identify CTA.
-- [ ] Confirm Dark begins with full recording; duration selection and same-chip reset work. Drag the fixed window to each boundary, then preview the selected audio by tapping the spectrogram.
+- [ ] Confirm both themes start with the shortest available crop chip (compulsory). Duration selection cannot clear to full. Drag the fixed window to each boundary, then preview the selected audio by tapping the spectrogram.
 - [ ] Check tap/drag arbitration, screen-reader play/pause, disabled/analyzing states and the exact crop range sent for identification.
 - [ ] Repeat via SoundIdentify's in-place crop and the standalone SoundCrop route, then check Light's existing default and overlay play control.
 
@@ -139,10 +140,10 @@ Source checks: 4 crop/finalization/timer/constants suites / 15 tests passed; Typ
 
 ## 2026-12-01 — Functional regression acceptance (open)
 
-Automated checks cover repeated sessions/30-second finalization, cancellation while starting/finalizing, recording-preserving detail navigation, carousel pause/resume, gallery mutations and calendar restrictions. This is not physical-device sign-off.
+Automated checks cover repeated sessions/60-second finalization, cancellation while starting/finalizing, recording-preserving detail navigation, carousel pause/resume, gallery mutations and calendar restrictions. This is not physical-device sign-off.
 
 - [ ] Record → crop → identify → View Details: Sample / My Recording plays; header and system/swipe Back return to the same sound results, graph and list position. Repeat with no prior camera history.
-- [ ] Record twice without leaving the screen: both stop at 30 seconds and export playable audio. Pause/resume and Back during permission/startup/finalization must leave no microphone activity or late navigation.
+- [ ] Record twice without leaving the screen: both stop at 60 seconds and export playable audio. Pause/resume and Back during permission/startup/finalization must leave no microphone activity or late navigation.
 - [ ] Check red markers at both track boundaries and during dragging in light/dark; markers and playback line remain above the graph and inside its frame.
 - [ ] Open Identified → saved detail. Open Unknown → identify → detail → Back → results → Back → library; repeat through no-match/retry.
 - [ ] Delete an unknown clip from its menu and swipe action, then reload/relaunch: it remains absent, while its bird and other recordings remain. Server error leaves it present. Rename survives reload; menu stays inside the screen and Back closes it.

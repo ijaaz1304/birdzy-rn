@@ -51,7 +51,7 @@ describe("recordingTimer", () => {
   });
 
   it("detects max duration", () => {
-    expect(isRecordingOverMaxDuration(29)).toBe(false);
-    expect(isRecordingOverMaxDuration(30)).toBe(true);
+    expect(isRecordingOverMaxDuration(59)).toBe(false);
+    expect(isRecordingOverMaxDuration(60)).toBe(true);
   });
 });

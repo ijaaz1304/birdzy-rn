@@ -147,7 +147,7 @@ export const CAMERA_STRINGS = {
     enableLocation: "Improve results by enabling location.",
     noLocation: "No location",
     cropBody:
-      "Your recording is ready. If needed, crop the recording to focus on the bird sound and improve identification accuracy.",
+      "Crop your recording to 9s, 18s, or 27s so we can focus on the bird sound. The selected clip is required before identification.",
     crop9s: "9s",
     crop18s: "18s",
     crop27s: "27s",
@@ -155,7 +155,7 @@ export const CAMERA_STRINGS = {
     analysing: "Analyzing...",
     preparingMatches: "Preparing your top matches...",
     useFullRecording: "Use full recording",
-    useCroppedRecording: "Use cropped-recording",
+    useCroppedRecording: "Use cropped recording",
     locationSpottedPrefix: "The location where you spotted this bird is ",
     statusListening: "Listening for birds...",
     statusSearching: "Listening for birds...",
@@ -177,6 +177,8 @@ export const CAMERA_STRINGS = {
     addNoteSubtitle:
       "Add a note to help you remember details about this recording.",
     addNotePlaceholder: "Add your note here",
+    /** Empty saved-note card body (Figma 10196:67341). */
+    noteEmptyPlaceholder: "Add a note here",
     addNoteContinue: "Continue",
     noteLabel: "Note",
     savedToUnknown: "Recording saved to Unknown.",
