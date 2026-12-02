@@ -34,16 +34,24 @@ const LABEL_GREY = "#E7E7E7";
 
 export interface BirdOfTheDayModalProps {
   visible: boolean;
+  birdId?: string;
+  /** @deprecated Prefer birdId */
   mushroomId?: string;
-  mushroomName: string;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
+  mushroomName?: string;
   scientificName?: string;
   price?: string;
+  birdImage?: string | ImageSourcePropType;
+  /** @deprecated Prefer birdImage */
   mushroomImage?: string | ImageSourcePropType;
-  /** Resolved carousel URLs when `mushroomImage` is missing or stale. */
+  /** Resolved carousel URLs when birdImage is missing or stale. */
+  birdImageUrls?: string[];
+  /** @deprecated Prefer birdImageUrls */
   mushroomImageUrls?: string[];
   canonicalName?: string;
   onClose: () => void;
-  /** Premium: cycle to next mushroom of the day. */
+  /** Premium: cycle to next bird of the day. */
   onRefresh?: () => void;
   /** Free: close modal then show upgrade sheet (parent). */
   onFreeRefreshBlocked?: () => void;
@@ -55,11 +63,15 @@ export interface BirdOfTheDayModalProps {
 
 export const BirdOfTheDayModal = ({
   visible,
+  birdId,
   mushroomId,
+  birdName,
   mushroomName,
   scientificName,
   price,
+  birdImage,
   mushroomImage,
+  birdImageUrls,
   mushroomImageUrls,
   canonicalName,
   onClose,
@@ -70,6 +82,10 @@ export const BirdOfTheDayModal = ({
   isPremium = false,
   isRefreshing = false,
 }: BirdOfTheDayModalProps) => {
+  const resolvedBirdId = birdId ?? mushroomId;
+  const resolvedBirdName = birdName ?? mushroomName ?? "";
+  const resolvedBirdImage = birdImage ?? mushroomImage;
+  const resolvedBirdImageUrls = birdImageUrls ?? mushroomImageUrls;
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [measuredFooterHeight, setMeasuredFooterHeight] = useState(0);
@@ -117,7 +133,7 @@ export const BirdOfTheDayModal = ({
     if (!visible) {
       setMeasuredFooterHeight(0);
     }
-  }, [visible, scientificName, price, mushroomName, showRefresh]);
+  }, [visible, scientificName, price, resolvedBirdName, showRefresh]);
 
   const ctaBg = isDark
     ? SUBSCRIPTION_COLORS.CTA_PRIMARY_DARK
@@ -135,22 +151,22 @@ export const BirdOfTheDayModal = ({
 
   const heroUris = useMemo(() => {
     const explicit =
-      typeof mushroomImage === "string"
-        ? mushroomImage
-        : mushroomImage &&
-            typeof mushroomImage === "object" &&
-            "uri" in mushroomImage &&
-            typeof mushroomImage.uri === "string"
-          ? mushroomImage.uri
+      typeof resolvedBirdImage === "string"
+        ? resolvedBirdImage
+        : resolvedBirdImage &&
+            typeof resolvedBirdImage === "object" &&
+            "uri" in resolvedBirdImage &&
+            typeof resolvedBirdImage.uri === "string"
+          ? resolvedBirdImage.uri
           : undefined;
     const uris = resolveBirdHeroImageUrls(
       canonicalName,
-      mushroomImageUrls,
+      resolvedBirdImageUrls,
       scientificName,
       explicit
     );
     return uris;
-  }, [mushroomImage, mushroomImageUrls, canonicalName, scientificName]);
+  }, [resolvedBirdImage, resolvedBirdImageUrls, canonicalName, scientificName]);
 
   const specimenSource = heroUris[0]
     ? { uri: heroUris[0] }
@@ -236,7 +252,7 @@ export const BirdOfTheDayModal = ({
             ]}
           >
             <GlowingWaveSpecimenCard
-              key={mushroomId ?? mushroomName}
+              key={resolvedBirdId ?? resolvedBirdName}
               imageSource={specimenSource}
               imageUris={heroUris}
               animate={visible}
@@ -269,7 +285,7 @@ export const BirdOfTheDayModal = ({
                     style={[styles.commonName, { color: labelColor }]}
                     numberOfLines={1}
                   >
-                    {mushroomName}
+                    {resolvedBirdName}
                   </RNText>
                   <View
                     style={[styles.dividerLine, { backgroundColor: labelColor }]}

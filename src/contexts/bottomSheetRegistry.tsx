@@ -55,7 +55,7 @@ export function getDefaultSheetRegistry(): Record<
       <AddToCollectionBottomSheet
         visible={props.visible}
         onClose={props.onClose}
-        mushroomId={props.mushroomId as string}
+        birdId={(props.birdId ?? props.mushroomId) as string}
         refreshTrigger={props.refreshTrigger}
         onConfirm={
           (props.onConfirm as (collectionId: string) => void | undefined) ??

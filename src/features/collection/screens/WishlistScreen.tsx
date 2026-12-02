@@ -523,7 +523,7 @@ export const WishlistScreen: React.FC = () => {
           setSelectedItem(null);
         }}
         onConfirm={handleConfirmRemove}
-        mushroomName={selectedItem?.name}
+        birdName={selectedItem?.name}
       />
     </>
   );

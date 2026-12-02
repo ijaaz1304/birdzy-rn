@@ -1,6 +1,6 @@
 /**
  * Selected-photo review before identification.
- * Ported Figma reference: Mushroom App — "1 photo" (11698:77261) and "2 photos preview" (11739:19406).
+ * Ported Figma reference: Bird Identifier — "1 photo" (11698:77261) and "2 photos preview" (11739:19406).
  */
 import React from "react";
 import {

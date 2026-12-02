@@ -1,6 +1,9 @@
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { Alert } from "react-native";
+jest.mock("../../src/hooks/useToast", () => ({
+  useToast: () => ({ showToast: jest.fn() }),
+}));
 jest.mock("../../src/features/auth/auth.store", () => {
   const { create } = require("zustand");
   return {

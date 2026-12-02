@@ -3,7 +3,7 @@ import { NoMatchFeedback } from "../../../components/NoMatchFeedback";
 import { topMatchImageUrls } from "../../../utils/topMatchImageUrls";
 /**
  * Possible Matches Screen (post-identification)
- * Figma: Mushroom App — Possible matches (8672:87227), location banner (8728:31542)
+ * Figma: Bird Identifier — Possible matches (8672:87227), location banner (8728:31542)
  */
 
 import { TopFiveMatchCard } from "../components/TopFiveMatchCard";
@@ -11,7 +11,13 @@ import { useIdentificationDiagnosticsStore } from "../identificationDiagnostics.
 import BackLight from "../../../assets/identification/figma/back-light.svg";
 import BackDark from "../../../assets/identification/figma/back-dark.svg";
 import { AppImage } from "@/components/AppImage";
-import React, { useCallback, useRef, useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useRef,
+  useEffect,
+  useState,
+  useMemo,
+} from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
@@ -20,9 +26,13 @@ import {
   TouchableOpacity,
   StatusBar,
   Pressable,
+  Alert,
 } from "react-native";
 import { CachedRemoteImage } from "@/components/AppImage";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme, useIsDark } from "../../../hooks/useTheme";
@@ -76,6 +86,7 @@ import { buildWizardAnswerRows } from "../../discovery/utils/stepByStepAnswers";
 import type { WizardQuestion } from "../../discovery/stepByStep.types";
 import { ReportModal } from "../../../molecules/ReportModal";
 import { AddSoundNotePopup } from "../../../molecules/Modal";
+import { sendRatingFeedback } from "../../../services/rating/ratingFeedback.service";
 import { HOME_STRINGS } from "../../../config/strings/home.strings";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { useIdentificationEntryStore } from "../identificationEntry.store";
@@ -85,9 +96,10 @@ import { formatSoundStamp } from "../utils/soundCrop";
 import { canAddAudioGalleryClip } from "../../../services/session/audioGalleryLimit.service";
 import { navigateToSubscriptionMain } from "../../../utils/navigation";
 import { HIT_SLOP } from "../../../constants/uiConstants";
+import { mushroomSpecimenService } from "../../../services/specimen/mushroomSpecimen.service";
 import { saveUnknownSoundRecording } from "../utils/saveSoundRecording";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
-import { shareMushroom } from "../../../utils/shareUtils";
+import { shareBird } from "../../../utils/shareUtils";
 
 const CARD_IMAGE_WIDTH = POSSIBLE_MATCH_THUMBNAIL_WIDTH;
 const CARD_IMAGE_HEIGHT = POSSIBLE_MATCH_THUMBNAIL_HEIGHT;
@@ -140,8 +152,8 @@ function matchAccuracyPercent(item: {
     typeof item.accuracy === "number"
       ? item.accuracy
       : typeof item.similarityScore === "number"
-        ? item.similarityScore
-        : undefined;
+      ? item.similarityScore
+      : undefined;
   if (raw == null || !Number.isFinite(raw)) return undefined;
   return Math.round(raw <= 1 ? raw * 100 : raw);
 }
@@ -168,7 +180,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     (s) => s.uploadedImageUrls
   );
   // Prefer in-memory store (set on analyze screen) for instant paint after navigation.
-  const matches = storedMatches.length > 0 ? storedMatches : routeMatches;
+  const matches = routeMatches.length > 0 ? routeMatches : storedMatches;
   const fromStepByStep = route.params?.fromStepByStep === true;
   const fromSound = route.params?.fromSound === true;
   const audioUri = route.params?.audioUri;
@@ -185,6 +197,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   const [showAddNote, setShowAddNote] = useState(false);
   const [recordingNote, setRecordingNote] = useState("");
   const [savedToUnknown, setSavedToUnknown] = useState(false);
+  const [savedRecordingId, setSavedRecordingId] = useState<string | null>(null);
   const safeInsets = useSafeAreaInsets();
   // Figma: toast bottom 44 = 32 home-indicator bar + 12 gap. Use the real bottom inset
   // so it clears the home indicator / Android nav bar on every device.
@@ -226,6 +239,10 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   const handlePressSetLocation = useCallback(() => {
     openCustomLocationSheet();
   }, [openCustomLocationSheet]);
+  const listMatches = useMemo(
+    () => (isPhotoTopFive ? matches.slice(0, 5) : matches),
+    [isPhotoTopFive, matches]
+  );
   const matchesRef = useRef(matches);
   const [imageErrorKeys, setImageErrorKeys] = useState<Set<string>>(new Set());
   const [showRemoveWishlistConfirm, setShowRemoveWishlistConfirm] =
@@ -234,7 +251,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     archetypeId: string;
     name: string;
   } | null>(null);
-  const autoplayPaused = useRef(false);
+  const [autoplayPaused, setAutoplayPaused] = useState(false);
   const wishlistToggleInFlight = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -244,7 +261,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   useEffect(() => {
     prefetchRemoteImages(
       matches.map((item) => getPossibleMatchThumbnailUri(item)),
-      Math.max(matches.length, 8)
+      5
     );
   }, [matches]);
 
@@ -284,14 +301,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       });
   }, [isPhotoTopFive, matches, recordDiagnostics]);
 
-  const exitToCameraMain = useCallback(() => {
-    if (typeof navigation.popToTop === "function") {
-      navigation.popToTop();
-      return;
-    }
-    navigation.navigate("CameraMain");
-  }, [navigation]);
-
   const handleBack = useCallback(() => {
     if (returnTo) {
       navigation.getParent()?.navigate("MainTabs", {
@@ -307,11 +316,16 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       useIdentificationEntryStore
         .getState()
         .setSuppressFtueAutoNavigation(true);
-      navigation.getParent()?.navigate("Home", { screen: "HomeMain" });
+      navigation.getParent()?.navigate("Home", { screen: "StepByStep" });
       return;
     }
-    exitToCameraMain();
-  }, [navigation, returnTo, fromStepByStep, exitToCameraMain]);
+    const state = navigation.getState();
+    if (state.index > 0) {
+      navigation.goBack();
+      return;
+    }
+    navigation.getParent()?.navigate("Home", { screen: "HomeMain" });
+  }, [navigation, returnTo, fromStepByStep]);
 
   useBackHandler({
     enabled: true,
@@ -341,6 +355,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           params: {
             screen: "BirdDetails",
             params: {
+              birdId: String(id),
               mushroomId: String(id),
               source: "catalogue",
               otherMatches: matchesRef.current,
@@ -353,24 +368,38 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         return;
       }
 
-      navigation.getParent()?.navigate("MainTabs", {
-        screen: "Collection",
-        params: {
-          screen: "BirdDetails",
-          params: {
-            mushroomId: String(id),
-            source: "identification",
-            initialMushroomData: item.match ?? item,
-            otherMatches: matchesRef.current,
-            fromOtherPossibleMatches: true,
-            otherPossibleMatchesTitle: screenTitle,
-            identificationAccuracy: acc,
-            identificationImage,
-          },
-        },
+      navigation.navigate("BirdDetails", {
+        birdId: String(id),
+        mushroomId: String(id),
+        source: "identification",
+        initialMushroomData: item.match ?? item,
+        otherMatches: matchesRef.current,
+        fromOtherPossibleMatches: true,
+        otherPossibleMatchesTitle: screenTitle,
+        identificationAccuracy: acc,
+        identificationImage,
+        identificationRecording: fromSound
+          ? {
+              urls: uploadedSoundUrls?.length
+                ? uploadedSoundUrls
+                : audioUri
+                ? [audioUri]
+                : [],
+              recordedAt,
+            }
+          : undefined,
       });
     },
-    [navigation, returnTo, screenTitle, identificationImage]
+    [
+      navigation,
+      returnTo,
+      screenTitle,
+      identificationImage,
+      fromSound,
+      uploadedSoundUrls,
+      audioUri,
+      recordedAt,
+    ]
   );
 
   const handleMatchPress = useCallback(
@@ -412,7 +441,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
     const nested = top?.match ?? {};
     const imageUri = getPossibleMatchThumbnailUri(top);
     try {
-      await shareMushroom(
+      await shareBird(
         displayName,
         nested.scientificName ?? top.scientificName,
         imageUri
@@ -491,11 +520,12 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       const uniqueImageUrls = [...new Set(imageUrls)];
       try {
         setSavingRecording(true);
-        await saveUnknownSoundRecording({
+        const savedId = await saveUnknownSoundRecording({
           uploadedSoundUrl: uploaded,
           note,
           imageUrls: uniqueImageUrls,
         });
+        setSavedRecordingId(savedId);
         setRecordingNote(note);
         setShowAddNote(false);
         setSavedToUnknown(true);
@@ -541,7 +571,11 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         if (result === "added") {
           showToast(strings.collection.favorite.added, "success");
         } else {
-          showToast(useBirdsStore.getState().lastFavoriteError ?? strings.collection.favorite.addFailed, "error");
+          showToast(
+            useBirdsStore.getState().lastFavoriteError ??
+              strings.collection.favorite.addFailed,
+            "error"
+          );
         }
       } finally {
         wishlistToggleInFlight.current.delete(archetypeId);
@@ -631,14 +665,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               >
                 {soundStamp} • {soundPlace}
               </Text>
-              {soundUrls?.length ? (
-                <SoundPlayButton
-                  isPlaying={isPlaying}
-                  onPress={() => {
-                    void toggleSound(itemKey, soundUrls);
-                  }}
-                />
-              ) : null}
             </View>
           }
         />
@@ -1005,10 +1031,10 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
 
           <FlatList
             onScrollBeginDrag={() => {
-              autoplayPaused.current = true;
+              setAutoplayPaused(true);
             }}
-            data={isPhotoTopFive ? matches.slice(0, 5) : matches}
-            extraData={[favorites, wizardAnswerRows, playingId, recordingNote]}
+            data={listMatches}
+            extraData={[favorites, playingId, recordingNote, autoplayPaused]}
             keyExtractor={(item, index) =>
               item.id ?? item._id ?? `match-${index}`
             }
@@ -1019,9 +1045,15 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             ]}
             style={styles.listFlex}
             showsVerticalScrollIndicator={false}
-            initialNumToRender={8}
-            maxToRenderPerBatch={8}
-            windowSize={8}
+            onMomentumScrollBegin={() => setAutoplayPaused(true)}
+            onMomentumScrollEnd={() => setAutoplayPaused(false)}
+            onScrollEndDrag={(event) => {
+              if (Math.abs(event.nativeEvent.velocity?.y ?? 0) < 0.1)
+                setAutoplayPaused(false);
+            }}
+            initialNumToRender={4}
+            maxToRenderPerBatch={3}
+            windowSize={5}
             removeClippedSubviews={false}
             ListHeaderComponent={
               isPhotoTopFive ? (
@@ -1092,23 +1124,26 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                         <TouchableOpacity
                           onPress={() => setShowAddNote(true)}
                           hitSlop={HIT_SLOP.SMALL}
-                      style={styles.noteEditIcon}
-                      accessibilityRole="button"
-                      accessibilityLabel="Edit note"
+                          style={styles.noteEditIcon}
+                          accessibilityRole="button"
+                          accessibilityLabel="Edit note"
                         >
-                      {/* Figma pencil-edit-01: 20px frame; white in dark, #5D5D5D in light. */}
+                          {/* Figma pencil-edit-01: 20px frame; white in dark, #5D5D5D in light. */}
                           <SoundLibraryEditIcon
-                        width={14.8333}
-                        height={14.8333}
-                        color={isDark ? "#FFFFFF" : "#5D5D5D"}
+                            width={14.8333}
+                            height={14.8333}
+                            color={isDark ? "#FFFFFF" : "#5D5D5D"}
                           />
                         </TouchableOpacity>
                       </View>
                       <Text
-                    allowFontScaling={false}
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    style={[styles.noteBody, { color: colors.textSecondary }]}
+                        allowFontScaling={false}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={[
+                          styles.noteBody,
+                          { color: colors.textSecondary },
+                        ]}
                       >
                         {recordingNote}
                       </Text>
@@ -1155,9 +1190,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                   onReport={() => setShowReportModal(true)}
                   hideCantFind={pinCantFindFooter}
                 />
-              ) : isPhotoTopFive &&
-                returnTo?.tab !== "Catalogue" &&
-                matches.length > 0 ? (
+              ) : isPhotoTopFive && matches.length > 0 ? (
                 <NoMatchFeedback
                   names={matches.slice(0, 5).map(getMatchDisplayName)}
                   colors={colors}
@@ -1188,63 +1221,78 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             </View>
           ) : null}
         </SafeAreaView>
-    {fromSound && savedToUnknown ? (
-      // Figma "Toast message" (9380:171249): same light success toast in both modes.
-      <View
-        style={[
-          styles.savedBanner,
-          {
-            bottom: savedToastBottom,
-            backgroundColor: isDark
-              ? SAVED_TOAST.surfaceDark
-              : SAVED_TOAST.surface,
-          },
-        ]}
-      >
-        <Text allowFontScaling={false} style={styles.savedText}>
-          {soundCopy.savedToUnknown}
-        </Text>
-        <View style={styles.savedActions}>
-          <TouchableOpacity
-            onPress={() => {
-              setSavedToUnknown(false);
-              setRecordingNote("");
-            }}
-            hitSlop={HIT_SLOP.SMALL}
-            style={styles.savedUndoButton}
-            accessibilityRole="button"
-          >
-            <Text
-              allowFontScaling={false}
-              style={[
-                styles.savedUndo,
-                isDark && { color: SAVED_TOAST.undoDark },
-              ]}
-            >
-              {soundCopy.undo}
-            </Text>
-          </TouchableOpacity>
+        {fromSound && savedToUnknown ? (
+          // Figma "Toast message" (9380:171249): same light success toast in both modes.
           <View
             style={[
-              styles.savedDivider,
-              isDark && { backgroundColor: SAVED_TOAST.dividerDark },
+              styles.savedBanner,
+              {
+                bottom: savedToastBottom,
+                backgroundColor: isDark
+                  ? SAVED_TOAST.surfaceDark
+                  : SAVED_TOAST.surface,
+              },
             ]}
-          />
-          <TouchableOpacity
-            onPress={() => setSavedToUnknown(false)}
-            hitSlop={HIT_SLOP.SMALL}
-            accessibilityRole="button"
-            accessibilityLabel="Close"
           >
-            <CloseIcon
-              variant="plain"
-              size={20}
-              color={isDark ? SAVED_TOAST.closeDark : SAVED_TOAST.close}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-    ) : null}
+            <Text allowFontScaling={false} style={styles.savedText}>
+              {soundCopy.savedToUnknown}
+            </Text>
+            <View style={styles.savedActions}>
+              <TouchableOpacity
+                disabled={savingRecording}
+                onPress={() => {
+                  if (!savedRecordingId || savingRecording) return;
+                  setSavingRecording(true);
+                  void mushroomSpecimenService
+                    .deleteSpecimen(savedRecordingId)
+                    .then(() => {
+                      setSavedToUnknown(false);
+                      setSavedRecordingId(null);
+                      setRecordingNote("");
+                    })
+                    .catch(() =>
+                      showToast(
+                        "Could not undo the saved recording. Please try again.",
+                        "error"
+                      )
+                    )
+                    .finally(() => setSavingRecording(false));
+                }}
+                hitSlop={HIT_SLOP.SMALL}
+                style={styles.savedUndoButton}
+                accessibilityRole="button"
+              >
+                <Text
+                  allowFontScaling={false}
+                  style={[
+                    styles.savedUndo,
+                    isDark && { color: SAVED_TOAST.undoDark },
+                  ]}
+                >
+                  {soundCopy.undo}
+                </Text>
+              </TouchableOpacity>
+              <View
+                style={[
+                  styles.savedDivider,
+                  isDark && { backgroundColor: SAVED_TOAST.dividerDark },
+                ]}
+              />
+              <TouchableOpacity
+                onPress={() => setSavedToUnknown(false)}
+                hitSlop={HIT_SLOP.SMALL}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <CloseIcon
+                  variant="plain"
+                  size={20}
+                  color={isDark ? SAVED_TOAST.closeDark : SAVED_TOAST.close}
+                />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       <RemoveFromWishlistConfirmation
@@ -1254,22 +1302,49 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           setPendingWishlistRemove(null);
         }}
         onConfirm={handleConfirmWishlistRemove}
-        mushroomName={pendingWishlistRemove?.name}
+        birdName={pendingWishlistRemove?.name}
       />
       <ReportModal
         visible={showReportModal}
-        variant="mushroom"
+        variant="bird"
         title={fromSound ? soundCopy.reportTitle : wizardCopy.reportTitle}
         description={
           fromSound ? soundCopy.reportDescription : wizardCopy.reportDescription
         }
         onClose={() => setShowReportModal(false)}
-        onSubmit={async () => {
-          setShowReportModal(false);
-          showToast(
-            fromSound ? soundCopy.reportSent : wizardCopy.reportSent,
-            "success"
-          );
+        onSubmit={async (message) => {
+          const names = matches
+            .slice(0, 5)
+            .map((match) => getDisplayName(match))
+            .filter(Boolean);
+          const context = fromSound
+            ? "No matching bird from sound identification"
+            : fromStepByStep
+            ? "No matching bird from step-by-step"
+            : "No matching bird from identification";
+          try {
+            await sendRatingFeedback({
+              domain: "Birds",
+              message: `${context}. Shown matches: ${names.join(
+                ", "
+              )}\n${message}`,
+              source: fromSound
+                ? "sound_possible_matches_report"
+                : fromStepByStep
+                ? "wizard_possible_matches_report"
+                : "photo_possible_matches_report",
+            });
+            showToast(
+              fromSound ? soundCopy.reportSent : wizardCopy.reportSent,
+              "success"
+            );
+          } catch {
+            Alert.alert(
+              "Report failed",
+              "Failed to submit report. Please try again."
+            );
+            throw new Error("report_submit_failed");
+          }
         }}
       />
       <AddSoundNotePopup

@@ -1,12 +1,11 @@
 /**
  * Rename / Delete dropdown for an Unknown recording — Figma 9380:111794.
  * Opens on long-press of a card; sits 4px under the card, right-aligned, 120 wide.
- * Rendered in a transparent Modal so it overlays the next list rows.
+ * Rendered above the list in the screen so Rename/Delete can open their own modal.
  */
 
 import React from "react";
 import {
-  Modal,
   Pressable,
   StyleSheet,
   TouchableOpacity,
@@ -70,18 +69,20 @@ export function AudioGalleryCardMenu({
   const right = Math.max(8, screenWidth - (anchor.x + anchor.width));
   const below = anchor.y + anchor.height + MENU_GAP;
   // Flip above the card if it would run off the bottom of the screen.
-  const top =
-    below + MENU_HEIGHT > screenHeight - 16
-      ? anchor.y - MENU_GAP - MENU_HEIGHT
-      : below;
+  const top = Math.max(
+    16,
+    Math.min(
+      screenHeight - MENU_HEIGHT - 16,
+      below + MENU_HEIGHT > screenHeight - 16
+        ? anchor.y - MENU_GAP - MENU_HEIGHT
+        : below
+    )
+  );
 
   return (
-    <Modal
-      visible
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-      statusBarTranslucent
+    <View
+      style={[StyleSheet.absoluteFillObject, { zIndex: 100, elevation: 10 }]}
+      accessibilityViewIsModal
     >
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       <View
@@ -130,7 +131,7 @@ export function AudioGalleryCardMenu({
           </Text>
         </TouchableOpacity>
       </View>
-    </Modal>
+    </View>
   );
 }
 

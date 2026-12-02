@@ -285,3 +285,35 @@ Wishlist add/remove actions use toast feedback without confirmation popups. Succ
 Automated results are recorded in CHANGELOG.md. Tests use mocked APIs and native modules. Native builds, visual acceptance and release-build FPS profiling have not run.
 
 Open acceptance on Android/iOS, light/dark and large fonts: repeatedly scroll up/down for 60 seconds with many reference images; verify no blank cards and manual paging/details navigation; tap card whitespace/name/image/details and check the matching result; tap wishlist without navigation, then remove and verify toast-only feedback and correct state on failure/rapid taps. Resize/translate/pinch the crop selection, verify solid navigation backgrounds throughout transition and compare exported pixels. Submit a no-match report and verify the success toast and responsive button. Owner unassigned.
+
+
+## 2026-12-01 — Sound/library/wizard/navigation validation
+
+Executed on the local patch: full Jest `./node_modules/.bin/jest --runInBand --watchman=false` **133 suites / 1,035 tests passed**; standard `tsc --noEmit --pretty false` passed; changed TS/TSX ESLint **0 errors / 163 warnings**; Prettier applied to changed TS/TSX; `git diff --check` and handover link/blank-template checker passed. The original full run found eight failures in two existing Explore wishlist fixtures (missing Toast context/callable auth store); those mocks were corrected and the full suite then passed. Tests use mocked native modules and APIs.
+
+New regressions cover re-record/auto-finalize, cancellation while native startup or WAV finalization is pending, focus/blur Back subscriptions, navigation carrying the current recording, list-scroll carousel pause/resume, persistent isolated gallery mutation/failure behavior and future-date blocking. Existing sound, permissions, API, collections, onboarding, billing, catalogue, Explore and account suites were included in the full run.
+
+Device inventory: Android ADB discovered one phone; `agent-device apps` showed no installed Birdzy package. No iOS simulator was booted. A prior dev-release APK exists locally but was not installed or treated as verification of this patch. No native build, screenshot comparison, physical audio export, live backend write test or measured FPS was run. The remaining acceptance sequence is in [sound-recording-device-qa](../sound-recording-device-qa.md#2026-12-01--functional-regression-acceptance-open); owner unassigned.
+
+Language onboarding is excluded at the user's request. Backend-only gaps (ownerless audio references, per-file rename metadata, audio-only unknown-save support and the existing wishlist enum issue) remain explicitly open in KNOWN_GAPS.md.
+
+
+## 2026-12-01 — Broad follow-up audit validation
+
+Audit scope: performance risks, navigation, Explore, identification, recordings, catalogue/account changes, AI chat, feed/comments, Home prewarming, and purchase-restore ownership. Production source was not changed by the audit. See the [prioritized findings and source references](../audits/performance-functional-audit-2026-12-01.json).
+
+Executed separately:
+
+- Whole regression suite: **133 suites / 1,035 tests passed** (`jest --runInBand --watchman=false`).
+- Standard TypeScript: passed (`tsc --noEmit --pretty false`).
+- Whole `src` lint: **1 error / 987 warnings**. The error is unused `Images` at `src/features/feed/screens/CreatePostScreen.tsx:60`; it is outside the previous changed-file lint scope. Warnings are not all functional bugs and need source-specific triage.
+- Temporary diagnostics: **7 scenarios reproduced defective outcomes**, covering Explore's missing sound route, wishlist cross-operation rollback, two post-reset writes, simultaneous sound-array deletions, skipped-location payload and pending microphone startup after background. These are evidence of open bugs, not seven fixed regressions. The temporary test suite was removed after capture; the regular suite count above excludes it.
+- Actual React Navigation StackRouter check with the source's Explore route names: BirdSounds navigation returned null.
+
+No new device/native/store/backend acceptance was performed. Performance observations are source-level bounds/retention risks, not measured frame drops or startup delays. Next measurements: cold Home usable time; Explore filter-to-card p50/p95 plus request counts/bytes; identification crop/upload/server/render phase timings; release frame times on long result/feed scrolling; heap/listener retention after 20 browse/back cycles and logout. Use fixed datasets and the same release build/device before and after each optimization. Do not infer an APK-size issue from repository asset size or propose blanket memoization from code shape alone.
+
+## 2026-12-01 — Audit follow-up source fixes validation
+
+Closed in source (A03–A06, A08–A09): Explore BirdSounds registration; background cancel of pending mic startup; real no-match report submit; retryable sound network/server errors; wizard location without invented `0,0`; wizard edit Back cancel without re-analyze. Still open: A01–A02, A07, A10–A18 (see KNOWN_GAPS).
+
+Focused Jest run for this follow-up: classifier, wizard location payload, recording background cancel, Explore BirdSounds registration and no-match feedback. Device/native/live report/API acceptance not run; owner unassigned.

@@ -5,6 +5,7 @@
 import { AppImage } from "@/components/AppImage";
 import React, { useCallback, useState } from "react";
 import {
+  Alert,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -45,7 +46,8 @@ import { canAddAudioGalleryClip } from "../../../services/session/audioGalleryLi
 import { navigateToSubscriptionMain } from "../../../utils/navigation";
 import { AddSoundNotePopup } from "../../../molecules/Modal";
 import { ReportModal } from "../../../molecules/ReportModal";
-import { shareMushroom } from "../../../utils/shareUtils";
+import { sendRatingFeedback } from "../../../services/rating/ratingFeedback.service";
+import { shareBird } from "../../../utils/shareUtils";
 
 const copy = CAMERA_STRINGS.sound;
 const noMatchCopy = copy.noMatch;
@@ -99,8 +101,13 @@ export const SoundNoMatchScreen: React.FC = () => {
   );
 
   const handleBack = useCallback(() => {
-    navigation.replace("SoundIdentify");
-  }, [navigation]);
+    if (route.params.returnTo?.tab === "Home") {
+      navigation.getParent()?.navigate("Home", { screen: "AudioGallery" });
+      return;
+    }
+    if (navigation.getState().index > 0) navigation.goBack();
+    else navigation.replace("SoundIdentify");
+  }, [navigation, route.params.returnTo]);
 
   useBackHandler({
     enabled: true,
@@ -114,6 +121,7 @@ export const SoundNoMatchScreen: React.FC = () => {
   const handleTryAgain = useCallback(() => {
     if (!showLocationAsGranted) return;
     navigation.replace("DiagnosisLoading", {
+      returnTo: route.params.returnTo,
       audioUri,
       audioDurationSec,
       recordedAt,
@@ -191,7 +199,7 @@ export const SoundNoMatchScreen: React.FC = () => {
   const handleShare = useCallback(async () => {
     setShowMenu(false);
     try {
-      await shareMushroom("Bird recording", undefined, uploadedImageUrls[0]);
+      await shareBird("Bird recording", undefined, uploadedImageUrls[0]);
     } catch {
       showToast("Failed to open share", "error");
     }
@@ -418,13 +426,25 @@ export const SoundNoMatchScreen: React.FC = () => {
 
       <ReportModal
         visible={showReportModal}
-        variant="mushroom"
+        variant="bird"
         title={copy.reportTitle}
         description={copy.reportDescription}
         onClose={() => setShowReportModal(false)}
-        onSubmit={async () => {
-          setShowReportModal(false);
-          showToast(copy.reportSent, "success");
+        onSubmit={async (message) => {
+          try {
+            await sendRatingFeedback({
+              domain: "Birds",
+              message: `No matching bird from sound identification.\n${message}`,
+              source: "sound_no_match_report",
+            });
+            showToast(copy.reportSent, "success");
+          } catch {
+            Alert.alert(
+              "Report failed",
+              "Failed to submit report. Please try again."
+            );
+            throw new Error("report_submit_failed");
+          }
         }}
       />
       <AddSoundNotePopup

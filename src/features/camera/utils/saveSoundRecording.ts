@@ -16,7 +16,7 @@ export async function saveUnknownSoundRecording(params: {
   uploadedSoundUrl: string;
   note?: string;
   imageUrls: string[];
-}): Promise<void> {
+}): Promise<string> {
   const imageUrls = params.imageUrls.filter(
     (uri) => typeof uri === "string" && isRemoteHttpUrl(uri)
   );
@@ -35,8 +35,7 @@ export async function saveUnknownSoundRecording(params: {
     pageSize: 50,
   });
   const identified = collections.data.find(
-    (c) =>
-      c.name === "Identified" && looksLikeMongoCollectionId(c.collectionId)
+    (c) => c.name === "Identified" && looksLikeMongoCollectionId(c.collectionId)
   );
   if (!identified?.collectionId) {
     throw new Error("Could not find your Identified collection.");
@@ -53,5 +52,6 @@ export async function saveUnknownSoundRecording(params: {
     isWishlisted: false,
     _collections: [identified.collectionId],
   };
-  await mushroomSpecimenService.addSpecimen(payload);
+  const specimen = await mushroomSpecimenService.addSpecimen(payload);
+  return String(specimen._id);
 }

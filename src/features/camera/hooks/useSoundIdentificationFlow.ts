@@ -24,8 +24,6 @@ import { setPendingIdentificationMilestone } from "../../../services/session/ide
 import {
   mapIdentificationToPossibleMatch,
   getPossibleMatchThumbnailUri,
-  POSSIBLE_MATCH_THUMBNAIL_WIDTH,
-  POSSIBLE_MATCH_THUMBNAIL_HEIGHT,
 } from "../../../utils/mushroomApiMappers";
 import { awaitPrefetchRemoteImages } from "../../../utils/prefetchImages";
 import { getIdentificationUserLocationForApi } from "../locationToggle.helpers";
@@ -36,6 +34,10 @@ import { performanceService } from "../../../services/performance/performance.se
 import { rescheduleInactivityNotifications } from "../../../services/notifications/scheduledNotifications.service";
 import { useIdentificationResultsStore } from "../identificationResults.store";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
+import {
+  classifySoundIdentifyError,
+  type SoundIdentifyErrorKind,
+} from "../utils/classifySoundIdentifyError";
 
 const BIRD_IDENTIFICATION_TRACE = "bird_identification";
 
@@ -47,18 +49,6 @@ export type SoundIdentificationInput = {
   cropDurationSec?: number;
 };
 
-function classifySoundIdentifyError(error?: unknown): "noBird" | "noise" {
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-      ? error
-      : "";
-  return /noise|ambient|signal|snr|too loud/i.test(message)
-    ? "noise"
-    : "noBird";
-}
-
 export function useSoundIdentificationFlow(
   navigation: NativeStackNavigationProp<CameraStackParamList>,
   options?: { onRetrySound?: () => void }
@@ -67,28 +57,23 @@ export function useSoundIdentificationFlow(
   const [loadingPhase, setLoadingPhase] = useState<"analyzing" | "preparing">(
     "analyzing"
   );
-  const [soundError, setSoundError] = useState<"noBird" | "noise" | null>(null);
+  const [soundError, setSoundError] = useState<SoundIdentifyErrorKind | null>(
+    null
+  );
   const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
-  const [thumbPrefetchUris, setThumbPrefetchUris] = useState<string[]>([]);
-  const thumbPrefetchDoneRef = useRef<(() => void) | null>(null);
   const runIdRef = useRef(0);
   const activeAttempt = useRef<ScanAttempt | null>(null);
   const failedAttemptId = useRef(newScanAttemptId());
+  const lastInputRef = useRef<SoundIdentificationInput | null>(null);
   useUnsuccessfulScanPopup(soundError !== null, failedAttemptId.current);
   const startingRef = useRef(false);
   useEffect(
     () => () => {
       runIdRef.current += 1;
       if (activeAttempt.current) cancelFreeScanAttempt(activeAttempt.current);
-      thumbPrefetchDoneRef.current?.();
     },
     []
   );
-
-  const handleThumbPrefetchSettled = useCallback(() => {
-    thumbPrefetchDoneRef.current?.();
-    thumbPrefetchDoneRef.current = null;
-  }, []);
 
   const navigateToSoundNoMatch = useCallback(
     (
@@ -140,6 +125,7 @@ export function useSoundIdentificationFlow(
     async (input: SoundIdentificationInput) => {
       if (startingRef.current) return;
       startingRef.current = true;
+      lastInputRef.current = input;
       const runId = ++runIdRef.current;
       failedAttemptId.current = newScanAttemptId();
       const isStale = () => runIdRef.current !== runId;
@@ -148,7 +134,6 @@ export function useSoundIdentificationFlow(
         setShowUpgradeSheet(false);
         setLoadingPhase("analyzing");
         setIsAnalyzing(true);
-        setThumbPrefetchUris([]);
 
         void performanceService.startTrace(BIRD_IDENTIFICATION_TRACE);
         const stopIdentificationTrace = async (
@@ -232,10 +217,7 @@ export function useSoundIdentificationFlow(
               result: "fail",
             });
             await stopIdentificationTrace("failure");
-            await completeFreeScanAttempt(
-              start.attempt,
-              "failure"
-            );
+            await completeFreeScanAttempt(start.attempt, "failure");
             if (isStale()) return;
             setIsAnalyzing(false);
             navigateToSoundNoMatch(input, {
@@ -259,25 +241,12 @@ export function useSoundIdentificationFlow(
           void stopIdentificationTrace("success");
 
           const thumbnailUris = possibleMatches
+            .slice(0, 5)
             .map((match) => getPossibleMatchThumbnailUri(match))
             .filter((uri): uri is string => !!uri);
-
-          setLoadingPhase("preparing");
-          void awaitPrefetchRemoteImages(
-            thumbnailUris,
-            thumbnailUris.length,
-            0
-          );
-          if (thumbnailUris.length > 0 && !isStale()) {
-            const waitForDecode = new Promise<void>((resolve) => {
-              thumbPrefetchDoneRef.current = resolve;
-            });
-            setThumbPrefetchUris(thumbnailUris.slice(0, 5));
-            await Promise.race([
-              waitForDecode,
-              new Promise<void>((resolve) => setTimeout(resolve, 5000)),
-            ]);
-          }
+          // Results can render placeholders while thumbnails load. Do not hold
+          // a successful sound result behind the old five-second decode gate.
+          void awaitPrefetchRemoteImages(thumbnailUris, 5, 0);
 
           if (isStale()) return;
 
@@ -326,7 +295,6 @@ export function useSoundIdentificationFlow(
     runIdRef.current += 1;
     setIsAnalyzing(false);
     setLoadingPhase("analyzing");
-    setThumbPrefetchUris([]);
   }, []);
 
   const retryFromStart = useCallback(() => {
@@ -338,18 +306,30 @@ export function useSoundIdentificationFlow(
     navigation.replace("SoundIdentify");
   }, [navigation, options?.onRetrySound]);
 
+  const retrySameRecording = useCallback(() => {
+    const input = lastInputRef.current;
+    setSoundError(null);
+    if (!input) {
+      retryFromStart();
+      return;
+    }
+    void startIdentification(input);
+  }, [retryFromStart, startIdentification]);
+
+  const dismissSoundError = useCallback(() => {
+    setSoundError(null);
+  }, []);
+
   return {
     isAnalyzing,
     loadingPhase,
     soundError,
     showUpgradeSheet,
-    thumbPrefetchUris,
-    thumbPrefetchDecodeWidth: POSSIBLE_MATCH_THUMBNAIL_WIDTH,
-    thumbPrefetchDecodeHeight: POSSIBLE_MATCH_THUMBNAIL_HEIGHT,
-    handleThumbPrefetchSettled,
     startIdentification,
     cancelAnalysis,
     retryFromStart,
+    retrySameRecording,
+    dismissSoundError,
     closeUpgradeSheet: () => setShowUpgradeSheet(false),
     openUpgrade: () => {
       analyticsService.logEvent(EVENTS.identification_limit_upgrade_click, {

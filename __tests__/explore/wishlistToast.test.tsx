@@ -28,9 +28,10 @@ jest.mock("../../src/features/catalogue/birds.store", () => ({
   ),
 }));
 jest.mock("../../src/features/auth/auth.store", () => ({
-  useAuthStore: {
-    getState: () => ({ user: { id: "account" }, token: "test" }),
-  },
+  useAuthStore: Object.assign(
+    (selector: any) => selector({ user: { id: "account" }, token: "test" }),
+    { getState: () => ({ user: { id: "account" }, token: "test" }) }
+  ),
 }));
 jest.mock("../../src/features/collection/wishlistInvalidation.store", () => ({
   useWishlistInvalidationStore: { getState: () => ({ invalidate: jest.fn() }) },

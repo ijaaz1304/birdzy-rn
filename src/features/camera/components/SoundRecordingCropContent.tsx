@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Text, NavBackIcon, Toggle } from "../../../atoms";
-import { HiddenRemoteImagePrefetcher } from "../../../components/AppImage/HiddenRemoteImagePrefetcher";
 import { LimitReachedBottomSheet } from "../../../molecules/Modal";
 import { FONTS } from "../../../common/typography";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
@@ -23,6 +22,7 @@ import { CameraStackParamList } from "../../../navigation/types";
 import {
   NoBirdDetectedModal,
   NoiseTooHighModal,
+  SoundIdentifyRetryableErrorModal,
 } from "../components/BirdSoundErrorModals";
 import { RecordedSoundPreview } from "../components/RecordedSoundPreview";
 // import { waveformPeaksFromColumns } from "../utils/waveformPeaks";
@@ -95,12 +95,10 @@ export function SoundRecordingCropContent({
     loadingPhase,
     soundError,
     showUpgradeSheet,
-    thumbPrefetchUris,
-    thumbPrefetchDecodeWidth,
-    thumbPrefetchDecodeHeight,
-    handleThumbPrefetchSettled,
     startIdentification,
     retryFromStart,
+    retrySameRecording,
+    dismissSoundError,
     closeUpgradeSheet,
     openUpgrade,
   } = useSoundIdentificationFlow(navigation, { onRetrySound });
@@ -201,13 +199,6 @@ export function SoundRecordingCropContent({
 
   return (
     <>
-      <HiddenRemoteImagePrefetcher
-        uris={thumbPrefetchUris}
-        decodeWidth={thumbPrefetchDecodeWidth}
-        decodeHeight={thumbPrefetchDecodeHeight}
-        onAllSettled={handleThumbPrefetchSettled}
-      />
-
       <View style={styles.header}>
         <TouchableOpacity
           onPress={onBack}
@@ -393,6 +384,11 @@ export function SoundRecordingCropContent({
         visible={soundError === "noise"}
         onClose={retryFromStart}
         onRetry={retryFromStart}
+      />
+      <SoundIdentifyRetryableErrorModal
+        visible={soundError === "retryable"}
+        onClose={dismissSoundError}
+        onRetry={retrySameRecording}
       />
     </>
   );

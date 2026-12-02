@@ -44,6 +44,7 @@ import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { HIT_SLOP } from "../../../constants/uiConstants";
 import { FONTS } from "../../../common/typography";
 import { FindYourBirdBackground } from "../../bird-personality/components/FindYourBirdBackground";
+import { useBackHandler } from "../../../utils/backHandler";
 import { useBirdRecording } from "../hooks/useBirdRecording";
 import { soundIdentifyRecordingService } from "../../../services/audio/soundIdentifyRecording.service";
 import { formatMinRecordingLengthMessage } from "../constants/soundRecording.constants";
@@ -90,7 +91,7 @@ export const SoundIdentifyScreen: React.FC = () => {
   const [showMicPopup, setShowMicPopup] = useState(false);
   const [micLoading, setMicLoading] = useState(false);
   const [micBlocked, setMicBlocked] = useState(false);
-  const [recordedAt] = useState(() => Date.now());
+  const [recordedAt, setRecordedAt] = useState(() => Date.now());
   const spin = useRef(new Animated.Value(0)).current;
 
   const goToCrop = useCallback(
@@ -152,6 +153,7 @@ export const SoundIdentifyScreen: React.FC = () => {
   ]);
 
   const handleEntryRecordPress = useCallback(() => {
+    setRecordedAt(Date.now());
     setPhase("recording");
   }, []);
 
@@ -219,18 +221,26 @@ export const SoundIdentifyScreen: React.FC = () => {
 
   const handleBack = () => {
     if (phase === "crop") {
+      void recording.cancelRecording();
       useSoundRecordingSpectrogramStore.getState().clear();
       setCropSession(null);
       setPhase("entry");
       return;
     }
     void recording.cancelRecording();
-    if (phase === "recording" && recording.state === "idle") {
+    if (phase === "recording") {
       setPhase("entry");
       return;
     }
     navigation.goBack();
   };
+
+  useBackHandler({
+    onBackPress: () => {
+      handleBack();
+      return true;
+    },
+  });
 
   const handleCropRetry = useCallback(() => {
     useSoundRecordingSpectrogramStore.getState().clear();
@@ -322,7 +332,14 @@ export const SoundIdentifyScreen: React.FC = () => {
             <View style={styles.headerBtn} />
           </View>
 
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.entryBody, isDark && styles.darkEntryBody]} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={[
+              styles.entryBody,
+              isDark && styles.darkEntryBody,
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
             <View
               style={[
                 styles.entryMiddle,

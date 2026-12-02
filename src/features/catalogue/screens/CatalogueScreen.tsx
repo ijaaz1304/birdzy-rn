@@ -1160,7 +1160,7 @@ export const CatalogueScreen: React.FC = () => {
             showToast(useBirdsStore.getState().lastFavoriteError ?? strings.collection.favorite.removeFailed, "error");
           }
         }}
-        mushroomName={pendingWishlistRemove?.name}
+        birdName={pendingWishlistRemove?.name}
       />
       {explorePopups}
     </SafeAreaView>

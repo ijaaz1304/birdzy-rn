@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import { BackHandler } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 export interface BackHandlerOptions {
   enabled?: boolean;
   onBackPress?: () => boolean | void | null | undefined;
@@ -98,6 +99,8 @@ const backHandlerManager = new BackHandlerManager();
 export const useBackHandler = (options: BackHandlerOptions = {}) => {
   const { enabled = true, onBackPress, priority = 0 } = options;
 
+  const focused = useIsFocused();
+  const hasHandler = Boolean(onBackPress);
   const handlerRef = useRef(onBackPress);
   const idRef = useRef(`back-handler-${Date.now()}-${Math.random()}`);
 
@@ -106,7 +109,7 @@ export const useBackHandler = (options: BackHandlerOptions = {}) => {
   }, [onBackPress]);
 
   useEffect(() => {
-    if (!enabled || !onBackPress) {
+    if (!focused || !enabled || !hasHandler) {
       return;
     }
 
@@ -117,7 +120,7 @@ export const useBackHandler = (options: BackHandlerOptions = {}) => {
     );
 
     return unsubscribe;
-  }, [enabled, priority]);
+  }, [focused, enabled, priority, hasHandler]);
 };
 
 /**

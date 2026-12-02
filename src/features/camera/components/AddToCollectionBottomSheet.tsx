@@ -11,7 +11,11 @@ import { useSubscriptionNavigation } from "../../../hooks/useSubscriptionNavigat
 export interface AddToCollectionBottomSheetProps {
   visible: boolean;
   onClose: () => void;
-  mushroomId: string;
+  birdId?: string;
+  /** @deprecated Prefer birdId */
+  mushroomId?: string;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
   mushroomName?: string;
   /** Called when user taps Done with selected collection id. Sheet is NOT closed automatically. */
   onConfirm: (collectionId: string) => void | Promise<void>;
@@ -28,6 +32,7 @@ export const AddToCollectionBottomSheet: React.FC<
 > = ({
   visible,
   onClose,
+  birdId,
   mushroomId,
   onConfirm,
   onRequestCreateNew,
@@ -36,6 +41,7 @@ export const AddToCollectionBottomSheet: React.FC<
 }) => {
   const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
   const { navigateToSubscriptionMain } = useSubscriptionNavigation();
+  const resolvedBirdId = birdId || mushroomId || "";
 
   return (
     <>
@@ -44,7 +50,8 @@ export const AddToCollectionBottomSheet: React.FC<
         onClose={onClose}
         type="addToCollection"
         payload={{
-          mushroomId,
+          birdId: resolvedBirdId,
+          mushroomId: resolvedBirdId,
           onConfirm,
           onRequestCreateNew,
           refreshTrigger,

@@ -40,6 +40,8 @@ export function useBirdRecording({
     null
   );
   const stoppingRef = useRef(false);
+  const startingRef = useRef(false);
+  const sessionVersionRef = useRef(0);
   const stopAndFinalizeRef = useRef<() => Promise<void>>(async () => {});
   const stateRef = useRef<BirdRecordingState>("idle");
 
@@ -72,6 +74,7 @@ export function useBirdRecording({
 
   useEffect(() => {
     return () => {
+      sessionVersionRef.current += 1;
       void cleanupRecording();
     };
   }, [cleanupRecording]);
@@ -80,11 +83,22 @@ export function useBirdRecording({
     const onAppStateChange = (nextState: AppStateStatus) => {
       if (nextState !== "active") {
         const current = stateRef.current;
-        if (current === "recording" || current === "paused") {
-          logSoundRecord("app background — cancel recording", {
+        if (
+          current === "recording" ||
+          current === "paused" ||
+          current === "requesting_permission" ||
+          current === "processing"
+        ) {
+          logSoundRecord("app background — cancel recording session", {
             appState: nextState,
+            state: current,
           });
+          // Invalidate in-flight start/finalize so late promises cannot enter recording.
+          sessionVersionRef.current += 1;
+          startingRef.current = false;
+          stoppingRef.current = false;
           void cleanupRecording();
+          setBusy(false);
           setState("idle");
         }
       }
@@ -130,6 +144,7 @@ export function useBirdRecording({
       return;
     }
 
+    const version = sessionVersionRef.current;
     logSoundRecord("stopAndFinalize", { elapsedSec: currentElapsed });
     stoppingRef.current = true;
     clearMaxDurationTimer();
@@ -147,6 +162,7 @@ export function useBirdRecording({
         setImmediate(resolve);
       });
       const uri = await soundIdentifyRecordingService.finalizeRecordingFile();
+      if (version !== sessionVersionRef.current) return;
       onRecordingComplete(
         uri,
         Math.min(
@@ -156,14 +172,17 @@ export function useBirdRecording({
         spectrogramColumns
       );
     } catch (error) {
+      if (version !== sessionVersionRef.current) return;
       stoppingRef.current = false;
       setState("error");
       const message =
         error instanceof Error ? error.message : "Could not save recording.";
       onError?.(message);
     } finally {
-      setBusy(false);
-      setUsesFallbackRecorder(false);
+      if (version === sessionVersionRef.current) {
+        setBusy(false);
+        setUsesFallbackRecorder(false);
+      }
     }
   }, [clearMaxDurationTimer, onError, onRecordingComplete]);
 
@@ -179,16 +198,28 @@ export function useBirdRecording({
   }, [clearMaxDurationTimer, startMaxDurationTimer, state]);
 
   const beginRecording = useCallback(async () => {
+    if (startingRef.current || soundIdentifyRecordingService.isSessionActive())
+      return;
+    startingRef.current = true;
+    const version = ++sessionVersionRef.current;
+    stoppingRef.current = false;
     setState("requesting_permission");
     setBusy(true);
 
     try {
       await soundIdentifyRecordingService.startRecording();
+      if (version !== sessionVersionRef.current) {
+        await soundIdentifyRecordingService
+          .stopRecording()
+          .catch(() => undefined);
+        return;
+      }
       setUsesFallbackRecorder(
         soundIdentifyRecordingService.isFallbackRecorderActive()
       );
       setState("recording");
     } catch (error) {
+      if (version !== sessionVersionRef.current) return;
       await soundIdentifyRecordingService
         .stopRecording()
         .catch(() => undefined);
@@ -202,7 +233,8 @@ export function useBirdRecording({
         onError?.(message);
       }
     } finally {
-      setBusy(false);
+      startingRef.current = false;
+      if (version === sessionVersionRef.current) setBusy(false);
     }
   }, [onError, onPermissionDenied]);
 
@@ -234,6 +266,8 @@ export function useBirdRecording({
   }, [busy, onError, state, stopAndFinalize]);
 
   const cancelRecording = useCallback(async () => {
+    sessionVersionRef.current += 1;
+    setBusy(false);
     clearMaxDurationTimer();
     stoppingRef.current = false;
     setState("idle");

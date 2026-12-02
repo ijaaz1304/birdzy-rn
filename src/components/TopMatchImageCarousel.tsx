@@ -16,7 +16,7 @@ type Props = {
   name: string;
   onPress: () => void;
   disabled?: boolean;
-  autoplayPaused?: React.RefObject<boolean>;
+  autoplayPaused?: boolean;
 };
 
 /** Database reference photos only. First interaction stops autoplay for this card. */
@@ -80,6 +80,7 @@ export function TopMatchImageCarousel({
   }, [visible]);
   useEffect(() => {
     if (
+      autoplayPaused ||
       !focused ||
       !active ||
       reduceMotion ||
@@ -89,7 +90,7 @@ export function TopMatchImageCarousel({
     )
       return;
     const timer = setInterval(() => {
-      if (touched.current || autoplayPaused?.current) return;
+      if (touched.current || autoplayPaused) return;
       index.current = (index.current + 1) % visible.length;
       setPage(index.current);
       scroll.current?.scrollTo({

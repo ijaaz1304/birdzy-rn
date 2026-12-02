@@ -8,6 +8,7 @@ import { AppImage } from "@/components/AppImage";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -20,7 +21,12 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useFocusEffect, useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  RouteProp,
+} from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   Images,
@@ -33,6 +39,7 @@ import { HOME_STRINGS } from "../../../config/strings/home.strings";
 import { HIT_SLOP } from "../../../constants/uiConstants";
 import { FONTS } from "../../../common/typography";
 import { FindYourBirdBackground } from "../../bird-personality/components/FindYourBirdBackground";
+import { useBackHandler } from "../../../utils/backHandler";
 import { useTheme } from "../../../hooks/useTheme";
 import { HomeStackParamList } from "../../../navigation/types";
 import { getCurrentLocation } from "../../../utils/locationService";
@@ -49,6 +56,7 @@ import {
   isoDateToday,
   wizardQuestionTitle,
 } from "../utils/stepByStepAnswers";
+import { useIdentificationResultsStore } from "../../camera/identificationResults.store";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, "StepByStep">;
 type ScreenRoute = RouteProp<HomeStackParamList, "StepByStep">;
@@ -132,6 +140,12 @@ export const StepByStepScreen: React.FC = () => {
         const idx = WIZARD_QUESTIONS.indexOf(edit);
         setPhase("question");
         setQuestionIndex(idx >= 0 ? idx : 0);
+        // Keep store edit flag while the user is editing, but clear the route
+        // param so Back / remount cannot keep re-entering edit forever.
+        useStepByStepStore.getState().setEditQuestion(edit);
+        if (route.params?.editQuestion) {
+          navigation.setParams({ editQuestion: undefined });
+        }
         return;
       }
       if (route.params?.startFresh) {
@@ -139,13 +153,19 @@ export const StepByStepScreen: React.FC = () => {
         setPhase("intro");
         setQuestionIndex(0);
         setLocationSource(null);
-        navigation.setParams({ startFresh: undefined, editQuestion: undefined });
+        navigation.setParams({
+          startFresh: undefined,
+          editQuestion: undefined,
+        });
       }
     }, [navigation, route.params?.editQuestion, route.params?.startFresh])
   );
 
   const applyLocation = useCallback(
-    (location: WizardRecentLocation, source: "search" | "current" | "recent") => {
+    (
+      location: WizardRecentLocation,
+      source: "search" | "current" | "recent"
+    ) => {
       setLocation(location);
       if (source === "search" || source === "recent") {
         rememberLocation(location);
@@ -157,9 +177,23 @@ export const StepByStepScreen: React.FC = () => {
 
   const startAnalyze = useCallback(() => {
     useStepByStepStore.getState().setEditQuestion(null);
+    navigation.setParams({ editQuestion: undefined });
     navigation.getParent()?.navigate("Camera", {
       screen: "DiagnosisLoading",
       params: { identifyMode: "stepByStep" },
+    });
+  }, [navigation]);
+
+  const cancelEditSession = useCallback(() => {
+    useStepByStepStore.getState().setEditQuestion(null);
+    navigation.setParams({ editQuestion: undefined });
+    const matches = useIdentificationResultsStore.getState().matches ?? [];
+    navigation.getParent()?.navigate("Camera", {
+      screen: "OtherPossibleMatches",
+      params: {
+        matches,
+        fromStepByStep: true,
+      },
     });
   }, [navigation]);
 
@@ -181,7 +215,8 @@ export const StepByStepScreen: React.FC = () => {
       return;
     }
     if (isEditSession) {
-      startAnalyze();
+      // Cancel edit without re-submitting analysis.
+      cancelEditSession();
       return;
     }
     if (questionIndex === 0) {
@@ -189,7 +224,20 @@ export const StepByStepScreen: React.FC = () => {
       return;
     }
     setQuestionIndex((index) => index - 1);
-  }, [isEditSession, navigation, phase, questionIndex, startAnalyze]);
+  }, [
+    cancelEditSession,
+    isEditSession,
+    navigation,
+    phase,
+    questionIndex,
+  ]);
+
+  useBackHandler({
+    onBackPress: () => {
+      goBack();
+      return true;
+    },
+  });
 
   const nextEnabled = useMemo(() => {
     if (question === "date") return Boolean(answers.seenDate);
@@ -197,19 +245,31 @@ export const StepByStepScreen: React.FC = () => {
   }, [answers, question]);
 
   const handleCurrentLocation = useCallback(async () => {
+    if (locating) return;
     setLocating(true);
     try {
       const loc = await getCurrentLocation({ timeout: 12000 });
-      if (loc?.latitude == null || loc?.longitude == null) return;
+      if (loc?.latitude == null || loc?.longitude == null) {
+        Alert.alert(
+          "Location unavailable",
+          "Allow location access or enter a location manually."
+        );
+        return;
+      }
       const label = await resolveLocationAddress(loc.latitude, loc.longitude);
       applyLocation(
         { label, latitude: loc.latitude, longitude: loc.longitude },
         "current"
       );
+    } catch {
+      Alert.alert(
+        "Location unavailable",
+        "Please try again or enter a location manually."
+      );
     } finally {
       setLocating(false);
     }
-  }, [applyLocation]);
+  }, [applyLocation, locating]);
 
   useEffect(() => {
     if (answers.location && locationSource == null) {
@@ -237,8 +297,12 @@ export const StepByStepScreen: React.FC = () => {
               {wizardQuestionTitle(0, strings.questions.location)}
             </Text>
             <View style={styles.locationSections}>
-              <View style={[styles.locationSection, styles.locationSearchSection]}>
-                <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
+              <View
+                style={[styles.locationSection, styles.locationSearchSection]}
+              >
+                <Text
+                  style={[styles.fieldLabel, { color: colors.textPrimary }]}
+                >
                   {strings.customLocation}
                 </Text>
                 <WizardLocationSearchField
@@ -246,16 +310,24 @@ export const StepByStepScreen: React.FC = () => {
                   placeholder={strings.enterLocation}
                   searchingLabel={strings.searchingLocations}
                   emptyLabel={strings.noLocationMatches}
-                  selected={locationSource === "search" && !!answers.location}
+                  selected={locationSource !== "current" && !!answers.location}
                   onSelect={(location) => applyLocation(location, "search")}
                 />
               </View>
 
               <View style={styles.locationSection}>
-                <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
-                  {strings.customLocation}
+                <Text
+                  style={[styles.fieldLabel, { color: colors.textPrimary }]}
+                >
+                  {strings.currentLocation}
                 </Text>
                 <TouchableOpacity
+                  disabled={locating}
+                  accessibilityRole="button"
+                  accessibilityState={{
+                    busy: locating,
+                    selected: locationSource === "current",
+                  }}
                   onPress={() => void handleCurrentLocation()}
                   style={[
                     styles.locationRow,
@@ -272,10 +344,17 @@ export const StepByStepScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.locationRowLabel,
-                      { color: colors.textTertiary },
+                      {
+                        color:
+                          locationSource === "current"
+                            ? colors.textPrimary
+                            : colors.textTertiary,
+                      },
                     ]}
                   >
-                    {strings.currentLocation}
+                    {locationSource === "current" && answers.location
+                      ? answers.location.label
+                      : strings.currentLocation}
                   </Text>
                   {locating ? (
                     <ActivityIndicator size="small" color={colors.primaryCTA} />
@@ -365,7 +444,11 @@ export const StepByStepScreen: React.FC = () => {
                 accessibilityRole="button"
                 accessibilityLabel={strings.closeA11y}
               >
-                <CloseIcon variant="plain" size={24} color={colors.textPrimary} />
+                <CloseIcon
+                  variant="plain"
+                  size={24}
+                  color={colors.textPrimary}
+                />
               </TouchableOpacity>
             </View>
             <View style={styles.introBody}>
@@ -381,9 +464,7 @@ export const StepByStepScreen: React.FC = () => {
               <Text style={[styles.introTitle, { color: colors.textPrimary }]}>
                 {strings.introTitle}
               </Text>
-              <Text
-                style={[styles.introCopy, { color: colors.textTertiary }]}
-              >
+              <Text style={[styles.introCopy, { color: colors.textTertiary }]}>
                 {strings.introBody}
               </Text>
             </View>
@@ -396,10 +477,7 @@ export const StepByStepScreen: React.FC = () => {
               <TouchableOpacity
                 onPress={() => setPhase("question")}
                 activeOpacity={0.85}
-                style={[
-                  styles.cta,
-                  { backgroundColor: colors.primaryCTA },
-                ]}
+                style={[styles.cta, { backgroundColor: colors.primaryCTA }]}
               >
                 <Text style={styles.ctaLabel}>{strings.findOutNow}</Text>
               </TouchableOpacity>
@@ -454,9 +532,7 @@ export const StepByStepScreen: React.FC = () => {
                   style={[
                     styles.ctaLabel,
                     {
-                      color: nextEnabled
-                        ? "#FFFFFF"
-                        : colors.textTertiary,
+                      color: nextEnabled ? "#FFFFFF" : colors.textTertiary,
                     },
                   ]}
                 >
@@ -467,7 +543,6 @@ export const StepByStepScreen: React.FC = () => {
           </KeyboardAvoidingView>
         )}
       </SafeAreaView>
-
     </View>
   );
 };

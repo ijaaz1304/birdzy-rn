@@ -136,8 +136,17 @@ export function hasWizardQuestionAnswer(
   answers: WizardAnswers
 ): boolean {
   switch (question) {
-    case "location":
-      return Boolean(answers.location?.label);
+    case "location": {
+      const lat = answers.location?.latitude;
+      const lng = answers.location?.longitude;
+      return (
+        Boolean(answers.location?.label) &&
+        typeof lat === "number" &&
+        typeof lng === "number" &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng)
+      );
+    }
     case "date":
       return Boolean(answers.seenDate);
     case "size":

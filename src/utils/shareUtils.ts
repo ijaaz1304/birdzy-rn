@@ -47,18 +47,18 @@ function waitForIosShareSlot(
  */
 
 /**
- * Share mushroom details (includes app link so recipients can open or download the app)
+ * Share bird details (includes app link so recipients can open or download the app)
  */
-export const shareMushroom = async (
-  mushroomName: string,
+export const shareBird = async (
+  birdName: string,
   scientificName?: string,
   imageUrl?: string
 ): Promise<void> => {
   const log = useAppLogsStore.getState();
   const storeUrl = getAppStoreUrl();
-  log.info(`${SHARE_LOG} shareMushroom start`, {
+  log.info(`${SHARE_LOG} shareBird start`, {
     platform: Platform.OS,
-    nameLen: mushroomName?.length ?? 0,
+    nameLen: birdName?.length ?? 0,
     hasScientific: !!scientificName,
     hasImageUrl: !!imageUrl?.trim(),
     iosMessageOnly: Platform.OS === "ios",
@@ -66,8 +66,8 @@ export const shareMushroom = async (
   try {
     await waitForIosShareSlot(log);
     const text = scientificName
-      ? `Check out ${mushroomName} (${scientificName}) in the ${DEFAULT_APP_DISPLAY_NAME} app!`
-      : `Check out ${mushroomName} in the ${DEFAULT_APP_DISPLAY_NAME} app!`;
+      ? `Check out ${birdName} (${scientificName}) in the ${DEFAULT_APP_DISPLAY_NAME} app!`
+      : `Check out ${birdName} in the ${DEFAULT_APP_DISPLAY_NAME} app!`;
     let message = `${text}\n\n${storeUrl}`;
     const trimmedImg = imageUrl?.trim();
     if (trimmedImg) {
@@ -79,40 +79,43 @@ export const shareMushroom = async (
         ? await Share.share({ message })
         : await Share.share({
             message,
-            title: mushroomName,
+            title: birdName,
           });
 
-    log.info(`${SHARE_LOG} shareMushroom result`, {
+    log.info(`${SHARE_LOG} shareBird result`, {
       action: result.action,
       activityType: (result as { activityType?: string }).activityType,
     });
 
     if (result.action === Share.sharedAction) {
       analyticsService.logEvent(EVENTS.content_share_success, {
-        content_type: "mushroom",
+        content_type: "bird",
         platform: Platform.OS,
       });
       return;
     }
     if (result.action === Share.dismissedAction) {
       analyticsService.logEvent(EVENTS.content_share_cancelled, {
-        content_type: "mushroom",
+        content_type: "bird",
         platform: Platform.OS,
       });
       return;
     }
   } catch (error) {
     analyticsService.logEvent(EVENTS.content_share_cancelled, {
-      content_type: "mushroom",
+      content_type: "bird",
       platform: Platform.OS,
     });
-    log.error(`${SHARE_LOG} shareMushroom error`, {
+    log.error(`${SHARE_LOG} shareBird error`, {
       message: error instanceof Error ? error.message : String(error),
     });
-    console.error("Error sharing mushroom:", error);
+    console.error("Error sharing bird:", error);
     showAlert("Error", "Failed to share. Please try again.");
   }
 };
+
+/** @deprecated Prefer shareBird */
+export const shareMushroom = shareBird;
 
 /**
  * Share post from feed

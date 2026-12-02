@@ -29,6 +29,8 @@ export interface IdentificationFeedbackModalProps {
     rating: number;
     comment?: string;
   }) => void | Promise<void>;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
   mushroomName?: string;
 }
 

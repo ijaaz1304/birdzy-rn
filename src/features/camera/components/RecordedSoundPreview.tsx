@@ -142,10 +142,10 @@ export function RecordedSoundPreview({
   // }));
 
   const leftHandleStyle = useAnimatedStyle(() => ({
-    left: `${clamp01(startRatio.value) * 100}%`,
+    left: clamp01(startRatio.value) * Math.max(0, trackWidth.value - 3),
   }));
   const rightHandleStyle = useAnimatedStyle(() => ({
-    left: `${clamp01(endRatio.value) * 100}%`,
+    left: Math.max(3, clamp01(endRatio.value) * trackWidth.value),
   }));
 
   const selectionEndSec = Math.min(durationSec, selectionStartSec + windowSec);
@@ -383,6 +383,7 @@ const styles = StyleSheet.create({
   darkBlock: { gap: 4 },
   darkTrack: { height: 100, borderRadius: 8 },
   darkSelectionFrame: {
+    zIndex: 2,
     position: "absolute",
     top: 0,
     bottom: 0,
@@ -403,6 +404,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#EF4444",
   },
   darkGrip: {
+    zIndex: 4,
     position: "absolute",
     top: 40,
     width: 9,
@@ -465,6 +467,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   handle: {
+    zIndex: 2,
     position: "absolute",
     top: 0,
     bottom: 0,
@@ -473,6 +476,7 @@ const styles = StyleSheet.create({
     backgroundColor: HANDLE_COLOR,
   },
   playbackLine: {
+    zIndex: 3,
     position: "absolute",
     top: 0,
     bottom: 0,

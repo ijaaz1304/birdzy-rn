@@ -133,3 +133,10 @@ Development-only `getExploreDiagnostics()` / `resetExploreDiagnostics()` expose 
 ## 2026-11-27 — Normalized photo replies in Ask AI
 
 The existing `aiService.identifyMushroom` Bird compatibility method returns normalized identification entries with `name`, `scientificName` and the raw matched record in `match`. Ask AI photo fallback consumes `name` / `match.summary`, not nonexistent top-level `commonName` / `summary`. A formatter regression uses the real Bird normalizer to exercise this boundary. This is a client display correction; requests and backend schemas remain unchanged.
+
+
+## 2026-12-01 — Recording edits use the specimen contract
+
+No gallery-delete endpoint was introduced. `audioGalleryActions.ts` resolves `file.specimen.specimenId`, GETs the latest specimen, and PATCHes `userCapturedSounds` with the selected recording URL removed (including an explicit empty array for the final recording). Missing owner, missing sound list or stale URL produces a recoverable error instead of a cosmetic deletion. Other specimen fields, collection membership and recordings are preserved. Unknown Rename PATCHes `commonName`; all clips sharing that specimen share its name because the current gallery contract has no per-file title field. Identified rows open the specimen directly; Unknown rows use existing identify-sound multipart upload and retain a return-to-library route.
+
+Sound identification keeps both `data.soundUrls` and `data.imageUrls` through DiagnosisLoading. Its current recording travels with match-detail navigation, so preview does not depend on the specimen already having been saved. Unknown-save Undo DELETEs only the newly created unknown specimen. Delete/rename/undo are validated with mocked services; deployed gallery derivation after PATCH and the owner/reference completeness still need live backend acceptance. Audio-only unknown saving when the service supplies no reference image remains an existing contract gap; the client does not invent a bird image or claim a save succeeded.

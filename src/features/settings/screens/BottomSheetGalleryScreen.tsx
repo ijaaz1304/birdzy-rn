@@ -84,7 +84,7 @@ function buildRegistry(close: () => void): Registry {
     addToCollection: {
       title: "Add to collection",
       payload: {
-        mushroomId: "preview-bird",
+        birdId: "preview-bird",
         onConfirm: close,
         onRequestCreateNew: close,
       },
@@ -255,7 +255,7 @@ export function BottomSheetGalleryScreen() {
           <RemoveFromCollectionBottomSheet
             visible
             mushroomId="preview-bird"
-            mushroomName="House Sparrow"
+            birdName="House Sparrow"
             onClose={close}
             onSuccess={close}
           />

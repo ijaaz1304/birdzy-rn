@@ -158,7 +158,7 @@ export const CAMERA_STRINGS = {
     useCroppedRecording: "Use cropped-recording",
     locationSpottedPrefix: "The location where you spotted this bird is ",
     statusListening: "Listening for birds...",
-    statusSearching: "Searching for matching species...",
+    statusSearching: "Listening for birds...",
     statusNoise: "Too much background noise detected.",
     statusNoMatch: "No matching bird species found.",
     sampleTitle: "Samples 1",
@@ -206,6 +206,13 @@ export const CAMERA_STRINGS = {
         message:
           "There's a lot of ambient noise. Find a quieter area and hold the phone steady while the bird is calling.",
         retry: "Try again",
+        dismiss: "Close",
+      },
+      retryable: {
+        title: "Couldn't analyze this recording",
+        message:
+          "A network or server problem interrupted identification. Your recording is still here — try again when you're back online.",
+        retry: "Retry identification",
         dismiss: "Close",
       },
     },

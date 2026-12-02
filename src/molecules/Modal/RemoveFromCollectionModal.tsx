@@ -80,11 +80,15 @@ function getSpecimenIdFromListItem(s: unknown): string | undefined {
 
 export interface RemoveFromCollectionModalProps {
   visible: boolean;
-  /** MushroomArchetype (mineral) ID for matching Identified/Wishlist and specimens by _archetype */
+  /** Bird/archetype ID for matching Identified/Wishlist and specimens by _archetype */
+  birdId?: string | null;
+  /** @deprecated Prefer birdId */
   mushroomId?: string | null;
-  /** When viewing from a specimen, pass so we can find collections by specimenId and resolve _archetype if mushroomId missing */
+  /** When viewing from a specimen, pass so we can find collections by specimenId and resolve _archetype if birdId missing */
   specimenId?: string | null;
-  mushroomName: string;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
+  mushroomName?: string;
   onClose: () => void;
   onSuccess?: () => void;
   initialCollectionName?: string;
@@ -96,14 +100,18 @@ export const RemoveFromCollectionModal: React.FC<
   RemoveFromCollectionModalProps
 > = ({
   visible,
+  birdId,
   mushroomId,
   specimenId,
+  birdName,
   mushroomName,
   onClose,
   onSuccess,
   initialCollectionName,
   initialCollectionId,
 }) => {
+  const resolvedBirdId = birdId ?? mushroomId;
+  const resolvedBirdName = birdName ?? mushroomName ?? "";
   const theme = useTheme();
   const colors = theme.colors;
   const spacing = theme.spacing;
@@ -131,12 +139,12 @@ export const RemoveFromCollectionModal: React.FC<
 
   // Fetch all collections and check which ones contain this mineral (including virtual Identified/Wishlist)
   useEffect(() => {
-    if (!visible || !user?.id || (!mushroomId && !specimenId)) return;
+    if (!visible || !user?.id || (!resolvedBirdId && !specimenId)) return;
 
     const loadCollections = async () => {
       try {
         setLoading(true);
-        let archetypeId: string | null = mushroomId ?? null;
+        let archetypeId: string | null = resolvedBirdId ?? null;
         if (!archetypeId && specimenId) {
           try {
             const spec = await mushroomSpecimenService.getSpecimenDetails(
@@ -158,8 +166,8 @@ export const RemoveFromCollectionModal: React.FC<
           return (
             (archetypeId && arch === String(archetypeId)) ||
             (specimenId && sid === String(specimenId)) ||
-            (mushroomId && sid === String(mushroomId)) ||
-            (mushroomId && arch === String(mushroomId))
+            (resolvedBirdId && sid === String(resolvedBirdId)) ||
+            (resolvedBirdId && arch === String(resolvedBirdId))
           );
         };
 
@@ -371,7 +379,7 @@ export const RemoveFromCollectionModal: React.FC<
     loadCollections();
   }, [
     visible,
-    mushroomId,
+    resolvedBirdId,
     specimenId,
     user?.id,
     initialCollectionId,
@@ -411,7 +419,7 @@ export const RemoveFromCollectionModal: React.FC<
         return;
       }
 
-      const archetypeIdToUse = resolvedArchetypeId ?? mushroomId ?? null;
+      const archetypeIdToUse = resolvedArchetypeId ?? resolvedBirdId ?? null;
       const hasNonWishlistSelection = [...selectedCollections].some(
         (id) => id !== ADD_TO_COLLECTION_IDS.WISHLIST
       );
@@ -454,7 +462,7 @@ export const RemoveFromCollectionModal: React.FC<
                   { pageNo: 0, pageSize: 500 }
                 );
               const aid = normId(archetypeIdToUse);
-              const mid = normId(mushroomId);
+              const mid = normId(resolvedBirdId);
               const match = (identifiedSpecimens || []).find((s: any) => {
                 const arch = normId(
                   s._archetype ?? s.archetypeId ?? s.archetype_id
@@ -492,11 +500,11 @@ export const RemoveFromCollectionModal: React.FC<
                 (specimenId &&
                   String(s.specimenId ?? s._id ?? s.id) ===
                     String(specimenId)) ||
-                (mushroomId &&
+                (resolvedBirdId &&
                   (String(s.specimenId ?? s._id ?? s.id) ===
-                    String(mushroomId) ||
+                    String(resolvedBirdId) ||
                     String(s._archetype ?? s.archetypeId) ===
-                      String(mushroomId)))
+                      String(resolvedBirdId)))
             );
             for (const specimen of matchingSpecimens) {
               const sid = getSpecimenIdFromListItem(specimen);
@@ -631,7 +639,7 @@ export const RemoveFromCollectionModal: React.FC<
               style={styles.list}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              accessibilityLabel={`Collections containing ${mushroomName}`}
+              accessibilityLabel={`Collections containing ${resolvedBirdName}`}
             >
                 {collections.map((collection) => (
                   <View

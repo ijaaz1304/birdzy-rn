@@ -213,7 +213,9 @@ export type AppSheetPayload = {
     onSubscribe: () => void;
   };
   addToCollection?: {
-    mushroomId: string;
+    birdId?: string;
+    /** @deprecated Prefer birdId */
+    mushroomId?: string;
     onConfirm: (collectionId: string) => void | Promise<void>;
     onRequestCreateNew?: () => void;
     refreshTrigger?: unknown;
@@ -1494,19 +1496,21 @@ function renderContentForType(
           isDark={ctx.isDark}
         />
       ) : null;
-    case "addToCollection":
-      return payload && "mushroomId" in payload ? (
+    case "addToCollection": {
+      const p = payload as SheetPayload<"addToCollection"> | undefined;
+      return p && (p.birdId || p.mushroomId) ? (
         <AddToCollectionContent
-          mushroomId={payload.mushroomId}
-          onConfirm={payload.onConfirm}
-          onRequestCreateNew={payload.onRequestCreateNew}
-          refreshTrigger={payload.refreshTrigger}
-          initialSelectedCollectionId={payload.initialSelectedCollectionId}
-          onShowUpgrade={payload.onShowUpgrade}
+          birdId={p.birdId || p.mushroomId || ""}
+          onConfirm={p.onConfirm}
+          onRequestCreateNew={p.onRequestCreateNew}
+          refreshTrigger={p.refreshTrigger}
+          initialSelectedCollectionId={p.initialSelectedCollectionId}
+          onShowUpgrade={p.onShowUpgrade}
           theme={ctx.theme}
           isDark={ctx.isDark}
         />
       ) : null;
+    }
     case "addToAnotherCollection": {
       const p = payload as SheetPayload<"addToAnotherCollection"> | undefined;
       return p && "onConfirm" in p ? (
@@ -1565,7 +1569,7 @@ type CollectionItem = {
 };
 
 function AddToCollectionContent({
-  mushroomId,
+  birdId,
   onConfirm,
   onRequestCreateNew,
   refreshTrigger,
@@ -1574,7 +1578,7 @@ function AddToCollectionContent({
   theme,
   isDark,
 }: {
-  mushroomId: string;
+  birdId: string;
   onConfirm: (collectionId: string) => void | Promise<void>;
   onRequestCreateNew?: () => void;
   refreshTrigger?: unknown;
@@ -1587,7 +1591,7 @@ function AddToCollectionContent({
   const strings = useStrings();
   const isPremium = useSubscriptionStore(selectIsPremium);
   const maxItemsPerCollection = COLLECTION_LIMITS.MAX_ITEMS_PER_COLLECTION;
-  /** Free users: 50 mushrooms total across all collections. Premium: per-collection cap only. */
+  /** Free users: 50 birds total across all collections. Premium: per-collection cap only. */
   const isCollectionFull = (count: number) =>
     isPremium && count >= maxItemsPerCollection;
   const [collections, setCollections] = useState<CollectionItem[]>([]);
@@ -1683,11 +1687,11 @@ function AddToCollectionContent({
   }, [preview]);
 
   useEffect(() => {
-    if (mushroomId) {
+    if (birdId) {
       setSelectedId(initialSelectedCollectionId ?? null);
       fetchCollections();
     }
-  }, [mushroomId, fetchCollections, initialSelectedCollectionId]);
+  }, [birdId, fetchCollections, initialSelectedCollectionId]);
 
   useEffect(() => {
     if (refreshTrigger !== undefined) fetchCollections();

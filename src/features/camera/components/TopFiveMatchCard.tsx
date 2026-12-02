@@ -13,7 +13,7 @@ import StarDark from "../../../assets/identification/figma/star-dark.svg";
 
 type Props = {
   accessory?: React.ReactNode;
-  autoplayPaused?: React.RefObject<boolean>;
+  autoplayPaused?: boolean;
   name: string;
   scientificName?: string;
   imageUrls: string[];

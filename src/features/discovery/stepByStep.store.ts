@@ -88,7 +88,10 @@ export const useStepByStepStore = create<StepByStepState>()(
 
       setSeenDate: (seenDate) =>
         set((state) => ({
-          answers: { ...state.answers, seenDate },
+          answers: {
+            ...state.answers,
+            seenDate: seenDate && seenDate > isoToday() ? isoToday() : seenDate,
+          },
         })),
 
       setSizeIndex: (sizeIndex) =>

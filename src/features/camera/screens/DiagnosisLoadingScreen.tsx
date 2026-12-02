@@ -10,7 +10,7 @@ import type { ScanAttempt } from "../../../services/session/scanAllowance";
  * Shows image preview while analyzing with scanning animation
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, ActivityIndicator } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import {
@@ -39,11 +39,8 @@ import { setPendingIdentificationMilestone } from "../../../services/session/ide
 import {
   mapIdentificationToPossibleMatch,
   getPossibleMatchThumbnailUri,
-  POSSIBLE_MATCH_THUMBNAIL_WIDTH,
-  POSSIBLE_MATCH_THUMBNAIL_HEIGHT,
 } from "../../../utils/mushroomApiMappers";
 import { awaitPrefetchRemoteImages } from "../../../utils/prefetchImages";
-import { HiddenRemoteImagePrefetcher } from "../../../components/AppImage/HiddenRemoteImagePrefetcher";
 import { getIdentificationUserLocationForApi } from "../locationToggle.helpers";
 import { analyticsService } from "../../../services/analytics/analytics.service";
 import { EVENTS } from "../../../services/analytics/analytics.events";
@@ -55,6 +52,7 @@ import {
 } from "../../../molecules/Modal";
 import {
   NoBirdDetectedModal,
+  SoundIdentifyRetryableErrorModal,
   NoiseTooHighModal,
 } from "../components/BirdSoundErrorModals";
 import { IdentificationScannerFrame } from "../components/IdentificationScannerFrame";
@@ -64,6 +62,10 @@ import { useIdentificationEntryStore } from "../identificationEntry.store";
 import { useIdentificationResultsStore } from "../identificationResults.store";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { fetchStepByStepMatches } from "../../discovery/utils/runStepByStepAnalysis";
+import {
+  classifySoundIdentifyError,
+  type SoundIdentifyErrorKind,
+} from "../utils/classifySoundIdentifyError";
 
 const navigateHomeFromDiagnosis = (
   navigation: NativeStackNavigationProp<
@@ -86,18 +88,6 @@ const navigateHomeFromDiagnosis = (
 };
 
 const BIRD_IDENTIFICATION_TRACE = "bird_identification";
-
-function classifySoundIdentifyError(error?: unknown): "noBird" | "noise" {
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-      ? error
-      : "";
-  return /noise|ambient|signal|snr|too loud/i.test(message)
-    ? "noise"
-    : "noBird";
-}
 
 type DiagnosisLoadingScreenRouteProp = RouteProp<
   CameraStackParamList,
@@ -139,7 +129,9 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   const [errorModalMessage, setErrorModalMessage] = useState<
     string | undefined
   >(undefined);
-  const [soundError, setSoundError] = useState<"noBird" | "noise" | null>(null);
+  const [soundError, setSoundError] = useState<SoundIdentifyErrorKind | null>(
+    null
+  );
   const [showUpgradeSheet, setShowUpgradeSheet] = useState(false);
   const [loadingPhase, setLoadingPhase] = useState<"analyzing" | "preparing">(
     "analyzing"
@@ -147,8 +139,6 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   const isPremium = useSubscriptionStore(selectIsPremium);
   const isMountedRef = useRef(true);
   useUnsuccessfulScanPopup(showErrorModal || soundError !== null, route.key);
-  const thumbPrefetchDoneRef = useRef<(() => void) | null>(null);
-  const [thumbPrefetchUris, setThumbPrefetchUris] = useState<string[]>([]);
 
   const retryFromDiagnosis = () => {
     setShowErrorModal(false);
@@ -183,15 +173,16 @@ export const DiagnosisLoadingScreen: React.FC = () => {
     navigation.replace("SoundIdentify");
   };
 
-  const handleThumbPrefetchSettled = useCallback(() => {
-    thumbPrefetchDoneRef.current?.();
-    thumbPrefetchDoneRef.current = null;
-  }, []);
+  const retrySoundSameRecording = () => {
+    setSoundError(null);
+    navigation.replace("DiagnosisLoading", route.params);
+  };
 
   const navigateToPossibleMatches = (
     possibleMatches: ReturnType<typeof mapIdentificationToPossibleMatch>[],
     fromStepByStep = false,
-    uploadedSoundUrls?: string[]
+    uploadedSoundUrls?: string[],
+    uploadedImageUrls?: string[]
   ) => {
     const identificationImage = primaryImage?.uri
       ? { uri: primaryImage.uri }
@@ -201,12 +192,14 @@ export const DiagnosisLoadingScreen: React.FC = () => {
       .getState()
       .setResults(possibleMatches, identificationImage, {
         uploadedSoundUrls,
+        uploadedImageUrls,
       });
     const params = {
       title: CAMERA_STRINGS.results.possibleMatchesHeading,
       matches: possibleMatches,
       identificationImage,
       fromStepByStep,
+      returnTo: route.params?.returnTo,
       ...(isSoundMode
         ? {
             fromSound: true as const,
@@ -262,6 +255,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
 
       if (isStepByStepMode) {
         let navigated = false;
+        let failureMessage: string | undefined;
         try {
           const possibleMatches = await fetchStepByStepMatches();
           if (cancelled || !isMountedRef.current) return;
@@ -281,21 +275,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
             .filter((uri): uri is string => !!uri);
 
           setLoadingPhase("preparing");
-          void awaitPrefetchRemoteImages(
-            thumbnailUris,
-            thumbnailUris.length,
-            0
-          );
-          if (thumbnailUris.length > 0 && !cancelled && isMountedRef.current) {
-            const waitForDecode = new Promise<void>((resolve) => {
-              thumbPrefetchDoneRef.current = resolve;
-            });
-            setThumbPrefetchUris(thumbnailUris.slice(0, 5));
-            await Promise.race([
-              waitForDecode,
-              new Promise<void>((resolve) => setTimeout(resolve, 5000)),
-            ]);
-          }
+          void awaitPrefetchRemoteImages(thumbnailUris.slice(0, 5), 5, 0);
 
           if (cancelled || !isMountedRef.current) return;
           void stopIdentificationTrace("success");
@@ -304,9 +284,11 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         } catch (error) {
           console.error("Step-by-step diagnosis error:", error);
           void stopIdentificationTrace("failure");
+          failureMessage =
+            error instanceof Error ? error.message : undefined;
         } finally {
           if (!navigated && !cancelled && isMountedRef.current) {
-            showStepByStepFailure();
+            showStepByStepFailure(failureMessage);
           }
         }
         return;
@@ -381,7 +363,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
             .slice(0, 2);
 
           const userLocation = getIdentificationUserLocationForApi();
-          const imageResult = await aiService.identifyMushroom(
+          const imageResult = await aiService.identifyBird(
             uploadUris,
             userLocation
           );
@@ -398,10 +380,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
             result: "fail",
           });
           await stopIdentificationTrace("failure");
-          await completeFreeScanAttempt(
-            scanAttempt,
-            "failure"
-          );
+          await completeFreeScanAttempt(scanAttempt, "failure");
           if (cancelled) return;
           if (!cancelled && isMountedRef.current) {
             if (isSoundMode && audioUri) {
@@ -412,6 +391,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
                   uploadedImageUrls,
                 });
               navigation.replace("SoundNoMatch", {
+                returnTo: route.params?.returnTo,
                 audioUri,
                 audioDurationSec: audioDurationSec ?? 0,
                 recordedAt: recordedAt ?? Date.now(),
@@ -439,26 +419,19 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           .filter((uri): uri is string => !!uri);
 
         setLoadingPhase("preparing");
-
-        // Kick HTTP/FastImage download immediately, then wait for off-screen
-        // FastImage views to decode at list-thumb size (preload has no onLoad).
-        void awaitPrefetchRemoteImages(thumbnailUris, thumbnailUris.length, 0);
-        if (thumbnailUris.length > 0 && !cancelled && isMountedRef.current) {
-          const waitForDecode = new Promise<void>((resolve) => {
-            thumbPrefetchDoneRef.current = resolve;
-          });
-          setThumbPrefetchUris(thumbnailUris.slice(0, 5));
-          await Promise.race([
-            waitForDecode,
-            new Promise<void>((resolve) => setTimeout(resolve, 5000)),
-          ]);
-        }
+        // Navigate as soon as results are ready; image decoding is not part of identification.
+        void awaitPrefetchRemoteImages(thumbnailUris.slice(0, 5), 5, 0);
 
         if (cancelled || !isMountedRef.current) return;
 
         await completeFreeScanAttempt(scanAttempt, "success");
         if (cancelled) return;
-        navigateToPossibleMatches(possibleMatches, false, uploadedSoundUrls);
+        navigateToPossibleMatches(
+          possibleMatches,
+          false,
+          uploadedSoundUrls,
+          uploadedImageUrls
+        );
 
         void (async () => {
           rescheduleInactivityNotifications().catch(() => {
@@ -509,12 +482,6 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           ) : (
             <FindYourBirdBackground />
           )}
-          <HiddenRemoteImagePrefetcher
-            uris={thumbPrefetchUris}
-            decodeWidth={POSSIBLE_MATCH_THUMBNAIL_WIDTH}
-            decodeHeight={POSSIBLE_MATCH_THUMBNAIL_HEIGHT}
-            onAllSettled={handleThumbPrefetchSettled}
-          />
           {/* Top inset only — bottom bg stays edge-to-edge; CTA pads for home indicator */}
           <SafeAreaView style={styles.safeArea} edges={["top"]}>
             <View style={styles.mainColumn}>
@@ -630,6 +597,11 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         visible={soundError === "noise"}
         onClose={retrySoundIdentify}
         onRetry={retrySoundIdentify}
+      />
+      <SoundIdentifyRetryableErrorModal
+        visible={soundError === "retryable"}
+        onClose={() => setSoundError(null)}
+        onRetry={retrySoundSameRecording}
       />
     </View>
   );

@@ -125,7 +125,7 @@ function isOrnithologyDatabaseDown(error: unknown): boolean {
 
 /** BirdBot chat is down; photo questions can still use image identification. */
 async function replyFromBirdPhoto(imageUris: string[]): Promise<string> {
-  const result = await aiService.identifyMushroom(imageUris);
+  const result = await aiService.identifyBird(imageUris);
   return formatBirdPhotoReply(result.matches[0]);
 }
 

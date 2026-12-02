@@ -3,7 +3,7 @@
  */
 
 import { AppImage } from "@/components/AppImage";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -12,10 +12,14 @@ import {
   Platform,
   StyleSheet,
   TouchableOpacity,
+  TextInput,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -29,8 +33,12 @@ import { APP_COLORS } from "../../../config/colors";
 import { HOME_STRINGS } from "../../../config/strings/home.strings";
 import { HIT_SLOP } from "../../../constants/uiConstants";
 import { FREE_AUDIO_GALLERY_LIMIT } from "../../../constants/appConstants";
-import { ConfirmationModal, SearchBar } from "../../../molecules";
-import { HomeStackParamList, MainTabParamList } from "../../../navigation/types";
+import { ConfirmationModal, SearchBar, Modal } from "../../../molecules";
+import {
+  HomeStackParamList,
+  MainTabParamList,
+} from "../../../navigation/types";
+import { useBackHandler } from "../../../utils/backHandler";
 import { useTheme } from "../../../hooks/useTheme";
 import { archetypeService } from "../../../services/archetype/archetype.service";
 import type { BirdGalleryAudioFile } from "../../../services/api/features/bird.api.types";
@@ -53,6 +61,10 @@ import {
   AudioGalleryCardMenu,
   type CardMenuAnchor,
 } from "../components/AudioGalleryCardMenu";
+import {
+  deleteGalleryRecording,
+  renameGalleryRecording,
+} from "../utils/audioGalleryActions";
 import { RecordingLimitBanner } from "../components/RecordingLimitBanner";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, "AudioGallery">;
@@ -69,6 +81,11 @@ export const AudioGalleryScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const isPremium = useSubscriptionStore(selectIsPremium);
 
+  const [deleting, setDeleting] = useState(false);
+  const [renaming, setRenaming] = useState<BirdGalleryAudioFile | null>(null);
+  const [recordingName, setRecordingName] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const galleryRequestId = useRef(0);
   const [identified, setIdentified] = useState<BirdGalleryAudioFile[]>([]);
   const [unknown, setUnknown] = useState<BirdGalleryAudioFile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,33 +98,50 @@ export const AudioGalleryScreen: React.FC = () => {
     item: BirdGalleryAudioFile;
     anchor: CardMenuAnchor;
   } | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<BirdGalleryAudioFile | null>(
-    null
-  );
+  const [pendingDelete, setPendingDelete] =
+    useState<BirdGalleryAudioFile | null>(null);
+
+  useBackHandler({
+    enabled: cardMenu != null,
+    priority: 10,
+    onBackPress: () => {
+      setCardMenu(null);
+      return true;
+    },
+  });
 
   const loadGallery = useCallback(async () => {
+    const requestId = ++galleryRequestId.current;
     setError(null);
     try {
       const data = await archetypeService.getGalleryAudio();
+      if (requestId !== galleryRequestId.current) return;
       setIdentified(data.identified.files ?? []);
       setUnknown(data.unknown.files ?? []);
     } catch (e) {
+      if (requestId !== galleryRequestId.current) return;
       setError(e instanceof Error ? e.message : strings.loadError);
       setIdentified([]);
       setUnknown([]);
     }
   }, []);
 
-  useEffect(() => {
-    void (async () => {
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
       setLoading(true);
-      await loadGallery();
-      setLoading(false);
-    })();
-    return () => {
-      void soundRecordingService.stopPlayback();
-    };
-  }, [loadGallery]);
+      void loadGallery().finally(() => {
+        if (active) setLoading(false);
+      });
+      return () => {
+        active = false;
+        galleryRequestId.current += 1;
+        setPlayingId(null);
+        setCardMenu(null);
+        void soundRecordingService.stopPlayback();
+      };
+    }, [loadGallery])
+  );
 
   const togglePlay = async (file: BirdGalleryAudioFile) => {
     if (playingId === file.fileId) {
@@ -119,9 +153,7 @@ export const AudioGalleryScreen: React.FC = () => {
     try {
       await soundRecordingService.play(file.url, {
         onEnd: () => {
-          setPlayingId((current) =>
-            current === file.fileId ? null : current
-          );
+          setPlayingId((current) => (current === file.fileId ? null : current));
         },
       });
     } catch {
@@ -130,6 +162,15 @@ export const AudioGalleryScreen: React.FC = () => {
   };
 
   const openPossibleMatches = (file: BirdGalleryAudioFile) => {
+    if (activeTab === "identified" && file.specimen?.specimenId) {
+      navigation.navigate("BirdDetails", {
+        mushroomId: file.specimen.specimenId,
+        source: "collection",
+        idType: "specimen",
+        specimenId: file.specimen.specimenId,
+      });
+      return;
+    }
     if (!file.url?.trim()) return;
     if (playingId === file.fileId) {
       void soundRecordingService.stopPlayback();
@@ -146,34 +187,71 @@ export const AudioGalleryScreen: React.FC = () => {
           audioDurationSec: 0,
           recordedAt,
           identifyMode: "sound",
+          returnTo: { tab: "Home", screen: "AudioGallery" },
         },
       });
   };
 
   const editUnknown = (file: BirdGalleryAudioFile) => {
-    const specimenId = file.specimen?.specimenId;
-    if (specimenId) {
-      navigation.navigate("BirdDetails", {
-        mushroomId: specimenId,
-        source: "collection",
-        idType: "specimen",
-        specimenId,
-      });
-      return;
-    }
-    navigateToSoundIdentify(navigation);
+    setCardMenu(null);
+    setRecordingName(file.specimen?.commonName ?? "");
+    setRenaming(file);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     const file = pendingDelete;
-    setPendingDelete(null);
-    if (!file) return;
-    if (playingId === file.fileId) {
-      void soundRecordingService.stopPlayback();
-      setPlayingId(null);
+    if (!file || deleting) return;
+    setDeleting(true);
+    try {
+      if (playingId === file.fileId) {
+        await soundRecordingService.stopPlayback();
+        setPlayingId(null);
+      }
+      await deleteGalleryRecording(file);
+      setIdentified((prev) =>
+        prev.filter((item) => item.fileId !== file.fileId)
+      );
+      setUnknown((prev) => prev.filter((item) => item.fileId !== file.fileId));
+      setPendingDelete(null);
+    } catch (e) {
+      Alert.alert(
+        strings.deleteTitle,
+        e instanceof Error
+          ? e.message
+          : "Could not delete this recording. Please try again."
+      );
+    } finally {
+      setDeleting(false);
     }
-    setIdentified((prev) => prev.filter((item) => item.fileId !== file.fileId));
-    setUnknown((prev) => prev.filter((item) => item.fileId !== file.fileId));
+  };
+
+  const saveName = async () => {
+    if (!renaming || savingName || !recordingName.trim()) return;
+    setSavingName(true);
+    try {
+      await renameGalleryRecording(renaming, recordingName);
+      setUnknown((files) =>
+        files.map((file) =>
+          file.specimen?.specimenId === renaming.specimen?.specimenId
+            ? {
+                ...file,
+                specimen: {
+                  ...file.specimen!,
+                  commonName: recordingName.trim(),
+                },
+              }
+            : file
+        )
+      );
+      setRenaming(null);
+    } catch (e) {
+      Alert.alert(
+        strings.menuRename,
+        e instanceof Error ? e.message : "Could not rename this recording."
+      );
+    } finally {
+      setSavingName(false);
+    }
   };
 
   const showSortSheet = () => {
@@ -252,10 +330,10 @@ export const AudioGalleryScreen: React.FC = () => {
   const emptyMessage = isLibraryEmpty
     ? null
     : normalizedQuery
-      ? strings.emptySearch
-      : activeTab === "identified"
-        ? strings.emptyIdentified
-        : strings.emptyUnknown;
+    ? strings.emptySearch
+    : activeTab === "identified"
+    ? strings.emptyIdentified
+    : strings.emptyUnknown;
 
   const renderEmpty = () => {
     if (loading || error) return null;
@@ -295,10 +373,7 @@ export const AudioGalleryScreen: React.FC = () => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={() => navigateToSoundIdentify(navigation)}
-              style={[
-                styles.identifyCta,
-                isDark && styles.identifyCtaDark,
-              ]}
+              style={[styles.identifyCta, isDark && styles.identifyCtaDark]}
               accessibilityRole="button"
               accessibilityLabel={strings.identifyCta}
             >
@@ -482,10 +557,71 @@ export const AudioGalleryScreen: React.FC = () => {
         }}
       />
 
+      <Modal
+        visible={renaming != null}
+        onClose={() => {
+          if (!savingName) setRenaming(null);
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: colors.surfacePrimary,
+            borderRadius: 16,
+            padding: 20,
+            gap: 16,
+          }}
+        >
+          <Text variant="headline" weight="bold">
+            {strings.menuRename}
+          </Text>
+          <TextInput
+            value={recordingName}
+            onChangeText={setRecordingName}
+            maxLength={80}
+            accessibilityLabel="Recording name"
+            autoFocus
+            editable={!savingName}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border0,
+              borderRadius: 8,
+              padding: 12,
+              color: colors.textPrimary,
+            }}
+          />
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "flex-end",
+              gap: 24,
+            }}
+          >
+            <TouchableOpacity
+              disabled={savingName}
+              onPress={() => setRenaming(null)}
+            >
+              <Text>{strings.cancel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              disabled={savingName || !recordingName.trim()}
+              onPress={() => void saveName()}
+            >
+              {savingName ? (
+                <ActivityIndicator color={colors.primaryCTA} />
+              ) : (
+                <Text style={{ color: colors.primaryCTA }}>Save</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       <ConfirmationModal
         visible={pendingDelete != null}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={() => void confirmDelete()}
+        loading={deleting}
         title={strings.deleteTitle}
         message={strings.deleteMessage}
         confirmLabel={strings.deleteConfirm}

@@ -21,15 +21,29 @@ import { spacing } from "../../design-system/spacing";
 
 export interface RemoveFromCollectionBottomSheetProps {
   visible: boolean;
-  mushroomId: string;
-  mushroomName: string;
+  birdId?: string;
+  /** @deprecated Prefer birdId */
+  mushroomId?: string;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
+  mushroomName?: string;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
 export const RemoveFromCollectionBottomSheet: React.FC<
   RemoveFromCollectionBottomSheetProps
-> = ({ visible, mushroomId, mushroomName, onClose, onSuccess }) => {
+> = ({
+  visible,
+  birdId,
+  mushroomId,
+  birdName,
+  mushroomName,
+  onClose,
+  onSuccess,
+}) => {
+  const resolvedBirdId = birdId || mushroomId || "";
+  const resolvedBirdName = birdName || mushroomName || "";
   const theme = useTheme();
   const preview = useSheetPreview();
   const colors = theme.colors;
@@ -74,9 +88,9 @@ export const RemoveFromCollectionBottomSheet: React.FC<
               const containsMineral = (specimens || []).some(
                 (s: any) =>
                   String(s._archetype ?? s.archetypeId) ===
-                    String(mushroomId) ||
-                  String(s.specimenId) === String(mushroomId) ||
-                  String(s._id) === String(mushroomId)
+                    String(resolvedBirdId) ||
+                  String(s.specimenId) === String(resolvedBirdId) ||
+                  String(s._id) === String(resolvedBirdId)
               );
               return {
                 collectionId: collection.collectionId,
@@ -106,7 +120,7 @@ export const RemoveFromCollectionBottomSheet: React.FC<
     };
 
     loadCollections();
-  }, [visible, mushroomId, user?.id, preview]);
+  }, [visible, resolvedBirdId, user?.id, preview]);
 
   const toggleCollection = useCallback((collectionId: string) => {
     setSelectedCollections((prev) => {
@@ -139,9 +153,9 @@ export const RemoveFromCollectionBottomSheet: React.FC<
             );
           const matchingSpecimens = (specimens || []).filter(
             (s: any) =>
-              String(s._archetype ?? s.archetypeId) === String(mushroomId) ||
-              String(s.specimenId) === String(mushroomId) ||
-              String(s._id) === String(mushroomId)
+              String(s._archetype ?? s.archetypeId) === String(resolvedBirdId) ||
+              String(s.specimenId) === String(resolvedBirdId) ||
+              String(s._id) === String(resolvedBirdId)
           );
           for (const specimen of matchingSpecimens) {
             const sid = specimen.specimenId ?? (specimen as { _id?: string })._id;
@@ -171,7 +185,7 @@ export const RemoveFromCollectionBottomSheet: React.FC<
     } finally {
       setRemoving(false);
     }
-  }, [selectedCollections, mushroomId, onSuccess, onClose, preview]);
+  }, [selectedCollections, resolvedBirdId, onSuccess, onClose, preview]);
 
   const strings = MODAL_STRINGS.bottomSheets.removeCollection;
 
@@ -197,7 +211,7 @@ export const RemoveFromCollectionBottomSheet: React.FC<
           color="textSecondary"
           style={styles.subtitle}
         >
-          {strings.subtitle.replace("{mushroomName}", mushroomName)}
+          {strings.subtitle.replace("{mushroomName}", resolvedBirdName)}
         </Text>
 
         {loading ? (

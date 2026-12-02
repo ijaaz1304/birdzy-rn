@@ -1,0 +1,508 @@
+{
+  "title": "Birdzy performance and functional audit",
+  "date": "2026-12-01",
+  "baseline": "main a6024ed plus current local fixes",
+  "scope": "Read-only audit of app behavior; production source left unchanged by this audit.",
+  "findings": [
+    {
+      "id": "A01",
+      "priority": "P1",
+      "area": "Catalogue",
+      "title": "Late responses can restore previous-account data",
+      "evidence": "Reproduced",
+      "impact": "Reset/logout does not invalidate pending catalogue reads or wishlist rollback snapshots. A late completion can refill cleared state with old rows or favorites.",
+      "reproduce": "Start a catalogue read or failing wishlist operation, reset the store (as logout does), then resolve/reject the pending operation. The old data returns.",
+      "improvement": "Invalidate list/detail generations during reset; capture account-session ownership for every asynchronous store write and rollback.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 263
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 515
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 654
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/auth/auth.store.ts",
+          "line": 1059
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "priority": "P1",
+      "area": "Catalogue",
+      "title": "One failed wishlist action undoes another successful action",
+      "evidence": "Reproduced",
+      "impact": "The store restores complete favorites/list snapshots on failure. It can erase a later successful change for a different bird, leaving UI inconsistent with the server.",
+      "reproduce": "Start wishlist A; successfully add B while A is pending; fail A. B disappears from local favorites.",
+      "improvement": "Use per-species operation ownership and rollback only A. Share the already stronger Explore mutation coordinator with catalogue, results and detail actions.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 466
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 515
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/explore/exploreWishlistOperations.ts",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "priority": "P1",
+      "area": "Identification",
+      "title": "Microphone startup can finish after the app backgrounds",
+      "evidence": "Reproduced",
+      "impact": "Background handling only cancels recording/paused states. Pending permission/startup is not invalidated; its promise can later set recording. This contradicts the documented cancel-on-background flow.",
+      "reproduce": "Delay startRecording, send AppState background while the hook is requesting_permission, then finish startup. The hook enters recording without releasing capture.",
+      "improvement": "Treat inactive/background as a session cancellation across startup, capture and finalization; invalidate the generation and prevent automatic restart until an explicit foreground action.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/hooks/useBirdRecording.ts",
+          "line": 83
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/hooks/useBirdRecording.ts",
+          "line": 189
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/SoundIdentifyScreen.tsx",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "priority": "P1",
+      "area": "Explore",
+      "title": "Explore details cannot open all bird sounds",
+      "evidence": "Reproduced",
+      "impact": "View all sounds dispatches BirdSounds, but neither ExploreStack nor its root registers that destination. The action is unhandled.",
+      "reproduce": "Explore \u2192 species with more than the sound-preview limit \u2192 View all. A direct StackRouter check returns null for BirdSounds using the actual route registrations.",
+      "improvement": "Register typed BirdSounds in ExploreStack and cover View all \u2192 playback \u2192 Back to the same bird/map selection.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/navigation/ExploreStack.tsx",
+          "line": 25
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/collection/components/BirdDetailsScrollSections.tsx",
+          "line": 803
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/collection/components/BirdDetailsScrollSections.tsx",
+          "line": 859
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "priority": "P1",
+      "area": "Identification",
+      "title": "No-match report shows success without sending anything",
+      "evidence": "Source-confirmed",
+      "impact": "Sound and wizard report handlers ignore the entered message and only close the modal and show a success toast. User feedback is lost.",
+      "reproduce": "Open Report no matches from sound/wizard results or SoundNoMatch, enter text and submit. The callback has no service/storage operation.",
+      "improvement": "Submit the message, identification attempt and relevant species/audio metadata through a real report contract; show success only after acknowledgement and retain text on failure.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/OtherPossibleMatchesScreen.tsx",
+          "line": 1319
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/SoundNoMatchScreen.tsx",
+          "line": 431
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/molecules/ReportModal/ReportModal.tsx",
+          "line": 115
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "priority": "P1",
+      "area": "Identification",
+      "title": "Network and server errors are presented as no bird detected",
+      "evidence": "Source-confirmed",
+      "impact": "Every error except noise-pattern text becomes noBird. Upload failures, timeouts and server outages can send the user back to record again instead of retrying the retained recording.",
+      "reproduce": "Reject identifyBirdSound with a network or HTTP 500 error. The catch calls classifySoundIdentifyError, which returns noBird; retry resets SoundIdentify.",
+      "improvement": "Separate no-match, noise, offline, timeout and server failures. Keep the recording and allow retry of the same upload with cancellation.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/hooks/useSoundIdentificationFlow.ts",
+          "line": 48
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/hooks/useSoundIdentificationFlow.ts",
+          "line": 273
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/hooks/useSoundIdentificationFlow.ts",
+          "line": 304
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/DiagnosisLoadingScreen.tsx",
+          "line": 164
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "priority": "P1",
+      "area": "AI chat",
+      "title": "Parallel sends race the daily limit and reply ordering",
+      "evidence": "Source-confirmed",
+      "impact": "Send remains enabled during a reply; usage is checked before requests and incremented afterward using non-atomic storage reads. Parallel requests can all pass the same remaining allowance; the first completion clears the single typing flag while others run.",
+      "reproduce": "With four of five messages used, send two different messages while the first reply is pending. Both see count four. Resolve replies in reverse order.",
+      "improvement": "Use a send lock or request queue, reserve usage atomically, assign stable request/message IDs, and render per-request pending/error states.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/ask-ai/screens/AskAIScreen.tsx",
+          "line": 68
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/ask-ai/screens/AskAIScreen.tsx",
+          "line": 84
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/ask-ai/screens/AskAIScreen.tsx",
+          "line": 302
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/ask-ai/screens/AskAIScreen.tsx",
+          "line": 755
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "priority": "P2",
+      "area": "Identification",
+      "title": "Skipping wizard location sends an invented 0,0 location",
+      "evidence": "Reproduced",
+      "impact": "The wizard permits Skip, but missing coordinates are replaced with 0,0 near the Gulf of Guinea. Results silently represent an unrelated location.",
+      "reproduce": "Skip the location question with no selected/recent location; finish the wizard. The posted body contains lat:0,lng:0.",
+      "improvement": "Require a valid location if the endpoint requires it, or define an explicit location-free request. Never substitute real coordinates for a missing answer.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/utils/runStepByStepAnalysis.ts",
+          "line": 18
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/StepByStepScreen.tsx",
+          "line": 468
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "priority": "P2",
+      "area": "Navigation",
+      "title": "Back from edited wizard answers can trigger another analysis loop",
+      "evidence": "Source-confirmed",
+      "impact": "An editQuestion route parameter remains set after analysis. Focus restores edit mode, and Back in edit mode starts analysis again. Users cannot reliably cancel an edit without another request.",
+      "reproduce": "Results \u2192 Edit date \u2192 Continue \u2192 Back to wizard \u2192 Back. The retained route editQuestion keeps isEditSession true and invokes startAnalyze.",
+      "improvement": "Clear consumed edit route parameters; distinguish Cancel edit from Apply; return to the existing results instance without submitting on Back.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/StepByStepScreen.tsx",
+          "line": 108
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/StepByStepScreen.tsx",
+          "line": 133
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/StepByStepScreen.tsx",
+          "line": 171
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/StepByStepScreen.tsx",
+          "line": 196
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "priority": "P2",
+      "area": "Recordings",
+      "title": "An audio-only no-match recording cannot be saved",
+      "evidence": "Source-confirmed",
+      "impact": "The Unknown save path requires a remote reference image. Valid audio with no image is rejected even though saving an unknown recording is the advertised recovery action. Backend support for an audio-only specimen needs agreement.",
+      "reproduce": "Supply a no-match response with a valid uploaded sound URL and no image URLs, then Save recording.",
+      "improvement": "Agree an audio-only recording contract; save captured timestamp/location/note without fabricating an image. If unsupported, show the limitation before opening the save sheet.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/SoundNoMatchScreen.tsx",
+          "line": 162
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/utils/saveSoundRecording.ts",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "priority": "P2",
+      "area": "Recordings",
+      "title": "Identifying an Unknown clip does not update its original saved row",
+      "evidence": "Source-confirmed",
+      "impact": "Unknown opens analysis with its URL but drops its specimenId/fileId. Selecting a species and adding it creates a new specimen; this path cannot mark/update the original unknown row. Both rows can remain, depending on backend gallery derivation.",
+      "reproduce": "Unknown \u2192 identify \u2192 choose species \u2192 Add to Identified \u2192 reopen library. Inspect writes: the old owner identifier was never carried into this flow.",
+      "improvement": "Carry recording/file and specimen identity through analysis and update/link the original record after explicit confirmation. Verify tab membership with the backend rather than deleting the old row optimistically.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/AudioGalleryScreen.tsx",
+          "line": 179
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/camera/screens/OtherPossibleMatchesScreen.tsx",
+          "line": 368
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/collection/screens/BirdDetailsScreen.tsx",
+          "line": 3132
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "priority": "P2",
+      "area": "Recordings",
+      "title": "Concurrent clip deletes can overwrite each other",
+      "evidence": "Reproduced",
+      "impact": "Delete GETs the specimen then PATCHes a complete sound array. Two overlapping clients deleting different clips from the same specimen can restore one clip. The current single-screen deleting flag reduces same-screen double taps, but cannot protect other clients or writers.",
+      "reproduce": "Both calls read [A,B]; delete A writes [B]; delete B writes [A]. One supposedly deleted clip remains.",
+      "improvement": "Use an atomic remove-file endpoint or versioned/conditional update. Serialize client edits per specimen and invalidate all recording consumers after success.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/utils/audioGalleryActions.ts",
+          "line": 4
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/discovery/screens/AudioGalleryScreen.tsx",
+          "line": 201
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "priority": "P2",
+      "area": "Community",
+      "title": "Rapid feed snapshots drop the newest update",
+      "evidence": "Source-confirmed",
+      "impact": "The 300ms throttle returns early with no trailing callback. If a final snapshot arrives inside the window and no later event occurs, displayed feed state can remain stale indefinitely.",
+      "reproduce": "Emit snapshot A and then B within 300ms, then stop emitting. B is discarded rather than scheduled.",
+      "improvement": "Coalesce to the most recent snapshot with a trailing flush, or process Firestore document changes without dropping the final state.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 232
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 240
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 1089
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "priority": "P2",
+      "area": "Community",
+      "title": "Pull-to-refresh does not reload or recover the feed",
+      "evidence": "Source-confirmed",
+      "impact": "Refresh only runs a 900ms spinner timer. It neither restarts a failed subscription nor reads fresh posts, so it cannot recover a timed-out/failed feed.",
+      "reproduce": "Cause the listener to fail or leave the feed empty after timeout, then pull to refresh. No service operation is invoked.",
+      "improvement": "Trigger an explicit bounded server refresh or resubscribe; tie spinner completion to success/error and provide a visible retry state.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/feed/screens/FeedScreen.tsx",
+          "line": 185
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/feed/screens/FeedScreen.tsx",
+          "line": 198
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/feed/screens/FeedScreen.tsx",
+          "line": 430
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "priority": "P2",
+      "area": "Community",
+      "title": "Feed/comment work grows without a data or listener bound",
+      "evidence": "Performance risk",
+      "impact": "All-post and user-post subscriptions have no query limit. Post details subscribe to all comments and open one replies listener per comment, while rendering comments with map inside ScrollView. For N comments this creates 1+N comment/reply listeners, excluding post/profile work. No FPS/heap slowdown was measured here.",
+      "reproduce": "Inspect a high-volume account/post; track reads, subscriptions, commits and memory as post/comment counts grow.",
+      "improvement": "Paginate feed and comments, load replies on expansion, virtualize detail rows and suspend nonessential listeners on blur/background. Measure the same fixture before/after.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 235
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 576
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/firebase/feed.service.ts",
+          "line": 593
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/feed/screens/PostDetailsScreen.tsx",
+          "line": 490
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/feed/screens/FeedScreen.tsx",
+          "line": 173
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "priority": "P2",
+      "area": "Explore",
+      "title": "Filtered results can require a 15-request serial scan",
+      "evidence": "Performance risk",
+      "impact": "Resolving map-filter species scans unfiltered year-round pages of 20, sequentially, up to 15 pages/300 birds. The UI already warns when capped, but matching birds beyond that bound cannot be resolved through this scan. Wall time was not measured.",
+      "reproduce": "Use a filter with species found late in the nearby list and count requests until completion; repeat with a matching species beyond row 300.",
+      "improvement": "Provide server-side filtered cards or batch BirdLife-ID lookup; reuse scoped nearby pages while that contract is added. Retain the partial-results indicator and cancellation.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/explore/hooks/useNearbyBirdsForFilters.ts",
+          "line": 10
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/explore/hooks/useNearbyBirdsForFilters.ts",
+          "line": 77
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/explore/hooks/useNearbyBirdsForFilters.ts",
+          "line": 139
+        }
+      ]
+    },
+    {
+      "id": "A17",
+      "priority": "P2",
+      "area": "Catalogue",
+      "title": "Catalogue retains every visited filter/page snapshot",
+      "evidence": "Performance risk",
+      "impact": "Filter-keyed tab snapshots have no TTL or entry cap, and pagination truncation is a no-op. Long browsing sessions can retain many distinct lists. This is a retention risk, not a measured leak or frame-rate result.",
+      "reproduce": "Visit many filter combinations and paginate each; compare retained heap after navigating away and returning.",
+      "improvement": "Use a bounded account-scoped LRU with TTL, retain lightweight scroll anchors, and cap retained pages. Size bounds should follow heap measurements; Explore already has a bounded cache implementation.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/screens/CatalogueScreen.tsx",
+          "line": 263
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/screens/CatalogueScreen.tsx",
+          "line": 279
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/catalogue/birds.store.ts",
+          "line": 649
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/explore/services/exploreCache.ts",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "priority": "P2",
+      "area": "AI chat",
+      "title": "Multi-turn context has no explicit client contract",
+      "evidence": "Contract check",
+      "impact": "The client submits only the current message/images. It sends neither conversation history nor a conversation ID. This proves the client gap, not that the server cannot retain account-level context.",
+      "reproduce": "Ask a bird-specific question, then ask a pronoun-based follow-up in the same chat and in a fresh chat. Inspect backend context ownership and response behavior.",
+      "improvement": "Define a conversation ID/history contract and reset semantics; add acceptance tests for follow-ups, compare birds, account switch and starting a new conversation.",
+      "sources": [
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/features/ask-ai/screens/AskAIScreen.tsx",
+          "line": 132
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/ai/ai.service.ts",
+          "line": 382
+        },
+        {
+          "path": "/Users/apple/TrackzioApps/Birdzy/src/services/api/features/core.api.ts",
+          "line": 294
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "diagnostics": "7 scenarios reproduced current defects; route also checked with actual StackRouter",
+    "runtime": "No new native/device interaction, FPS, TTI, heap, live API, purchase or permission acceptance run.",
+    "regressions": "133 suites / 1,035 tests passed in this audit run; the 7 intentionally defect-reproducing scenarios ran separately and their temporary suite was removed.",
+    "lint": "Whole src lint: 1 error / 987 warnings. The error is the unused Images import at src/features/feed/screens/CreatePostScreen.tsx:60, outside the previous scoped lint.",
+    "typescript": "Standard TypeScript --noEmit --pretty false passed."
+  },
+  "strengths": [
+    "Explore already has account/session guards, abortable reads, bounded caches and photo prefetch. Preserve them.",
+    "Match-result image decode gates were removed in the earlier patch, with bounded list rendering and scroll-aware carousels.",
+    "Android release configuration already enables code/resource shrinking.",
+    "Restore purchase synchronization already coalesces overlapping restores; native/store acceptance remains separate."
+  ],
+  "recommendedOrder": [
+    [
+      "1. Data and lifecycle",
+      "A01",
+      "A02",
+      "A03",
+      "A12"
+    ],
+    [
+      "2. Navigation and recovery",
+      "A04",
+      "A05",
+      "A06",
+      "A08",
+      "A09",
+      "A10",
+      "A11"
+    ],
+    [
+      "3. Chat and feed correctness",
+      "A07",
+      "A13",
+      "A14",
+      "A18"
+    ],
+    [
+      "4. Profile and optimize",
+      "A15",
+      "A16",
+      "A17"
+    ]
+  ],
+  "measurements": [
+    "Cold Home \u2192 usable UI: p50/p95 wall time with the actual release build.",
+    "Explore location/filter \u2192 first usable card: p50/p95, request count, transferred bytes and cache hit/miss.",
+    "Identify capture/crop/upload/server/results phases separately; do not combine server wait with UI render time.",
+    "Long result/feed scrolling: frame-time distribution, dropped frames and image decode behavior on mid-range Android and iOS.",
+    "Retained heap/listeners after 20 browse/back cycles and after logout; verify microphone release on background."
+  ]
+}

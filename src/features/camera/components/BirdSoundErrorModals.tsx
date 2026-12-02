@@ -123,6 +123,23 @@ export const NoiseTooHighModal: React.FC<BaseProps> = (props) => {
   );
 };
 
+export const SoundIdentifyRetryableErrorModal: React.FC<BaseProps> = (
+  props
+) => {
+  const s = CAMERA_STRINGS.sound.errors.retryable;
+  return (
+    <SoundErrorModal
+      {...props}
+      icon="cloud-off"
+      iconColor="#9E9E9E"
+      title={s.title}
+      message={s.message}
+      retryLabel={s.retry}
+      dismissLabel={s.dismiss}
+    />
+  );
+};
+
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,

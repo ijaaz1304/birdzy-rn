@@ -1,5 +1,42 @@
 # Birdzy — handover change history
 
+## 2026-12-01 — Remove play control under Top 5 / sound match View Details
+
+- Sound Possible Matches cards that reuse `TopFiveMatchCard` no longer show a play button below View Details. Timestamp/place metadata remains; Sample / My Recording playback is unchanged.
+- Updated `possibleMatchesFlows` expectation and FLOWS. Validation: focused Jest for possible-matches flow.
+
+## 2026-12-01 — Rename mushroom UI/API surface to bird
+
+- Renamed user-facing and public prop/API leftovers from mushroom → bird where they were still showing in identification, report, share, wishlist/collection sheets and Bird of the Day: `ReportModal` variant `"bird"`, `shareBird`, `identifyBird`, `birdId`/`birdName`/`birdImage` props (deprecated mushroom aliases kept), Explore/identify navigations prefer `birdId`, AppSheet add-to-collection payload accepts `birdId`.
+- Legacy service/type filenames (`mushroomSpecimen.service`, `mushrooms.types`, `mushroomApiMappers`, etc.) and some internal variable names remain for a later pass; Bird API adapters stay authoritative.
+- Docs: FLOWS not behavior-changed; KNOWN_GAPS notes the partial rename. Validation: standard TypeScript `--noEmit` passed after the rename.
+
+## 2026-12-01 — Audit follow-up fixes (navigation, sound, reports, wizard)
+
+- Closed the clear client P1/P2 items from the earlier audit that were still open on local `main`: Explore `BirdSounds` registration (A04); cancel microphone startup/finalization on background (A03); send no-match reports through `sendRatingFeedback` and keep the modal open on failure (A05); classify network/server sound failures as retryable and keep the recording (A06); never invent wizard `0,0` when location is missing (A08); Back from wizard edit cancels without re-submitting analysis (A09).
+- Relevant code: `ExploreStack`/`types`, `useBirdRecording`, `classifySoundIdentifyError`, sound crop/DiagnosisLoading error modals, Possible Matches / SoundNoMatch report handlers, `runStepByStepAnalysis`, `StepByStepScreen`, wizard location answer validation. Updated FLOWS, KNOWN_GAPS and QA_AND_OPERATIONS.
+- Still open from that audit (not fixed here): A01–A02 catalogue wishlist races, A07 Ask AI send queue, A10–A12 audio-only save / unknown re-id / concurrent delete contracts, A13–A18 feed/explore/catalogue/AI performance-contract items. Device/native acceptance remains open.
+- Validation actually run: focused Jest **5 suites / 12 tests passed** (classifier, wizard location, recording background cancel, Explore BirdSounds registration, no-match feedback); standard TypeScript `--noEmit` passed; handover docs checker passed. Native/device/live API acceptance not run.
+
+## 2026-12-01 — Broad performance, navigation and functional audit (report only)
+
+- Audited the current local `main` source after the sound/navigation fixes. Added [18 prioritized findings](../audits/performance-functional-audit-2026-12-01.json): 14 reproduced/source-level functional issues, 3 performance risks and 1 AI context contract check. Updated KNOWN_GAPS, QA_AND_OPERATIONS and HANDOVER_60_DAYS with open ownership and recommended acceptance work.
+- Reproduced seven diagnostic scenarios: unregistered Explore BirdSounds route, wishlist A failure erasing successful B, late wishlist rollback after reset, late catalogue response after reset, concurrent recording deletion lost update, skipped wizard location becoming 0,0, and microphone startup completing after background. The temporary diagnostic suite intentionally asserted current bad outcomes and was removed from normal tests. A direct actual StackRouter check independently returned null for Explore BirdSounds navigation.
+- Fresh validation: **133 Jest suites / 1,035 tests passed**; standard TypeScript passed; whole-source ESLint **1 error / 987 warnings** (unused Images import in CreatePostScreen.tsx:60). The earlier zero-error result covered changed files only. Existing production source and tests were left unchanged by this audit.
+- Performance recommendations are not claimed measured gains. No new native build, installed-app interaction, live backend write, FPS/TTI/heap or purchase sandbox test ran. Owners are unassigned and all new findings remain open. Preserve existing Explore cancellation/cache bounds, result prefetch bounds and restore-request coalescing while addressing them.
+
+## 2026-12-01 — Sound library, identification and navigation functional fixes
+
+- Addressed the reported client issues: recording/listening copy; persistent Unknown delete/rename with a non-overlapping menu and failure handling; library refresh and correct Identified/Unknown destinations; return-to-library context; per-session recording stop-guard/timestamp reset and cancellation races; red crop-marker bounds/layering; recording-preserving detail navigation; Sample / My Recording in unsaved sound details; current-location label/error handling; future-date rejection; catalogue/search/Add-manually Wishlist CTA; carousel pause during list drag/momentum and bounded result rendering/prefetch.
+- Registered BirdDetails/BirdSounds in CameraStack so details Back pops to the original sound/wizard/photo results instance instead of reconstructing photo Top 5 in another tab. Focus-scoped the shared Android Back subscriptions. Removed hidden thumbnail decode gates from DiagnosisLoading and sound crop results. Sound results preserve returned image URLs as well as audio URLs. Saving Unknown has a server-backed Undo rather than only dismissing local state.
+- Repaired two existing Explore wishlist test fixtures: Toast context mock and callable auth-store selector mock. Production Explore wishlist code was unchanged.
+- Language onboarding was explicitly excluded by the user; onboarding implementation was left unchanged.
+- Relevant code: camera recording hooks/screens/components, CameraStack/navigation types/shared Back handler, BirdDetailsScreen, discovery gallery/actions/menu/calendar/wizard/store, recording fields on compatibility types. Updated FLOWS, API_AND_DATA, QA_AND_OPERATIONS, KNOWN_GAPS, HANDOVER_60_DAYS and the existing sound-recording-device-qa guide (including stale 60-second guidance).
+- Validation actually run: full Jest **133 suites / 1,035 tests passed** (`--runInBand --watchman=false`); standard TypeScript `--noEmit --pretty false` passed; scoped ESLint on changed TS/TSX **0 errors / 163 warnings** (inline-style/no-void/dependency and existing style warnings remain); changed TS/TSX formatted with installed Prettier; `git diff --check` passed; handover checker passed **14 pages / 348 local links**, with the existing optional sibling-repository note.
+- Regression coverage includes second recording/30-second finalize, cancellation during asynchronous startup/finalization, focus/blur Back registration, sound-recording context in detail navigation, carousel pause/resume, isolated persisted delete/rename and failure recovery, disabled future dates, and empty-library theming/actions.
+- Figma references inspected: [recording status](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=8890-125340) and [sound-match detail](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=8890-125361). No static design assets were changed or downloaded.
+- Unresolved follow-up: one connected Android phone had no Birdzy package installed; no iOS simulator was booted. Native build/install, physical microphone/export, actual track geometry, gesture recovery, live gallery PATCH/delete/rename/Undo acceptance and release FPS remain **unverified**, owner unassigned. No production/server/store fix or deployment is claimed. Gallery rows without specimen references, specimen-wide rename semantics and audio-only/no-image Unknown saves still need backend contract acceptance. Existing backend/map/store/chat gaps remain open.
+
 ## 2026-12-01 — Sync origin/main into birdzy-identification-figma
 
 Merged `origin/main` (`1dba145`, Explore Near You optimization + Ask AI photo reply fields) into `codex/birdzy-identification-figma`. Kept Top 5 / capture / wishlist-toast docs and behavior; Explore list now uses shared `useExploreWishlist` with toast success/error feedback instead of alerts. Conflict markers cleared. Native/device acceptance still open.

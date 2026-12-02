@@ -181,6 +181,7 @@ export interface FilterItemsResponse extends BackendApiResponse {
  * Matches the exact API response structure from GET /core/specimen/getDetails/:id
  */
 export interface MushroomSpecimen {
+  userCapturedSounds?: string[];
   _id: string;
   mindatId: number;
   canonicalName: string;

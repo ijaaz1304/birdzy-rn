@@ -51,7 +51,7 @@ import {
 import { MushroomDetail } from "../../../types/mushrooms.types";
 import { mushroomSpecimenService } from "../../../services/specimen/mushroomSpecimen.service";
 import { CardSkeleton } from "../../../components/skeleton";
-import { shareMushroom } from "../../../utils/shareUtils";
+import { shareBird } from "../../../utils/shareUtils";
 import {
   getDisplayName,
   getMushroomDisplayScientificFromFields,
@@ -350,6 +350,7 @@ export const BirdDetailsScreen: React.FC = () => {
     identificationAccuracy: _identificationAccuracy,
     identificationImage,
     initialMushroomData,
+    identificationRecording,
     previewImageUri,
   } = routeParams || {};
   const isFromIdentification =
@@ -372,7 +373,7 @@ export const BirdDetailsScreen: React.FC = () => {
   useEffect(() => {
     if (__DEV__ && otherMatches && otherMatches.length > 0) {
       console.log(
-        "[MushroomDetails] Other Possible Matches:",
+        "[BirdDetails] Other Possible Matches:",
         otherMatches.length,
         JSON.stringify(
           otherMatches.map((m: any) => ({
@@ -446,9 +447,7 @@ export const BirdDetailsScreen: React.FC = () => {
     color: isDark ? spec.SECONDARY_TEXT : APP_COLORS.textSecondaryGray,
   };
 
-  const SECTION_CARD_BG = isDark
-    ? spec.CARD_BG
-    : APP_COLORS.modalTextOnPrimary;
+  const SECTION_CARD_BG = isDark ? spec.CARD_BG : APP_COLORS.modalTextOnPrimary;
 
   const [mushroomData, setMushroomData] = useState<MushroomDetail | null>(null);
   /** When opened with idType=specimen, this is the resolved archetype ID for wishlist/API calls */
@@ -955,6 +954,17 @@ export const BirdDetailsScreen: React.FC = () => {
   );
 
   const handleBack = React.useCallback(() => {
+    // Identification details live above their results. Pop to keep the exact
+    // sound/wizard context, recording and list scroll position intact.
+    const state = navigation.getState();
+    if (
+      state.index > 0 &&
+      String(state.routes[state.index - 1]?.name) === "OtherPossibleMatches"
+    ) {
+      navigation.goBack();
+      return;
+    }
+    // Legacy cross-tab entries still use the recovery path below.
     // If we came from Other Possible Matches screen, return there instead of Collection
     if (fromOtherPossibleMatches && otherMatches && otherMatches.length > 0) {
       useIdentificationResultsStore
@@ -1173,7 +1183,7 @@ export const BirdDetailsScreen: React.FC = () => {
     const log = useAppLogsStore.getState();
     const data = mushroomData as Record<string, unknown> | null | undefined;
     const displayName = data ? getDisplayName(data) : "";
-    log.info("[MushroomDetails] handleShare", {
+    log.info("[BirdDetails] handleShare", {
       source,
       isBirdOfTheDay,
       mushroomIdSuffix: mushroomId?.slice(-8),
@@ -1182,7 +1192,7 @@ export const BirdDetailsScreen: React.FC = () => {
     });
     if (!data || !displayName) {
       log.warn(
-        "[MushroomDetails] handleShare blocked — no data or display name"
+        "[BirdDetails] handleShare blocked — no data or display name"
       );
       showToast("Unable to share: details not loaded", "warning");
       return;
@@ -1195,17 +1205,17 @@ export const BirdDetailsScreen: React.FC = () => {
         Array.isArray(imageUrls) && imageUrls.length > 0
           ? imageUrls[0]
           : undefined;
-      log.info("[MushroomDetails] handleShare → shareMushroom", {
+      log.info("[BirdDetails] handleShare → shareBird", {
         hasImageUri: !!imageUri?.trim(),
       });
-      await shareMushroom(
+      await shareBird(
         displayName,
         data.scientificName as string | undefined,
         imageUri
       );
-      log.info("[MushroomDetails] handleShare finished OK");
+      log.info("[BirdDetails] handleShare finished OK");
     } catch (e) {
-      log.error("[MushroomDetails] handleShare failed", {
+      log.error("[BirdDetails] handleShare failed", {
         message: e instanceof Error ? e.message : String(e),
       });
       showToast("Failed to open share", "error");
@@ -1645,7 +1655,7 @@ export const BirdDetailsScreen: React.FC = () => {
     prefetchRemoteImages(imageUrlsResolved, 6);
     const imageUrlCount = imageUrlsResolved.length;
     const imageUrlsSample = summarizeImageUrlsForLog(imageUrlsResolved);
-    log("[MushroomDetails] section: overview", {
+    log("[BirdDetails] section: overview", {
       mushroomId: effectiveArchetypeId,
       hasImage: imageUrlsResolved.length > 0,
       hasCommonName: !!getPrimaryCommonName(mushroomData ?? {}),
@@ -1656,7 +1666,7 @@ export const BirdDetailsScreen: React.FC = () => {
       ),
       hasDescription: !!mushroomData.description,
     });
-    log("[MushroomDetails] section: images", {
+    log("[BirdDetails] section: images", {
       mushroomId: effectiveArchetypeId,
       images: {
         count: imageUrlCount,
@@ -2170,7 +2180,24 @@ export const BirdDetailsScreen: React.FC = () => {
           }}
         >
           <BirdDetailsScrollSections
-            mushroomData={mushroomData}
+            mushroomData={
+              identificationRecording?.urls.length
+                ? {
+                    ...mushroomData,
+                    userCapturedSounds: [
+                      ...new Set([
+                        ...identificationRecording.urls,
+                        ...(mushroomData.userCapturedSounds ?? []),
+                      ]),
+                    ],
+                    createdAt: identificationRecording.recordedAt
+                      ? new Date(
+                          identificationRecording.recordedAt
+                        ).toISOString()
+                      : mushroomData.createdAt,
+                  }
+                : mushroomData
+            }
             detailedDescription={detailedDescription}
             isDark={isDark}
             isPremium={isPremium}
@@ -2281,7 +2308,7 @@ export const BirdDetailsScreen: React.FC = () => {
     collectionName === "Wishlist" &&
     (source === "collection" || source === "catalogue");
   const showInlineWishlistButton =
-    (source === "catalogue" && collectionName === "Wishlist") ||
+    source === "catalogue" ||
     (source === "collection" && collectionName === "Wishlist");
   const showInlineWishlistCta =
     showInlineWishlistButton &&
@@ -2496,7 +2523,7 @@ export const BirdDetailsScreen: React.FC = () => {
                 onPress={() => {
                   useAppLogsStore
                     .getState()
-                    .info("[MushroomDetails] Share menu tapped", {
+                    .info("[BirdDetails] Share menu tapped", {
                       source,
                       isBirdOfTheDay,
                       mushroomIdSuffix: mushroomId?.slice(-8),
@@ -2771,7 +2798,7 @@ export const BirdDetailsScreen: React.FC = () => {
         {/* Report Modal */}
         <ReportModal
           visible={showReportModal}
-          variant="mushroom"
+          variant="bird"
           onClose={closeReportModal}
           onSubmit={async (message) => {
             try {
@@ -2804,11 +2831,11 @@ export const BirdDetailsScreen: React.FC = () => {
         {mushroomData && (
           <RemoveFromCollectionModal
             visible={showRemoveFromCollection}
-            mushroomId={effectiveArchetypeId ?? undefined}
+            birdId={effectiveArchetypeId ?? undefined}
             specimenId={
               routeSpecimenId ?? sessionSpecimenIdFromArchetypeAdd ?? undefined
             }
-            mushroomName={getDisplayName(mushroomData)}
+            birdName={getDisplayName(mushroomData)}
             initialCollectionName={
               source === "collection" && collectionName !== "Wishlist"
                 ? collectionName
@@ -3046,9 +3073,9 @@ export const BirdDetailsScreen: React.FC = () => {
             setShowAddToCollectionSheet(false);
             setNewlyCreatedCollectionId(null);
           }}
-          mushroomId={effectiveArchetypeId}
+          birdId={effectiveArchetypeId}
           initialSelectedCollectionId={newlyCreatedCollectionId ?? undefined}
-          mushroomName={mushroomData ? getDisplayName(mushroomData) : undefined}
+          birdName={mushroomData ? getDisplayName(mushroomData) : undefined}
           refreshTrigger={refreshAddSheetTrigger}
           onRequestCreateNew={async () => {
             useSubscriptionStore.getState().syncFromAuthStore();
@@ -3465,9 +3492,18 @@ export const BirdDetailsScreen: React.FC = () => {
 
                 <View style={{ backgroundColor: SECTION_CARD_BG }}>
                   <View
-                    style={[styles.aiRockTitleContainer, isDark && styles.darkBirdTitleContainer, { marginTop: 16 }]}
+                    style={[
+                      styles.aiRockTitleContainer,
+                      isDark && styles.darkBirdTitleContainer,
+                      { marginTop: 16 },
+                    ]}
                   >
-                    <View style={[styles.birdNameRow, isDark && styles.darkBirdNameRow]}>
+                    <View
+                      style={[
+                        styles.birdNameRow,
+                        isDark && styles.darkBirdNameRow,
+                      ]}
+                    >
                       <View style={styles.birdNameCopy}>
                         <Text
                           style={{
@@ -3506,7 +3542,10 @@ export const BirdDetailsScreen: React.FC = () => {
                       </View>
                       {(mushroomData.soundUrls?.length ?? 0) > 0 ? (
                         <TouchableOpacity
-                          style={[styles.birdNameSoundButton, isDark && styles.darkBirdNameSoundButton]}
+                          style={[
+                            styles.birdNameSoundButton,
+                            isDark && styles.darkBirdNameSoundButton,
+                          ]}
                           onPress={() => {
                             const url = mushroomData.soundUrls?.find(
                               (item) => typeof item === "string" && item.trim()
@@ -3535,13 +3574,17 @@ export const BirdDetailsScreen: React.FC = () => {
                               : COLLECTION_STRINGS.birdDetails.nameSoundA11y
                           }
                         >
-                          {isDark ? <View style={styles.birdNameSoundIconSlot}>
-                            <CatalogueVolumeIcon color={TEXT_PRIMARY} />
-                          </View> : <CatalogueVolumeIcon
-                            width={24}
-                            height={24}
-                            color={APP_COLORS.surfaceDark}
-                          />}
+                          {isDark ? (
+                            <View style={styles.birdNameSoundIconSlot}>
+                              <CatalogueVolumeIcon color={TEXT_PRIMARY} />
+                            </View>
+                          ) : (
+                            <CatalogueVolumeIcon
+                              width={24}
+                              height={24}
+                              color={APP_COLORS.surfaceDark}
+                            />
+                          )}
                         </TouchableOpacity>
                       ) : null}
                     </View>
@@ -3870,7 +3913,7 @@ export const BirdDetailsScreen: React.FC = () => {
         visible={showRemoveFromWishlistConfirm}
         onClose={() => setShowRemoveFromWishlistConfirm(false)}
         onConfirm={handleConfirmRemoveFromWishlist}
-        mushroomName={mushroomData ? getDisplayName(mushroomData) : undefined}
+        birdName={mushroomData ? getDisplayName(mushroomData) : undefined}
       />
     </>
   );
@@ -4210,10 +4253,24 @@ const styles = StyleSheet.create({
     marginTop: 0,
     alignItems: "flex-start",
   },
-  darkBirdTitleContainer: { width: "100%", marginHorizontal: 0, paddingHorizontal: 20 },
+  darkBirdTitleContainer: {
+    width: "100%",
+    marginHorizontal: 0,
+    paddingHorizontal: 20,
+  },
   darkBirdNameRow: { justifyContent: "space-between", alignSelf: "stretch" },
-  darkBirdNameSoundButton: { flexShrink: 0, alignSelf: "flex-start", backgroundColor: "#091B21", borderColor: "#333333" },
-  birdNameSoundIconSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  darkBirdNameSoundButton: {
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    backgroundColor: "#091B21",
+    borderColor: "#333333",
+  },
+  birdNameSoundIconSlot: {
+    width: 24,
+    height: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   birdNameRow: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -1046,12 +1046,12 @@ export const HomeScreen = () => {
       {/* Mushroom of the Day Modal: View details + Refresh (premium cycles; free shows upgrade). */}
       <BirdOfTheDayModal
         visible={showBirdOfTheDayModal && !!mushroomOfTheDay}
-        mushroomId={mushroomOfTheDay?.id}
-        mushroomName={mushroomOfTheDay?.name || ""}
+        birdId={mushroomOfTheDay?.id}
+        birdName={mushroomOfTheDay?.name || ""}
         scientificName={mushroomOfTheDay?.scientificName}
         price={mushroomOfTheDay?.price}
-        mushroomImage={mushroomOfTheDay?.image}
-        mushroomImageUrls={mushroomOfTheDay?.imageUrls}
+        birdImage={mushroomOfTheDay?.image}
+        birdImageUrls={mushroomOfTheDay?.imageUrls}
         canonicalName={mushroomOfTheDay?.canonicalName}
         showRefreshButton={true}
         isPremium={isPremium}

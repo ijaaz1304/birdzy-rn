@@ -249,7 +249,7 @@ export const ExploreFilterResultsScreen: React.FC = () => {
               item={item}
               onPress={(id) =>
                 navigation.navigate("BirdDetails", {
-                  mushroomId: id,
+                  birdId: id, mushroomId: id,
                   source: "explore",
                 })
               }

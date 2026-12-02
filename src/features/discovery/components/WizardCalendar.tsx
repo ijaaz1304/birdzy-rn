@@ -31,7 +31,8 @@ export function WizardCalendar({
 }: Props) {
   const theme = useTheme();
   const todayIso = isoDateToday();
-  const selected = selectedIso ?? todayIso;
+  const selected =
+    selectedIso && selectedIso <= todayIso ? selectedIso : todayIso;
   const selectedDate = useMemo(() => {
     const [y, m, d] = selected.split("-").map(Number);
     return new Date(y, (m ?? 1) - 1, d ?? 1);
@@ -56,8 +57,12 @@ export function WizardCalendar({
     });
   }, [viewMonth, viewYear]);
 
+  const canGoForward =
+    toIsoDate(new Date(viewYear, viewMonth + 1, 1)) <= todayIso;
+
   const shiftMonth = (delta: number) => {
     const next = new Date(viewYear, viewMonth + delta, 1);
+    if (toIsoDate(next) > todayIso) return;
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
   };
@@ -84,7 +89,14 @@ export function WizardCalendar({
               color={theme.colors.textPrimary}
             />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => shiftMonth(1)} hitSlop={8}>
+          <TouchableOpacity
+            onPress={() => shiftMonth(1)}
+            hitSlop={8}
+            disabled={!canGoForward}
+            accessibilityLabel="Next month"
+            accessibilityState={{ disabled: !canGoForward }}
+            style={{ opacity: canGoForward ? 1 : 0.35 }}
+          >
             <MaterialIcons
               name="chevron-right"
               size={24}
@@ -110,14 +122,21 @@ export function WizardCalendar({
           if (!iso) {
             return <View key={`empty-${index}`} style={styles.day} />;
           }
+          const future = iso > todayIso;
           const isSelected = iso === selected;
           const isToday = iso === todayIso;
           const dayNumber = Number(iso.slice(-2));
           return (
             <TouchableOpacity
               key={iso}
-              style={styles.day}
-              onPress={() => onSelect(iso)}
+              style={[styles.day, future && { opacity: 0.3 }]}
+              disabled={future}
+              accessibilityRole="button"
+              accessibilityLabel={iso}
+              accessibilityState={{ disabled: future, selected: isSelected }}
+              onPress={() => {
+                if (!future) onSelect(iso);
+              }}
               activeOpacity={0.8}
             >
               <View
@@ -133,9 +152,10 @@ export function WizardCalendar({
                   style={[
                     styles.dayLabel,
                     {
-                      color: isSelected || isToday
-                        ? theme.colors.primaryCTA
-                        : theme.colors.textPrimary,
+                      color:
+                        isSelected || isToday
+                          ? theme.colors.primaryCTA
+                          : theme.colors.textPrimary,
                       fontFamily:
                         isSelected || isToday ? FONTS.bold : FONTS.regular,
                     },

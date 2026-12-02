@@ -265,3 +265,21 @@ Implemented the applicable crop, review/report/menu and saved-photo fixes from 9
 ## 1 December 2026 — Crop and Top 5 acceptance
 
 Birdzy source changes implemented on `main`. Automated validation is tracked in CHANGELOG.md. Native crop/export, continuous-scroll/FPS, report-toast visibility and wishlist device acceptance remain open; owner unassigned. No release approval or access ownership is inferred.
+
+
+## 2026-12-01 — Sound/library/wizard/navigation bug-fix acceptance
+
+- [x] Implemented reported client fixes, excluding language onboarding at the user's request; see FLOWS.md and sound-recording-device-qa.md.
+- [x] Reviewed Figma recording/detail references for copy and sample-recording placement. No new design assets were introduced.
+- [ ] QA/release owner unassigned: install a current native build, then accept microphone/export, both library tabs, persistent mutations, Sample playback, Back/gesture recovery, calendar/location/Wishlist UI and release-scroll FPS in light/dark on Android/iOS.
+- [ ] Backend owner unassigned: verify gallery derivation after removing a sound reference; resolve ownerless rows, per-file rename semantics and audio-only unknown-save contract. Earlier wishlist enum workaround still needs backend resolution.
+- [ ] Product/mobile reviewer unassigned: review and commit this local patch; no store build/deploy/merge or release approval inferred.
+
+
+## 2026-12-01 — Broad audit progress and corrective ownership
+
+- [x] Completed source/diagnostic audit across Explore, identification/recordings, catalogue/account reset, navigation, AI and feed; logged 18 prioritized findings with source references in the audit dataset.
+- [x] Captured seven defect-reproducing scenarios, unhandled Explore sound routing, full-suite/TypeScript results and the broader lint baseline. This establishes findings, not closure.
+- [ ] Mobile owner unassigned: resolve P1 account/wishlist/microphone/navigation/report/error/chat issues; then verify recovery with offline, rapid actions, logout and background transitions.
+- [ ] Backend owner unassigned: recording identity/atomic removal/audio-only save, report persistence, filtered species batch lookup and explicit AI conversation ownership.
+- [ ] QA/performance owner unassigned: build/install current source and record phase latency, frame times, heap/listeners and store sandbox acceptance. Three performance risks remain unmeasured; no release sign-off inferred.

@@ -58,7 +58,7 @@ Simulator/emulator mic behavior is not sufficient.
 ### Duration stress
 
 - [ ] **30 s** recording — spectrogram smooth, no crash, stop works
-- [ ] **60 s** auto-stop or manual stop at cap — no crash, valid file
+- [ ] **30 s** auto-stop or manual stop at cap — no crash, valid file
 
 ### Environments
 
@@ -90,7 +90,7 @@ If testing on a build **without** `RNLiveAudioStream` linked:
 
 ## Performance (SVG — no Skia yet)
 
-On a mid-range device, during a **30–60 s** recording, observe:
+On a mid-range device, during a **30 s** recording, observe:
 
 - [ ] UI remains responsive (timer, pause, stop)
 - [ ] No progressive slowdown over time
@@ -102,11 +102,11 @@ If jank is severe, file a ticket for Skia migration with device model + OS versi
 
 ## Expected memory profile (primary PCM path)
 
-| Resource | ~60 s max |
+| Resource | 30 s capture cap |
 |----------|-----------|
-| PCM chunks | ~2.6 MB Int16 @ 22050 Hz mono |
-| Spectrogram buffer | 200 columns × 48 bands |
-| WAV at stop | ~2.6 MB transient merge, then released |
+| PCM chunks | ~1.3 MB Int16 @ 22050 Hz mono |
+| Spectrogram buffer | Up to 1300 retained columns; bounded display bitmap |
+| WAV at stop | ~1.3 MB PCM data plus WAV header; transient copies released |
 
 ---
 
@@ -135,3 +135,19 @@ Source validation: TypeScript and targeted lint passed; recordingTimer and sound
 - [ ] Repeat via SoundIdentify's in-place crop and the standalone SoundCrop route, then check Light's existing default and overlay play control.
 
 Source checks: 4 crop/finalization/timer/constants suites / 15 tests passed; TypeScript and targeted lint passed. Real gesture/audio/device acceptance remains open.
+
+
+## 2026-12-01 — Functional regression acceptance (open)
+
+Automated checks cover repeated sessions/30-second finalization, cancellation while starting/finalizing, recording-preserving detail navigation, carousel pause/resume, gallery mutations and calendar restrictions. This is not physical-device sign-off.
+
+- [ ] Record → crop → identify → View Details: Sample / My Recording plays; header and system/swipe Back return to the same sound results, graph and list position. Repeat with no prior camera history.
+- [ ] Record twice without leaving the screen: both stop at 30 seconds and export playable audio. Pause/resume and Back during permission/startup/finalization must leave no microphone activity or late navigation.
+- [ ] Check red markers at both track boundaries and during dragging in light/dark; markers and playback line remain above the graph and inside its frame.
+- [ ] Open Identified → saved detail. Open Unknown → identify → detail → Back → results → Back → library; repeat through no-match/retry.
+- [ ] Delete an unknown clip from its menu and swipe action, then reload/relaunch: it remains absent, while its bird and other recordings remain. Server error leaves it present. Rename survives reload; menu stays inside the screen and Back closes it.
+- [ ] Save an unknown result, Undo, then reload: it is absent on the server. Confirm server gallery membership after the final `userCapturedSounds` URL is removed.
+- [ ] Wizard current location fills its row. Today/past can be selected; tomorrow and next-month navigation are disabled. Both Catalogue Search and wizard Add manually details show Wishlist.
+- [ ] Scroll long sound/wizard results while images load: no automatic image paging during drag/momentum, no blank cards, and responsive details/player/wishlist actions. Measure release FPS on a mid-range phone; source-level bounds do not establish an FPS result.
+
+Available target inventory on 2026-12-01: one Android phone was connected, but its installed app list contained no Birdzy package; no iOS simulator was booted. The existing dev-release APK was not installed as evidence for these source edits. Native build/install, screenshots, microphone behavior and backend mutation acceptance remain open; QA owner unassigned.

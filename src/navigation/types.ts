@@ -59,11 +59,11 @@ export type HomeStackParamList = {
   HomeMain: undefined;
   BirdOfTheDay: {
     birdId?: string;
-    /** @deprecated Use birdId */ mushroomId?: string;
+    /** @deprecated Prefer birdId */ mushroomId?: string;
   };
   BirdDetails: {
     birdId?: string;
-    /** @deprecated Use birdId */
+    /** @deprecated Prefer birdId */
     mushroomId?: string;
     source?:
       | "birdOfTheDay"
@@ -95,16 +95,22 @@ export type HomeStackParamList = {
 };
 
 /** When Other Possible Matches was opened from Catalogue details, back restores this screen. */
-export type OtherPossibleMatchesReturnTo = {
-  tab: "Catalogue";
-  screen: "BirdDetails";
-  params: {
-    birdId?: string;
-    /** @deprecated Use birdId */
-    mushroomId?: string;
-    source: "catalogue";
-  };
-};
+export type OtherPossibleMatchesReturnTo =
+  | {
+      tab: "Home";
+      screen: "AudioGallery";
+      params?: undefined;
+    }
+  | {
+      tab: "Catalogue";
+      screen: "BirdDetails";
+      params: {
+        birdId?: string;
+        /** @deprecated Use birdId */
+        mushroomId?: string;
+        source: "catalogue";
+      };
+    };
 
 export type OtherPossibleMatchesScreenParams = {
   matches: any[];
@@ -122,6 +128,8 @@ export type OtherPossibleMatchesScreenParams = {
 };
 
 export type CameraStackParamList = {
+  BirdDetails: CollectionStackParamList["BirdDetails"];
+  BirdSounds: BirdSoundsScreenParams;
   IdentificationLocationGate: undefined;
   CameraMain:
     | {
@@ -187,6 +195,7 @@ export type CameraStackParamList = {
     cropStartSec?: number;
     cropDurationSec?: number;
     identifyMode?: "image" | "sound" | "stepByStep";
+    returnTo?: OtherPossibleMatchesReturnTo;
   };
   SoundIdentify: undefined;
   SoundCrop: {
@@ -198,6 +207,7 @@ export type CameraStackParamList = {
   IdentifyHub: undefined;
   OtherPossibleMatches: OtherPossibleMatchesScreenParams;
   SoundNoMatch: {
+    returnTo?: OtherPossibleMatchesReturnTo;
     audioUri: string;
     audioDurationSec: number;
     recordedAt: number;
@@ -211,13 +221,15 @@ export type CameraStackParamList = {
 export type CatalogueStackParamList = {
   CatalogueMain: { category?: string } | undefined;
   BirdDetails: {
-    mushroomId: string;
+    birdId?: string;
+    /** @deprecated Prefer birdId */
+    mushroomId?: string;
     source?: "catalogue" | "birdOfTheDay";
     /** Thumbnail from catalogue list — shown immediately while detail API loads */
     previewImageUri?: string;
-    /** When source is mushroomOfTheDay: list of mushroom IDs to cycle through with "Show more" */
+    /** When source is birdOfTheDay: list of bird IDs to cycle through with "Show more" */
     birdOfTheDayIds?: string[];
-    /** When source is mushroomOfTheDay: number of "Show more" clicks so far (0–3) */
+    /** When source is birdOfTheDay: number of "Show more" clicks so far (0–3) */
     birdOfTheDayClickCount?: number;
     otherMatches?: Array<{
       id: string;
@@ -246,7 +258,9 @@ export type CollectionStackParamList = {
     collectionData?: any;
   };
   BirdDetails: {
-    mushroomId: string;
+    birdId?: string;
+    /** @deprecated Prefer birdId */
+    mushroomId?: string;
     source?:
       | "collection"
       | "catalogue"
@@ -258,13 +272,13 @@ export type CollectionStackParamList = {
     collectionName?: string;
     /** When fromCollectionDetails, used to navigate back to CollectionDetails after remove */
     collectionId?: string;
-    /** When set, mushroomId is a specimen ID; details screen will resolve to archetype via specimen API */
+    /** When set, birdId/mushroomId is a specimen ID; details screen will resolve to archetype via specimen API */
     idType?: "specimen";
-    /** MushroomSpecimen ID for Edit flow (PATCH /core/specimen/update/:id). Pass when opening from collection so Save works. */
+    /** Specimen ID for Edit flow (PATCH /core/specimen/update/:id). Pass when opening from collection so Save works. */
     specimenId?: string;
-    /** When source is mushroomOfTheDay: list of mushroom IDs to cycle through with "Show more" */
+    /** When source is birdOfTheDay: list of bird IDs to cycle through with "Show more" */
     birdOfTheDayIds?: string[];
-    /** When source is mushroomOfTheDay: number of "Show more" clicks so far (0–3) */
+    /** When source is birdOfTheDay: number of "Show more" clicks so far (0–3) */
     birdOfTheDayClickCount?: number;
     otherMatches?: Array<{
       id: string;
@@ -273,12 +287,14 @@ export type CollectionStackParamList = {
       accuracy?: number;
       similarityScore?: number;
     }>;
-    /** When true, back from Mushroom Details should return to Other Possible Matches screen */
+    /** When true, back from Bird Details should return to Other Possible Matches screen */
     fromOtherPossibleMatches?: boolean;
     /** Title for Other Possible Matches when returning from catalogue similar-species flow */
     otherPossibleMatchesTitle?: string;
     /** Parent catalogue details to restore when leaving Other Possible Matches */
     otherPossibleMatchesReturnTo?: OtherPossibleMatchesReturnTo;
+    /** Recording carried by this identification, also before saving a specimen. */
+    identificationRecording?: { urls: string[]; recordedAt?: number };
     /** When source is 'identification': match confidence 0–100 (or 0–1). Shown as accuracy badge. */
     identificationAccuracy?: number;
     /** When source is 'identification': the photo the user took. Shown as first hero image. */
@@ -287,13 +303,15 @@ export type CollectionStackParamList = {
     previewImageUri?: string;
     /** When true, Back returns to previous screen (e.g. CollectionDetails) instead of tab root. */
     fromCollectionDetails?: boolean;
-    /** When source is 'identification': pre-filled mushroom data from identify API; no archetype fetch. */
+    /** When source is 'identification': pre-filled bird data from identify API; no archetype fetch. */
     initialMushroomData?: any;
   };
   EditBirdDetails: {
-    mushroomId: string;
+    birdId?: string;
+    /** @deprecated Prefer birdId */
+    mushroomId?: string;
     specimenId?: string;
-    /** Pre-filled form data from MushroomDetails; no API fetch in Edit. */
+    /** Pre-filled form data from BirdDetails; no API fetch in Edit. */
     initialData?: any;
     /** When 'identification': first save uses specimen/add; when 'collection': always specimen/update. */
     source?: "identification" | "collection";
@@ -417,11 +435,17 @@ export type BirdPersonalityStackParamList = {
   Questionnaire: { photoUri?: string };
   Analysis: { photoUri?: string; answers: Record<string, string> };
   Result: {
-    mushroomId: string;
-    mushroomName: string;
+    birdId?: string;
+    /** @deprecated Prefer birdId */
+    mushroomId?: string;
+    birdName?: string;
+    /** @deprecated Prefer birdName */
+    mushroomName?: string;
     traits: string[];
     oneLiner?: string;
     shareText?: string;
+    birdImageUri?: string | ImageSourcePropType;
+    /** @deprecated Prefer birdImageUri */
     mushroomImageUri?: string | ImageSourcePropType;
     photoUri?: string;
   };
@@ -436,7 +460,8 @@ export type ExploreStackParamList = {
     | undefined;
   /** Filtered nearby birds; filters and location come from the Explore store. */
   ExploreFilterResults: undefined;
-  BirdDetails: { mushroomId: string; source: "explore" };
+  BirdDetails: { birdId?: string; /** @deprecated Prefer birdId */ mushroomId?: string; source: "explore" };
+  BirdSounds: BirdSoundsScreenParams;
 };
 
 export type RootStackParamList = {

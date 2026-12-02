@@ -56,6 +56,9 @@ export interface MushroomListItem {
 }
 
 export interface MushroomDetail extends MushroomListItem {
+  userCapturedSounds?: string[];
+  createdAt?: string;
+  updatedAt?: string;
   _id: string;
   gbifId?: string;
   lookAlikes?: LookAlike[];

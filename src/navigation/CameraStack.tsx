@@ -6,6 +6,8 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { CameraStackParamList } from "./types";
+import { BirdDetailsScreen } from "../features/collection/screens/BirdDetailsScreen";
+import { BirdSoundsScreen } from "../features/collection/screens/BirdSoundsScreen";
 import { CameraScreen } from "../features/camera/CameraScreen";
 import { GalleryPickerScreen } from "../features/camera/screens/GalleryPickerScreen";
 import { DiagnosisLoadingScreen } from "../features/camera/screens/DiagnosisLoadingScreen";
@@ -53,6 +55,8 @@ export const CameraStack: React.FC = () => {
         component={DiagnosisLoadingScreen}
       />
       <Stack.Screen name="IdentifyHub" component={IdentifyHubScreen} />
+      <Stack.Screen name="BirdDetails" component={BirdDetailsScreen} />
+      <Stack.Screen name="BirdSounds" component={BirdSoundsScreen} />
       <Stack.Screen name="SoundIdentify" component={SoundIdentifyScreen} />
       <Stack.Screen name="SoundCrop" component={SoundCropScreen} />
       <Stack.Screen

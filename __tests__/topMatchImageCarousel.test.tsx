@@ -145,22 +145,17 @@ it("bounds decoded photos for a large reference gallery while retaining all page
       .map((image) => image.props.source.uri)
   ).toEqual(["https://db/49.jpg", "https://db/50.jpg", "https://db/51.jpg"]);
 });
-it("does not animate or rerender when the parent scrolling ref pauses autoplay", async () => {
-  const autoplayPaused = { current: false };
-  const commits = jest.fn();
-  await act(async () => {
-    tree = create(
-      <React.Profiler id="carousel" onRender={commits}>
-        <TopMatchImageCarousel {...props} autoplayPaused={autoplayPaused} />
-      </React.Profiler>
-    );
-  });
-  commits.mockClear();
+it("clears autoplay during parent scrolling and resumes after scrolling settles", async () => {
+  await mount();
+  await act(async () =>
+    tree.update(<TopMatchImageCarousel {...props} autoplayPaused />)
+  );
   mockScrollTo.mockClear();
-  autoplayPaused.current = true;
   act(() => jest.advanceTimersByTime(40000));
   expect(mockScrollTo).not.toHaveBeenCalled();
-  expect(commits).not.toHaveBeenCalled();
-  act(() => tree.root.findAllByType("Pressable" as any)[0].props.onPress());
-  expect(props.onPress).toHaveBeenCalled();
+  await act(async () =>
+    tree.update(<TopMatchImageCarousel {...props} autoplayPaused={false} />)
+  );
+  act(() => jest.advanceTimersByTime(4000));
+  expect(mockScrollTo).toHaveBeenCalledWith({ x: 100, animated: true });
 });

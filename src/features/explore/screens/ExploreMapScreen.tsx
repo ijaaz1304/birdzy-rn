@@ -282,7 +282,7 @@ export const ExploreMapScreen: React.FC = () => {
                     enableImageCarousel={false}
                     onPress={() =>
                       navigation.navigate("BirdDetails", {
-                        mushroomId: item.archetypeId,
+                        birdId: item.archetypeId, mushroomId: item.archetypeId,
                         source: "explore",
                       })
                     }
@@ -453,7 +453,7 @@ export const ExploreMapScreen: React.FC = () => {
             onEndReached={loadMore}
             onCardPress={(id) =>
               navigation.navigate("BirdDetails", {
-                mushroomId: id,
+                birdId: id, mushroomId: id,
                 source: "explore",
               })
             }

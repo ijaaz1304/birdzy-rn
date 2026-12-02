@@ -1,5 +1,5 @@
 /**
- * Report Modal — Figma-aligned layout for post and mushroom reports.
+ * Report Modal — Figma-aligned layout for post and bird reports.
  */
 
 import { CloseIcon } from "@/components/shared/CloseIcon";
@@ -32,18 +32,20 @@ const MESSAGE_LABEL = "Message";
 
 /** Brief pause after keyboard hide — avoids parent KeyboardAvoidingView keeping bottom inset. */
 const KEYBOARD_LAYOUT_SETTLE_MS = 80;
-/** Keep parent keyboard avoidance disabled briefly after close (see MushroomDetailsScreen). */
+/** Keep parent keyboard avoidance disabled briefly after close (see BirdDetailsScreen). */
 export const REPORT_MODAL_KEYBOARD_COOLDOWN_MS = 450;
 
 const POST_COPY = MODAL_STRINGS.modals.reportPost;
-const MUSHROOM_COPY = MODAL_STRINGS.modals.reportBird;
+const BIRD_COPY = MODAL_STRINGS.modals.reportBird;
 
-export type ReportModalVariant = "post" | "mushroom";
+export type ReportModalVariant = "post" | "bird" | "mushroom";
 
 export interface ReportModalProps {
   visible: boolean;
   onClose: () => void;
   onSubmit?: (message: string) => void | Promise<void>;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
   plantName?: string;
   /** Override title (e.g. "Report this post" for feed). */
   title?: string;
@@ -53,7 +55,7 @@ export interface ReportModalProps {
   placeholder?: string;
   /** Override submit button label. */
   submitLabel?: string;
-  /** Preset copy for post vs mushroom report flows. */
+  /** Preset copy for post vs bird report flows. `"mushroom"` is a deprecated alias for `"bird"`. */
   variant?: ReportModalVariant;
   /** When false, submit works with an empty message (e.g. block user). */
   requireMessage?: boolean;
@@ -63,12 +65,13 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
   onClose,
   onSubmit,
+  birdName: _birdName,
   plantName: _plantName,
   title: titleProp,
   description: descriptionProp,
   placeholder: placeholderProp,
   submitLabel: submitLabelProp,
-  variant = "mushroom",
+  variant = "bird",
   requireMessage = true,
 }) => {
   const theme = useTheme();
@@ -78,7 +81,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const textInputRef = useRef<TextInput>(null);
 
-  const preset = variant === "post" ? POST_COPY : MUSHROOM_COPY;
+  const preset = variant === "post" ? POST_COPY : BIRD_COPY;
   const title = titleProp ?? preset.title;
   const description = descriptionProp ?? preset.description;
   const placeholder = placeholderProp ?? preset.placeholder;

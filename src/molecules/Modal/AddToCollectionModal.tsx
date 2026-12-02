@@ -29,6 +29,8 @@ export interface AddToCollectionModalProps {
   onSelect: (collectionId: string) => void;
   onCreateNew: () => void;
   collections: Collection[];
+  birdName?: string;
+  /** @deprecated Prefer birdName */
   mushroomName?: string;
 }
 

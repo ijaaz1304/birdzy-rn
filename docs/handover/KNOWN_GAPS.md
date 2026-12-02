@@ -22,11 +22,11 @@ BirdLife species IDs, archetype IDs, and saved specimen IDs serve different purp
 
 ## 3. Review item
 
-Legacy mushroom/mineral names remain in compatibility types and filenames. Follow the Bird API payload and adapters rather than interpreting a filename as the current domain.
+Legacy mushroom/mineral names remain in compatibility **types and filenames** (`mushrooms.types.ts`, `mushroomSpecimen.service.ts`, `mushroomApiMappers.ts`, some internal locals). Public UI/props for report/share/wishlist/collection/Bird of the Day and identify navigations now prefer `bird` / `birdId` / `birdName` with deprecated mushroom aliases. Follow the Bird API payload and adapters rather than interpreting a filename as the current domain.
 
 - Owner: not yet assigned.
-- Evidence/status: source or historical reference reviewed; current device/release status to confirm.
-- Next action: reproduce or reconcile the relevant source/contract, record a decision, and link the verification result.
+- Evidence/status: partial rename applied 2026-12-01 on UI/API surface; file/module renames still open.
+- Next action: finish module/filename renames and remove deprecated mushroom aliases once call sites are clean; keep Bird API adapters authoritative.
 
 ## 4. Review item
 
@@ -108,3 +108,51 @@ At the initial Explore checkpoint, the full repository suite had two `cameraIden
 Camera layout fixtures now supply the real theme context/tokens and run in both light and dark modes; camera runtime layout was not changed. Ask AI photo fallback now reads the normalized display `name` and `match.summary`, with scientific-name/no-match fallback coverage, instead of nonexistent top-level fields. Full Jest passes **106 suites / 909 tests** and standard `tsc --noEmit --pretty false` passes. This resolves the previously recorded camera/type blockers, not the deployed chat database issue.
 
 Physical-device/release performance acceptance still needs an available target. The current ADB inventory has no connected Android device; `simctl list devices booted` shows no booted iOS simulator. No current-branch native/device/FPS result was established by this follow-up. Owner unassigned.
+
+
+## 2026-12-01 — Reported sound/wizard/navigation defects: implementation checkpoint
+
+The current `main` source forwards real wizard answers (the earlier warning that main forces the Malaysia payload is historical). Sound/library/navigation/wizard fixes are described in FLOWS.md and the sound device QA checklist. Source corrections include persistent delete/rename, real Undo, refreshed tab lists, local match-details navigation and recording preview, focused Back handling, stop-guard reset/cancellation, nonblocking result thumbnails, bounded carousel work, location display, future-date rejection and catalogue Wishlist CTA. Language onboarding was explicitly excluded by the user.
+
+Keep these acceptance items open, owner unassigned:
+
+- A current Birdzy native build is not installed on the available Android phone; no iOS simulator is booted. Actual microphone/export, red track geometry, swipe Back, large fonts, light/dark UI and release FPS have not been accepted.
+- Live gallery derivation must exclude a clip after its URL is PATCHed out of `userCapturedSounds`; ownerless audio rows need a backend-supported write reference. The app reports a failure rather than pretending to delete one.
+- Unknown rename is specimen-wide (`commonName`), because there is no per-file rename contract. Confirm whether multiple clips should share a title or backend should introduce file metadata.
+- No-reference-image/no-match audio saves still need a backend-supported audio-only specimen contract; existing save requires an image. No fabricated placeholder is sent. Existing catalogue/schema, billing, map/provider and deployed chat issues elsewhere in this file are not closed by this frontend patch.
+
+Automated results and current limitations are recorded in CHANGELOG.md and QA_AND_OPERATIONS.md. Do not infer a native or production sign-off from tests.
+
+
+## 2026-12-01 — Follow-up performance/navigation/functional audit (open)
+
+This audit examined `main` at `a6024ed` plus the local sound/navigation fixes. The detailed [audit dataset](../audits/performance-functional-audit-2026-12-01.json) records 18 findings. A same-day follow-up fixed A03–A06 and A08–A09 in source (see CHANGELOG). Owners remain unassigned for the rest; device/native acceptance is still open.
+
+Source-fixed in the follow-up (still need device confirmation):
+
+- A03: microphone startup/finalization cancels on background and invalidates the session generation.
+- A04: ExploreStack registers typed `BirdSounds` for View all sounds.
+- A05: sound/wizard/photo no-match reports submit via `sendRatingFeedback`; failure keeps the modal open.
+- A06: network/server sound failures are `retryable` and retry the same recording.
+- A08: wizard analysis no longer substitutes `0,0` when location is missing.
+- A09: Back from wizard edit cancels edit and returns to existing results without re-analyzing.
+
+Still open P1:
+
+- A01: catalogue/wishlist asynchronous writes can restore state after logout/reset; reset does not invalidate all request owners/generations.
+- A02: failed wishlist A restores a complete snapshot and can erase successful wishlist B.
+- A07: parallel AI sends race the daily allowance and share one typing flag; queue/reservation ownership is missing.
+
+Still open P2 functional/data:
+
+- A10–A12: audio-only Unknown saves require an image; re-identification drops original recording/specimen identity rather than updating it; read-then-PATCH sound-array deletions are not atomic across writers.
+- A13–A14: feed's non-trailing throttle drops a final rapid snapshot; pull-to-refresh only spins a timer and does not recover the query.
+
+Measurement/contract follow-up:
+
+- A15: feed queries/comments/reply listeners and ScrollView children are unbounded; N comments open 1+N comment/reply subscriptions.
+- A16: Explore filtered-card resolution can make 15 sequential year-round page reads (300 cards), with the existing partial-result indicator at the cap. Prefer filtered/batch ID lookup; do not claim latency/FPS improvement without measurements.
+- A17: filter-keyed catalogue caches have no cap/TTL and page trimming is a no-op. Measure retained heap before choosing cache/page budgets.
+- A18: AI sends only the current message/images with no explicit conversation ID/history. Verify server context/session behavior before claiming multi-turn context is broken or supported.
+
+Seven isolated diagnostic scenarios reproduced six findings (A01 has two scenarios). A direct real StackRouter check also returned null for Explore's BirdSounds action. All 133 existing Jest suites / 1,035 tests and standard TypeScript passed. Whole-source ESLint reports **1 error / 987 warnings**; the error is an unused Images import in CreatePostScreen.tsx:60. This differs from the earlier zero-error scoped lint. No new native build, device interaction, FPS/TTI/heap profiling, live API writes or store acceptance ran in this audit. The diagnostic harness was temporary and intentionally asserted bad outcomes; it was removed from the normal regression suite.

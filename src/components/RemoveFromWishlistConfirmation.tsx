@@ -7,7 +7,10 @@ export interface RemoveFromWishlistConfirmationProps {
   visible: boolean;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
+  birdName?: string;
+  /** @deprecated Prefer birdName */
   mineralName?: string;
+  /** @deprecated Prefer birdName */
   mushroomName?: string;
   isLoading?: boolean;
 }

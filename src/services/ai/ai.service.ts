@@ -79,9 +79,9 @@ async function ensureLocalAudioUri(uri: string): Promise<string> {
 
 class AIService {
   /**
-   * Identify mushroom from image(s)
+   * Identify bird from image(s)
    */
-  async identifyMushroom(
+  async identifyBird(
     imageUris: string[] | any[],
     userLocation?: [number, number]
   ): Promise<{
@@ -207,6 +207,9 @@ class AIService {
     }
   }
 
+  /** @deprecated Prefer identifyBird */
+  identifyMushroom = this.identifyBird.bind(this);
+
   /**
    * Identify bird from audio recording (POST /core/ai/identify-sound).
    */
@@ -295,7 +298,7 @@ class AIService {
       }
     }
 
-    // Ensure images stay under backend 5MB limit (same strategy as identifyMushroom)
+    // Ensure images stay under backend 5MB limit (same strategy as identifyBird)
     let files: any[] | undefined;
     if (uris.length > 0) {
       const processedList: ProcessedImage[] = [];
