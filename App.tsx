@@ -1,3 +1,4 @@
+import { WishlistRemovalConfirmationHost } from './src/components/WishlistRemovalConfirmationHost';
 /**
  * TrackzioMinerals App
  * Main entry point for the application
@@ -303,6 +304,7 @@ function App(): React.JSX.Element {
                       />
                       <AlertModal />
                       <CropEditorHost />
+                      <WishlistRemovalConfirmationHost />
                     </>
                   ) : null}
                   {showSplash && (

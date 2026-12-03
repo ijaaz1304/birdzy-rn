@@ -1,4 +1,4 @@
-/** Compatibility alias: wishlist changes no longer present a confirmation popup. */
+/** Compatibility alias: removal requires confirmation outside Top 5. */
 import React from "react";
 import { RemoveFromWishlistConfirmation } from "../../components/RemoveFromWishlistConfirmation";
 

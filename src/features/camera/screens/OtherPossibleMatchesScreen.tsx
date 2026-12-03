@@ -328,6 +328,15 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   }, [navigation, returnTo, fromStepByStep]);
 
   useBackHandler({
+    enabled: showMenu,
+    priority: 10,
+    onBackPress: () => {
+      setShowMenu(false);
+      return true;
+    },
+  });
+
+  useBackHandler({
     enabled: true,
     onBackPress: () => {
       handleBack();
@@ -1248,6 +1257,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       </View>
 
       <RemoveFromWishlistConfirmation
+        confirmationRequired={!isPhotoTopFive}
         visible={showRemoveWishlistConfirm}
         onClose={() => {
           setShowRemoveWishlistConfirm(false);

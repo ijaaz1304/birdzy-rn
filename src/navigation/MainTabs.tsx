@@ -121,11 +121,16 @@ export const MainTabs: React.FC = () => {
       Camera: [
         "DiagnosisLoading",
         "OtherPossibleMatches",
+        "SoundNoMatch",
+        "BirdDetails",
+        "BirdSounds",
         "GalleryPicker",
         "IdentifyHub",
         "CameraMain",
         "SoundIdentify",
         "SoundCrop",
+        "IdentifyImageCrop",
+        "IdentificationLocationGate",
       ],
       Feed: ["CreatePost", "CropImage", "PostDetails", "NotificationCenter"],
     };
@@ -148,6 +153,8 @@ export const MainTabs: React.FC = () => {
             <FeedNotificationsSync />
             <Tab.Navigator
               initialRouteName="Home"
+              // Android Back walks prior tabs before exiting the app.
+              backBehavior="history"
               tabBar={(props) => <CustomBottomTabBar {...props} />}
               screenOptions={({ route }) => ({
                 headerShown: false,

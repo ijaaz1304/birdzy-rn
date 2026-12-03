@@ -10,15 +10,21 @@ import type { ScanAttempt } from "../../../services/session/scanAllowance";
  * Shows image preview while analyzing with scanning animation
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, StyleSheet, ActivityIndicator } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  RouteProp,
+} from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useBackHandler } from "../../../utils/backHandler";
 import { useTheme, useIsDark } from "../../../hooks/useTheme";
 import { Text, Button } from "../../../atoms";
 import { Images } from "../../../assets";
@@ -66,6 +72,7 @@ import {
   classifySoundIdentifyError,
   type SoundIdentifyErrorKind,
 } from "../utils/classifySoundIdentifyError";
+import { resetCameraStackToResults } from "../identifyCameraNavigation";
 
 const navigateHomeFromDiagnosis = (
   navigation: NativeStackNavigationProp<
@@ -138,16 +145,49 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   );
   const isPremium = useSubscriptionStore(selectIsPremium);
   const isMountedRef = useRef(true);
+  /** Shared cancel flag: unmount, blur, Go Back, and limit/error exits. */
+  const cancelledRef = useRef(false);
   useUnsuccessfulScanPopup(showErrorModal || soundError !== null, route.key);
+
+  const cancelInFlightDiagnosis = useCallback(() => {
+    cancelledRef.current = true;
+  }, []);
+
+  const leaveDiagnosis = useCallback(
+    (stepByStep = isStepByStepMode) => {
+      cancelInFlightDiagnosis();
+      navigateHomeFromDiagnosis(navigation, stepByStep);
+    },
+    [cancelInFlightDiagnosis, navigation, isStepByStepMode]
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      // Keep an already-cancelled run cancelled; do not revive after blur.
+      return () => {
+        cancelInFlightDiagnosis();
+      };
+    }, [cancelInFlightDiagnosis])
+  );
+
+  useBackHandler({
+    enabled: true,
+    priority: 5,
+    onBackPress: () => {
+      leaveDiagnosis();
+      return true;
+    },
+  });
 
   const retryFromDiagnosis = () => {
     setShowErrorModal(false);
     setErrorModalMessage(undefined);
     if (isStepByStepMode) {
+      cancelInFlightDiagnosis();
       navigation.getParent()?.navigate("Home", { screen: "StepByStep" });
       return;
     }
-    navigateHomeFromDiagnosis(navigation, isStepByStepMode);
+    leaveDiagnosis(isStepByStepMode);
   };
 
   const showStepByStepFailure = (message?: string) => {
@@ -209,20 +249,15 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           }
         : {}),
     };
-    if (fromStepByStep) {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "OtherPossibleMatches", params }],
-      });
-      return;
-    }
-    navigation.replace("OtherPossibleMatches", params);
+    // Always results-only so Back does not reopen CameraMain / SoundIdentify with stale media.
+    resetCameraStackToResults(navigation, "OtherPossibleMatches", params);
   };
 
   useEffect(() => {
     isMountedRef.current = true;
-    let cancelled = false;
+    cancelledRef.current = false;
     let scanAttempt: ScanAttempt | undefined;
+    const isCancelled = () => cancelledRef.current || !isMountedRef.current;
 
     const runDiagnosis = async () => {
       void performanceService.startTrace(BIRD_IDENTIFICATION_TRACE);
@@ -258,7 +293,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         let failureMessage: string | undefined;
         try {
           const possibleMatches = await fetchStepByStepMatches();
-          if (cancelled || !isMountedRef.current) return;
+          if (isCancelled()) return;
 
           if (possibleMatches.length === 0) {
             analyticsService.logEvent(EVENTS.identify_result_fail);
@@ -277,7 +312,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           setLoadingPhase("preparing");
           void awaitPrefetchRemoteImages(thumbnailUris.slice(0, 5), 5, 0);
 
-          if (cancelled || !isMountedRef.current) return;
+          if (isCancelled()) return;
           void stopIdentificationTrace("success");
           navigateToPossibleMatches(possibleMatches, true);
           navigated = true;
@@ -287,7 +322,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           failureMessage =
             error instanceof Error ? error.message : undefined;
         } finally {
-          if (!navigated && !cancelled && isMountedRef.current) {
+          if (!navigated && !isCancelled()) {
             showStepByStepFailure(failureMessage);
           }
         }
@@ -298,7 +333,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         if (!audioUri) {
           analyticsService.logEvent(EVENTS.identify_result_fail);
           await stopIdentificationTrace("invalid_input");
-          if (!cancelled && isMountedRef.current) showIdentifyFailure();
+          if (!isCancelled()) showIdentifyFailure();
           return;
         }
       } else if (!uploadImages.length || !uploadImages[0]?.uri) {
@@ -308,22 +343,22 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           result: "fail",
         });
         await stopIdentificationTrace("invalid_input");
-        if (!cancelled && isMountedRef.current) setShowErrorModal(true);
+        if (!isCancelled()) setShowErrorModal(true);
         return;
       }
       if (!isPremium) {
         const allowed = await canIdentifyByMode(
           isSoundMode ? "sound" : "photo"
         );
-        if (cancelled) return;
+        if (isCancelled()) return;
         if (!allowed) {
           analyticsService.logEvent(EVENTS.identification_limit_reached, {
             source: "diagnosis_loading",
           });
           analyticsService.logEvent(EVENTS.identification_limit_exceeded);
           await stopIdentificationTrace("limit");
-          if (!cancelled && isMountedRef.current) {
-            navigateHomeFromDiagnosis(navigation);
+          if (!isCancelled()) {
+            leaveDiagnosis(false);
           }
           return;
         }
@@ -331,11 +366,11 @@ export const DiagnosisLoadingScreen: React.FC = () => {
       try {
         const start = await beginFreeScanAttempt(route.key);
         if (start.status !== "ready") {
-          navigateHomeFromDiagnosis(navigation);
+          leaveDiagnosis(false);
           return;
         }
         scanAttempt = start.attempt;
-        if (cancelled) return;
+        if (isCancelled()) return;
         let matches;
         let matchesFoundCount;
         let uploadedSoundUrls: string[] | undefined;
@@ -371,7 +406,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           matchesFoundCount = imageResult.matchesFoundCount;
         }
 
-        if (cancelled || !isMountedRef.current) return;
+        if (isCancelled()) return;
 
         if (matchesFoundCount === 0 || !matches?.length) {
           analyticsService.logEvent(EVENTS.identify_result_fail);
@@ -381,29 +416,27 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           });
           await stopIdentificationTrace("failure");
           await completeFreeScanAttempt(scanAttempt, "failure");
-          if (cancelled) return;
-          if (!cancelled && isMountedRef.current) {
-            if (isSoundMode && audioUri) {
-              useIdentificationResultsStore
-                .getState()
-                .setResults([], undefined, {
-                  uploadedSoundUrls,
-                  uploadedImageUrls,
-                });
-              navigation.replace("SoundNoMatch", {
-                returnTo: route.params?.returnTo,
-                audioUri,
-                audioDurationSec: audioDurationSec ?? 0,
-                recordedAt: recordedAt ?? Date.now(),
+          if (isCancelled()) return;
+          if (isSoundMode && audioUri) {
+            useIdentificationResultsStore
+              .getState()
+              .setResults([], undefined, {
                 uploadedSoundUrls,
                 uploadedImageUrls,
-                cropStartSec,
-                cropDurationSec,
               });
-              return;
-            }
-            showIdentifyFailure();
+            resetCameraStackToResults(navigation, "SoundNoMatch", {
+              returnTo: route.params?.returnTo,
+              audioUri,
+              audioDurationSec: audioDurationSec ?? 0,
+              recordedAt: recordedAt ?? Date.now(),
+              uploadedSoundUrls,
+              uploadedImageUrls,
+              cropStartSec,
+              cropDurationSec,
+            });
+            return;
           }
+          showIdentifyFailure();
           return;
         }
         analyticsService.logEvent(EVENTS.identify_result_success);
@@ -422,10 +455,10 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         // Navigate as soon as results are ready; image decoding is not part of identification.
         void awaitPrefetchRemoteImages(thumbnailUris.slice(0, 5), 5, 0);
 
-        if (cancelled || !isMountedRef.current) return;
+        if (isCancelled()) return;
 
         await completeFreeScanAttempt(scanAttempt, "success");
-        if (cancelled) return;
+        if (isCancelled()) return;
         navigateToPossibleMatches(
           possibleMatches,
           false,
@@ -451,19 +484,19 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           result: "fail",
         });
         await stopIdentificationTrace("failure");
-        if (!cancelled && isMountedRef.current) showIdentifyFailure(error);
+        if (!isCancelled()) showIdentifyFailure(error);
       }
     };
 
     void runDiagnosis()
       .catch((error) => {
-        if (!cancelled) showIdentifyFailure(error);
+        if (!isCancelled()) showIdentifyFailure(error);
       })
       .finally(() => {
         if (scanAttempt) cancelFreeScanAttempt(scanAttempt);
       });
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
       if (scanAttempt) cancelFreeScanAttempt(scanAttempt);
       isMountedRef.current = false;
     };
@@ -533,9 +566,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
                   variant="primary"
                   size="large"
                   fullWidth
-                  onPress={() =>
-                    navigateHomeFromDiagnosis(navigation, isStepByStepMode)
-                  }
+                  onPress={() => leaveDiagnosis()}
                   textStyle={{ flexShrink: 0 }}
                 />
               </View>
@@ -576,7 +607,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         visible={showUpgradeSheet}
         onClose={() => {
           setShowUpgradeSheet(false);
-          navigateHomeFromDiagnosis(navigation);
+          leaveDiagnosis(false);
         }}
         onUpgrade={() => {
           analyticsService.logEvent(EVENTS.identification_limit_upgrade_click, {

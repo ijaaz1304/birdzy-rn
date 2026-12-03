@@ -42,6 +42,7 @@ import { usePushNotifications } from "../../../hooks/usePushNotifications";
 import { spacing } from "../../../design-system/spacing";
 import { checkNotificationPermission } from "../../../services/permissions";
 import { shouldShowLogoutAction } from "../utils/accountActions";
+import { usePopParentStackOnBack } from "../../../hooks/usePopParentStackOnBack";
 
 const M = SETTINGS_STRINGS.main;
 
@@ -54,6 +55,8 @@ export const SettingsScreen: React.FC = () => {
   const { themeMode } = useThemeContext();
   const { canChangeAppearance } = useThemeExperiment();
   const navigation = useNavigation<SettingsScreenNavigationProp>();
+  // Dismiss SettingsStack on Android Back when this is the entry screen.
+  usePopParentStackOnBack();
   const { user, isAuthenticated, token, guestId } = useAuthStore();
   const isGuest = useAuthStore(isGuestSettingsSession);
   const showLoginButton =

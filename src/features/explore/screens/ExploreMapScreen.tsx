@@ -37,11 +37,14 @@ import { useExploreStore } from "../explore.store";
 import { cardsForMapSelection } from "../exploreSelection";
 import { useExploreLocation } from "../useExploreLocation";
 import { exploreService } from "@/features/explore/services/explore.service";
+import { usePopParentStackOnBack } from "../../../hooks/usePopParentStackOnBack";
 
 export const ExploreMapScreen: React.FC = () => {
   const theme = useTheme();
   const accountId = useAuthStore((state) => state.user?.id);
   const session = getAccountSessionVersion();
+  // Dismiss ExploreStack on Android Back when this is the entry screen.
+  usePopParentStackOnBack();
   const [mapExpanded, setMapExpanded] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const draft = useMemo(

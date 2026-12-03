@@ -2792,42 +2792,46 @@ export const BirdDetailsScreen: React.FC = () => {
           />
         </>
 
-        {/* Report Modal */}
-        <ReportModal
-          visible={showReportModal}
-          variant="bird"
-          onClose={closeReportModal}
-          onSubmit={async (message) => {
-            try {
-              // Report sent via feedback API (mushroom_report domain)
-              const {
-                sendRatingFeedback,
-              } = require("../../../services/rating/ratingFeedback.service");
-              await sendRatingFeedback({
-                domain: "Birds",
-                message: `Bird: ${getDisplayName(
-                  mushroomData ?? {}
-                )}\n${message}`,
-              });
-              showToast("Report submitted successfully", "success");
-            } catch (error) {
-              // Error already logged by service
-              showToast("Failed to submit report. Please try again.", "error");
-            }
-          }}
-          plantName={getDisplayName(mushroomData ?? {})}
-        />
-        <SoundCollectionNoteModal
-          visible={showSoundCollectionNote}
-          onClose={() => {
-            void dismissSoundCollectionNote();
-          }}
-        />
+        {/* Heavy overlays: mount only when opened to keep first paint light. */}
+        {showReportModal ? (
+          <ReportModal
+            visible
+            variant="bird"
+            onClose={closeReportModal}
+            onSubmit={async (message) => {
+              try {
+                // Report sent via feedback API (mushroom_report domain)
+                const {
+                  sendRatingFeedback,
+                } = require("../../../services/rating/ratingFeedback.service");
+                await sendRatingFeedback({
+                  domain: "Birds",
+                  message: `Bird: ${getDisplayName(
+                    mushroomData ?? {}
+                  )}\n${message}`,
+                });
+                showToast("Report submitted successfully", "success");
+              } catch (error) {
+                // Error already logged by service
+                showToast("Failed to submit report. Please try again.", "error");
+              }
+            }}
+            plantName={getDisplayName(mushroomData ?? {})}
+          />
+        ) : null}
+        {showSoundCollectionNote ? (
+          <SoundCollectionNoteModal
+            visible
+            onClose={() => {
+              void dismissSoundCollectionNote();
+            }}
+          />
+        ) : null}
 
         {/* Remove From Collection Modal (Popup) */}
-        {mushroomData && (
+        {mushroomData && showRemoveFromCollection ? (
           <RemoveFromCollectionModal
-            visible={showRemoveFromCollection}
+            visible
             birdId={effectiveArchetypeId ?? undefined}
             specimenId={
               routeSpecimenId ?? sessionSpecimenIdFromArchetypeAdd ?? undefined
@@ -2893,11 +2897,12 @@ export const BirdDetailsScreen: React.FC = () => {
               });
             }}
           />
-        )}
+        ) : null}
 
         {/* Move to collection - when mushroom is in a user collection */}
+        {showMoveToCollectionSheet ? (
         <MoveToCollectionBottomSheet
-          visible={showMoveToCollectionSheet}
+          visible
           onClose={() => {
             setShowMoveToCollectionSheet(false);
             setNewlyCreatedCollectionIdForMove(null);
@@ -2972,10 +2977,12 @@ export const BirdDetailsScreen: React.FC = () => {
             }
           }}
         />
+        ) : null}
 
         {/* Add to another collection - when mushroom is already in a user collection */}
+        {showAddToAnotherCollectionSheet ? (
         <AddToAnotherCollectionBottomSheet
-          visible={showAddToAnotherCollectionSheet}
+          visible
           onClose={() => {
             setShowAddToAnotherCollectionSheet(false);
             setNewlyCreatedCollectionIdForAnother(null);
@@ -3062,10 +3069,12 @@ export const BirdDetailsScreen: React.FC = () => {
             }
           }}
         />
+        ) : null}
 
         {/* Add to Collection - select collection bottom sheet */}
+        {showAddToCollectionSheet ? (
         <AddToCollectionBottomSheet
-          visible={showAddToCollectionSheet}
+          visible
           onClose={() => {
             setShowAddToCollectionSheet(false);
             setNewlyCreatedCollectionId(null);
@@ -3383,10 +3392,12 @@ export const BirdDetailsScreen: React.FC = () => {
             }
           }}
         />
+        ) : null}
 
         {/* Create Collection - from Add to Collection flow */}
+        {showCreateCollectionSheet ? (
         <CreateCollectionBottomSheet
-          visible={showCreateCollectionSheet}
+          visible
           onClose={() => {
             setShowCreateCollectionSheet(false);
             setCreateFlowMushroomId(null);
@@ -3433,9 +3444,11 @@ export const BirdDetailsScreen: React.FC = () => {
             setShowCollectionLimitSheet(true);
           }}
         />
+        ) : null}
 
+        {showCollectionLimitSheet ? (
         <LimitReachedBottomSheet
-          visible={showCollectionLimitSheet}
+          visible
           onClose={() => setShowCollectionLimitSheet(false)}
           onUpgrade={() => {
             setShowCollectionLimitSheet(false);
@@ -3443,6 +3456,7 @@ export const BirdDetailsScreen: React.FC = () => {
           }}
           limitType={collectionLimitSheetType}
         />
+        ) : null}
 
         <KeyboardAvoidingView
           style={[styles.keyboardAvoid, { backgroundColor: PRIMARY_BG }]}
@@ -3888,23 +3902,27 @@ export const BirdDetailsScreen: React.FC = () => {
           )}
       </SafeAreaView>
 
-      <UpgradeModal
-        visible={showShowMoreRocksUpgradeModal}
-        onClose={() => setShowShowMoreRocksUpgradeModal(false)}
-        onUpgrade={() => {
-          setShowShowMoreRocksUpgradeModal(false);
-          navigateToSubscriptionMain();
-        }}
-        limitType="birdOfDay"
-        height="72%"
-      />
+      {showShowMoreRocksUpgradeModal ? (
+        <UpgradeModal
+          visible
+          onClose={() => setShowShowMoreRocksUpgradeModal(false)}
+          onUpgrade={() => {
+            setShowShowMoreRocksUpgradeModal(false);
+            navigateToSubscriptionMain();
+          }}
+          limitType="birdOfDay"
+          height="72%"
+        />
+      ) : null}
 
-      <RemoveFromWishlistConfirmation
-        visible={showRemoveFromWishlistConfirm}
-        onClose={() => setShowRemoveFromWishlistConfirm(false)}
-        onConfirm={handleConfirmRemoveFromWishlist}
-        birdName={mushroomData ? getDisplayName(mushroomData) : undefined}
-      />
+      {showRemoveFromWishlistConfirm ? (
+        <RemoveFromWishlistConfirmation
+          visible
+          onClose={() => setShowRemoveFromWishlistConfirm(false)}
+          onConfirm={handleConfirmRemoveFromWishlist}
+          birdName={mushroomData ? getDisplayName(mushroomData) : undefined}
+        />
+      ) : null}
     </>
   );
 };

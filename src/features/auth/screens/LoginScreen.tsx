@@ -283,22 +283,33 @@ export const LoginScreen = () => {
               const rawDelay = getRemoteConfigValue(
                 "guestLoginNavigationDelayMs"
               );
-              const navigationDelay = Math.max(Number(rawDelay) || 400, 300);
+              const navigationDelay = Math.max(Number(rawDelay) || 150, 0);
               setTimeout(() => {
                 resetToPostAuthOnboarding(navigation as NavigationProp<ParamListBase>);
               }, navigationDelay);
             } catch (err: any) {
               console.error("Guest login error:", err);
               const isTimeout = err?.message === "GUEST_LOGIN_TIMEOUT";
-              const message = isTimeout
-                ? COMMON_STRINGS.messages.connectionTakingTooLong
-                : err?.message ??
-                  COMMON_STRINGS.messages.failedToContinueAsGuest;
               if (isTimeout) {
-                showToast(message, "error", 5000);
-              } else {
-                setError(message);
+                useAuthStore.getState().invalidateInFlightGuestLogin();
+                const { token: lateToken, isAuthenticated } =
+                  useAuthStore.getState();
+                if (lateToken && isAuthenticated) {
+                  resetToPostAuthOnboarding(
+                    navigation as NavigationProp<ParamListBase>
+                  );
+                  return;
+                }
+                showToast(
+                  COMMON_STRINGS.messages.connectionTakingTooLong,
+                  "error",
+                  5000
+                );
+                return;
               }
+              setError(
+                err?.message ?? COMMON_STRINGS.messages.failedToContinueAsGuest
+              );
             }
           }}
           buttonBackgroundColor={

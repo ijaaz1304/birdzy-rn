@@ -203,7 +203,7 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
   splashScreenDelayMs: 800, // Splash screen minimum display time
   splashStoreHydrationDelayMs: 100, // Delay for store hydration check
   onboardingNavigationDelayMs: 0, // No delay for onboarding navigation
-  guestLoginNavigationDelayMs: 400, // Brief delay after token save so persist can flush and home shows correctly
+  guestLoginNavigationDelayMs: 150, // Brief delay after token save so persist can flush; keep low for snappy guest entry
 
   // API Configuration
   apiTimeoutMs: 30000, // 30 seconds default API timeout

@@ -28,6 +28,9 @@ const Stack = createNativeStackNavigator<CameraStackParamList>();
 export const CameraStack: React.FC = () => {
   return (
     <Stack.Navigator
+      // Prefer CameraMain so Identify entry navigations (SoundIdentify / DiagnosisLoading)
+      // do not race the legacy Gate's replace-to-CameraMain on first mount.
+      initialRouteName="CameraMain"
       screenOptions={{
         headerShown: false,
         animation: "fade",

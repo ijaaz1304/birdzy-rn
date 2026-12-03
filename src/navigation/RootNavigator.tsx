@@ -599,6 +599,29 @@ export const RootNavigator: React.FC<RootNavigatorProps> = ({
     return undefined;
   }, [hasHydrated, postAuthHasHydrated, runMarketingDeepLinkEscape]);
 
+  // Session-loss gate: if auth clears after bootstrap while still on a signed-in surface,
+  // force Onboarding (logout normally resets; this covers interceptor/API deletes that miss nav).
+  useEffect(() => {
+    if (!hasHydrated || !hasAppliedFinalRouteRef.current) return;
+    if (isAuthenticated) return;
+    const nav = NavigationService.getNavigationRef();
+    if (!nav?.isReady()) return;
+    const rootState = nav.getRootState?.();
+    const routeName = rootState?.routes?.[rootState.index ?? 0]?.name;
+    const protectedRoots = new Set([
+      "MainTabs",
+      "PostAuthOnboarding",
+      "ExploreStack",
+      "SettingsStack",
+      "SubscriptionStack",
+      "AskAIStack",
+      "BirdPersonalityStack",
+    ]);
+    if (routeName && protectedRoots.has(routeName)) {
+      NavigationService.reset("Onboarding");
+    }
+  }, [hasHydrated, isAuthenticated]);
+
   // Pending backend recovery only (stored payloads — no receipt refresh). Optional one-time restore is gated in restorePurchases.ts.
   useEffect(() => {
     if (!isAuthenticated || hasRestoredPurchasesRef.current) return;

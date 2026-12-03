@@ -103,14 +103,25 @@ export const SoundNoMatchScreen: React.FC = () => {
     }, [syncPermission])
   );
 
+  const returnTo = route.params.returnTo;
+
   const handleBack = useCallback(() => {
-    if (route.params.returnTo?.tab === "Home") {
+    if (returnTo?.tab === "Home") {
       navigation.getParent()?.navigate("Home", { screen: "AudioGallery" });
       return;
     }
     if (navigation.getState().index > 0) navigation.goBack();
     else navigation.replace("SoundIdentify");
-  }, [navigation, route.params.returnTo]);
+  }, [navigation, returnTo]);
+
+  useBackHandler({
+    enabled: showMenu,
+    priority: 10,
+    onBackPress: () => {
+      setShowMenu(false);
+      return true;
+    },
+  });
 
   useBackHandler({
     enabled: true,
@@ -124,7 +135,7 @@ export const SoundNoMatchScreen: React.FC = () => {
   const handleTryAgain = useCallback(() => {
     if (!showLocationAsGranted) return;
     navigation.replace("DiagnosisLoading", {
-      returnTo: route.params.returnTo,
+      returnTo,
       audioUri,
       audioDurationSec,
       recordedAt,
@@ -135,6 +146,7 @@ export const SoundNoMatchScreen: React.FC = () => {
   }, [
     navigation,
     showLocationAsGranted,
+    returnTo,
     audioUri,
     audioDurationSec,
     recordedAt,

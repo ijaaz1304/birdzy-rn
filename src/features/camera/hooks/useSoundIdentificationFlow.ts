@@ -38,6 +38,7 @@ import {
   classifySoundIdentifyError,
   type SoundIdentifyErrorKind,
 } from "../utils/classifySoundIdentifyError";
+import { resetCameraStackToResults } from "../identifyCameraNavigation";
 
 const BIRD_IDENTIFICATION_TRACE = "bird_identification";
 
@@ -84,7 +85,7 @@ export function useSoundIdentificationFlow(
         uploadedSoundUrls: extras?.uploadedSoundUrls,
         uploadedImageUrls: extras?.uploadedImageUrls,
       });
-      navigation.replace("SoundNoMatch", {
+      resetCameraStackToResults(navigation, "SoundNoMatch", {
         audioUri: input.audioUri,
         audioDurationSec: input.audioDurationSec,
         recordedAt: input.recordedAt,
@@ -109,7 +110,7 @@ export function useSoundIdentificationFlow(
           uploadedSoundUrls: extras?.uploadedSoundUrls,
           uploadedImageUrls: extras?.uploadedImageUrls,
         });
-      navigation.replace("OtherPossibleMatches", {
+      resetCameraStackToResults(navigation, "OtherPossibleMatches", {
         title: CAMERA_STRINGS.results.possibleMatchesHeading,
         matches: possibleMatches,
         fromSound: true,

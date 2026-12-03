@@ -4,7 +4,7 @@ Implemented on the Top 5 branch, 1 December 2026.
 
 ## User behavior
 
-Wishlist actions no longer require a confirmation popup. Tapping the wishlist action starts the existing add/remove operation and displays concise toast feedback:
+Top 5 Matches adds/removes immediately with toast feedback. On every other screen, tapping a filled Wishlist star opens the removal confirmation popup before changing state or sending the removal request. Cancel, Close and Android Back leave the item saved. Confirm runs once, closes the popup and retains existing success/error feedback. Adding stays immediate. Details pages reached from Top 5 still require confirmation because they are outside the Top 5 screen. Success copy remains:
 
 - `Bird added to Wishlist`
 - `Bird removed from Wishlist`
@@ -13,7 +13,7 @@ The item label is the app category, not a species name. Unrelated notifications 
 
 ## Implementation
 
-Existing RemoveFromWishlistConfirmation and RemoveFromWishlistModal exports now act as compatibility adapters and render no UI. useImmediateWishlistAction runs each explicit request once, invokes its captured handler before clearing selection, and does not repeat it on ordinary rerenders. Existing callers still own API/state reconciliation and success/error toasts. Unhandled synchronous/asynchronous action failures have a fallback error toast. The shared toast provider normalizes existing wishlist success copy, including nested toast providers.
+Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt.
 
 `src/utils/wishlistToastMessage.ts` defines the copy and normalizes existing success messages. Failure messages are never transformed into success notifications. Re-adding a removed item remains available through the existing wishlist action.
 
@@ -21,6 +21,12 @@ Existing RemoveFromWishlistConfirmation and RemoveFromWishlistModal exports now 
 
 Focused Jest: 5 suites / 21 tests passed, including immediate removal, no popup, requested copy, duplicate submission or repeat-render protection, and failure feedback; app-specific existing wishlist reconciliation tests were included where available. Syntax checks parsed the local changed JS/TS files. These checks use mocked APIs, not a live backend. Full native builds and iOS/Android visual acceptance were not run.
 
-Open QA: in Light and Dark, add/remove from details, Catalogue/search, Wishlist/collection lists, Top 5 and Explore where available. Confirm the action happens on the first tap, no wishlist confirmation popup appears, the exact category toast is visible above any native sheet/map, failures preserve the expected star/row state, rapid taps do not submit duplicates, and existing collection limits and Undo (where present) still behave correctly. QA/release owner remains unassigned.
+Open QA (updated 3 December): in Light and Dark, verify immediate add/remove only on Top 5. Elsewhere verify confirmation before removal, Cancel leaves the star saved and Confirm closes the popup. Confirm the exact category toast is visible above any native sheet/map, failures preserve the expected star/row state, rapid taps do not submit duplicates, and existing collection limits and Undo (where present) still behave correctly. QA/release owner remains unassigned.
 
 Commit and push authorized on 1 December 2026, together with the carousel/crop changes.
+
+## 3 December 2026 — Confirmation is scoped by screen
+
+Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved.
+
+Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run. Device acceptance owner remains unassigned. This corrects the earlier global no-popup implementation; the 1 December validation above is historical.

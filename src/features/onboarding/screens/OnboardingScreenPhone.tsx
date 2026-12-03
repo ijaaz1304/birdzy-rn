@@ -352,8 +352,8 @@ export const OnboardingScreenPhone: React.FC = () => {
       }
 
       const navigationDelay = Math.max(
-        getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 400,
-        300
+        getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 150,
+        0
       );
       setTimeout(() => {
         resetToPostAuthOnboarding(navigation);
@@ -362,6 +362,15 @@ export const OnboardingScreenPhone: React.FC = () => {
       // If guest login fails, do NOT navigate - show error to user
       const isTimeout =
         error instanceof Error && error.message === "GUEST_LOGIN_TIMEOUT";
+      if (isTimeout) {
+        useAuthStore.getState().invalidateInFlightGuestLogin();
+        const { token: lateToken, isAuthenticated } = useAuthStore.getState();
+        if (lateToken && isAuthenticated) {
+          setHasCompletedOnboarding(true);
+          resetToPostAuthOnboarding(navigation);
+          return;
+        }
+      }
       const errorMessage = isTimeout
         ? COMMON_STRINGS.messages.connectionTakingTooLong
         : error instanceof Error

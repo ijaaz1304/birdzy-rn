@@ -1,3 +1,6 @@
+jest.mock("../src/components/WishlistRemovalDialog", () => ({
+  WishlistRemovalDialog: "WishlistDialog",
+}));
 import React, { StrictMode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { RemoveFromWishlistConfirmation } from "../src/components/RemoveFromWishlistConfirmation";
@@ -24,6 +27,7 @@ it("removes immediately once, renders no popup, and clears the selection after s
     tree = create(
       <StrictMode>
         <RemoveFromWishlistConfirmation
+          confirmationRequired={false}
           visible
           onConfirm={confirm}
           onClose={close}
@@ -39,6 +43,7 @@ it("removes immediately once, renders no popup, and clears the selection after s
     tree.update(
       <StrictMode>
         <RemoveFromWishlistConfirmation
+          confirmationRequired={false}
           visible
           onConfirm={confirm}
           onClose={() => close()}
@@ -53,6 +58,7 @@ it("does nothing while hidden and allows the next explicit request", async () =>
   const close = jest.fn();
   const view = (visible: boolean) => (
     <RemoveFromWishlistConfirmation
+      confirmationRequired={false}
       visible={visible}
       onConfirm={confirm}
       onClose={close}
@@ -73,6 +79,7 @@ it("keeps an existing in-flight action from being submitted again", async () => 
   await act(async () => {
     tree = create(
       <RemoveFromWishlistConfirmation
+        confirmationRequired={false}
         visible
         isLoading
         onConfirm={confirm}
@@ -84,6 +91,7 @@ it("keeps an existing in-flight action from being submitted again", async () => 
   await act(async () =>
     tree.update(
       <RemoveFromWishlistConfirmation
+        confirmationRequired={false}
         visible
         onConfirm={confirm}
         onClose={close}
@@ -105,6 +113,7 @@ it.each(["sync", "async"])(
     await act(async () => {
       tree = create(
         <RemoveFromWishlistConfirmation
+          confirmationRequired={false}
           visible
           onConfirm={confirm}
           onClose={close}
@@ -135,7 +144,11 @@ it("retains the caller success toast only after the server accepts removal, incl
       />
     );
   });
-  expect(tree.toJSON()).toBeNull();
+  expect(tree.root.findByType("WishlistDialog" as never)).toBeTruthy();
+  expect(confirm).not.toHaveBeenCalled();
+  await act(async () => {
+    void tree.root.findByType("WishlistDialog" as never).props.onConfirm();
+  });
   expect(mockShowToast).not.toHaveBeenCalled();
   await act(async () => {
     resolve();

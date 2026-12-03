@@ -252,3 +252,13 @@ it("pauses card carousels during a list drag and resumes when scrolling settles"
       .every((card) => !card.props.autoplayPaused)
   ).toBe(true);
 });
+
+it.each([
+  [{}, false],
+  [{ fromSound: true }, true],
+  [{ fromStepByStep: true }, true],
+])("only photo Top 5 skips wishlist confirmation for route %j", async (params, expected) => {
+  await mount(params as object);
+  const { RemoveFromWishlistConfirmation } = require("../../src/components/RemoveFromWishlistConfirmation");
+  expect(tree.root.findByType(RemoveFromWishlistConfirmation).props.confirmationRequired).toBe(expected);
+});

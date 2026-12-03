@@ -1,3 +1,7 @@
+const mockConfirmRemoval = jest.fn(async () => true);
+jest.mock("../../src/services/wishlistRemovalConfirmation", () => ({
+  requestWishlistRemovalConfirmation: () => mockConfirmRemoval(),
+}));
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ExploreResultCard } from "../../src/features/explore/components/ExploreResultList";
@@ -45,6 +49,7 @@ jest.mock("../../src/services/archetype/archetype.service", () => ({
 let tree: ReactTestRenderer;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockConfirmRemoval.mockResolvedValue(true);
   mockFavorite = false;
   mockAdd.mockResolvedValue(undefined);
   mockRemove.mockResolvedValue(undefined);
@@ -94,4 +99,17 @@ it("reports an error via toast without claiming success", async () => {
   expect(mockToast).toHaveBeenCalledWith(expect.any(String), "error");
   expect(mockStore.addFavorite).not.toHaveBeenCalled();
   expect(mockToast).not.toHaveBeenCalledWith(expect.anything(), "success");
+});
+
+it("cancels Explore removal before mutating the star or calling the API", async () => {
+  mockFavorite = true;
+  mockConfirmRemoval.mockResolvedValue(false);
+  await mount();
+  await act(async () =>
+    tree.root.findByType("AppCard" as never).props.onStarPress()
+  );
+  expect(mockConfirmRemoval).toHaveBeenCalledTimes(1);
+  expect(mockRemove).not.toHaveBeenCalled();
+  expect(mockStore.removeFavorite).not.toHaveBeenCalled();
+  expect(mockToast).not.toHaveBeenCalled();
 });

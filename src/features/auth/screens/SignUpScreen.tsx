@@ -281,8 +281,8 @@ export const SignUpScreen = () => {
                 }
 
                 const navigationDelay = Math.max(
-                  getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 400,
-                  300
+                  getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 150,
+                  0
                 );
                 setTimeout(() => {
                   resetToPostAuthOnboarding(navigation);
@@ -290,14 +290,24 @@ export const SignUpScreen = () => {
               } catch (err: any) {
                 console.error("Guest login error:", err);
                 const isTimeout = err?.message === "GUEST_LOGIN_TIMEOUT";
-                const message = isTimeout
-                  ? COMMON_STRINGS.messages.connectionTakingTooLong
-                  : err?.message || COMMON_STRINGS.messages.somethingWentWrong;
                 if (isTimeout) {
-                  showToast(message, "error", 5000);
-                } else {
-                  setError(message);
+                  useAuthStore.getState().invalidateInFlightGuestLogin();
+                  const { token: lateToken, isAuthenticated } =
+                    useAuthStore.getState();
+                  if (lateToken && isAuthenticated) {
+                    resetToPostAuthOnboarding(navigation);
+                    return;
+                  }
+                  showToast(
+                    COMMON_STRINGS.messages.connectionTakingTooLong,
+                    "error",
+                    5000
+                  );
+                  return;
                 }
+                setError(
+                  err?.message || COMMON_STRINGS.messages.somethingWentWrong
+                );
               }
             }}
             buttonBackgroundColor={

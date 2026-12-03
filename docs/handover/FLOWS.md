@@ -14,7 +14,9 @@ Read each flow as **trigger → visible steps → result → recovery**. Use the
 
 **Guest recovery (2026-12-02):** If a stored `guestId` is unknown to the API (`Guest Not Found`), the app clears it and creates a new guest once, then continues to PostAuthOnboarding.
 
-**Recovery to demonstrate:** expired session, slow auth hydration, offline launch, cancelled sign-in, password reset link, guest promotion, logout and a second account, Continue as guest with a stale guestId.
+**Session / guest hardening (2026-12-03):** Auth `_hasHydrated` notifies subscribers via `setState`. Guest token refresh reuses the same Guest-Not-Found recreate path. Continue-as-guest timeouts invalidate in-flight guest login (no late silent auth) and still proceed if the session already landed. Delete account resets to Onboarding (same as logout). After bootstrap, losing auth on MainTabs/post-auth/overlays forces Onboarding.
+
+**Recovery to demonstrate:** expired session, slow auth hydration, offline launch, cancelled sign-in, password reset link, guest promotion, logout and a second account, Continue as guest with a stale guestId, guest refresh with stale guestId, delete account landing.
 
 Evidence: [App.tsx](../../App.tsx); [src/features/auth/auth.store.ts](../../src/features/auth/auth.store.ts); [src/navigation/RootNavigator.tsx](../../src/navigation/RootNavigator.tsx).
 
@@ -72,6 +74,10 @@ From Home, tap Identify by sound. The microphone permission popup stays on the c
 **Acceptance/recovery:** Test microphone denial, zero-length audio, interrupted recording, playback cleanup, no match, and saving the user recording.
 
 **Note after save (2026-12-02):** Save recording opens Add note. Continue (with or without text) keeps a Note card on Possible Matches / No Match — empty shows “Add a note here”; edit reopensthe popup.
+
+**Identify back / cancel (2026-12-03):** DiagnosisLoading cancels in-flight analyze on blur, Android Back, and Go Back (no late replace onto results after leaving). Possible Matches and Sound No Match close the ⋯ menu on Android Back before navigating (same as Audio Library). Camera stack starts on `CameraMain` (legacy Gate no longer races Identify entry). Tab bar stays hidden on SoundNoMatch / Camera BirdDetails / crop / gate routes. Photo/sound/wizard results **reset** the Camera stack to a single results (or SoundNoMatch) route so Back leaves identify cleanly instead of reopening a stale camera.
+
+**Post-auth / tabs (2026-12-03):** Login/guest/sign-up for users who already finished post-auth slides land on MainTabs. Android Back on MainTabs uses tab history before exit; Explore map and Settings main dismiss their root overlay stacks. Complete Profile Continue saves optional profile fields before post-auth.
 
 Evidence: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx); [src/features/camera/components/SoundRecordingNoteCard.tsx](../../src/features/camera/components/SoundRecordingNoteCard.tsx).
 
@@ -181,7 +187,7 @@ Birdzy detail carousel autoplay stops permanently for that mounted carousel afte
 
 ## Wishlist feedback — 1 December 2026
 
-Wishlist add/remove actions use toast feedback without confirmation popups. Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
+Wishlist removal is immediate only on Top 5; other screens require confirmation before removal (corrected 3 December 2026). Success copy is `Bird added to Wishlist` / `Bird removed from Wishlist`. This supersedes earlier wishlist-popup acceptance steps; historical device observations retain their original scope. See [implementation, validation and pending QA](../wishlist-toasts-2026-12-01.md). Focused Jest: 21 tests passed; native/device acceptance remains open.
 
 
 ## 2026-12-01 — Step-by-step custom location selection
@@ -206,7 +212,7 @@ Implemented in Birdzy on `main`: one-finger dragging translates the crop frame w
 
 Top 5 cards open their corresponding details page from the whole container; wishlist taps stop propagation. Carousel photo components are limited to current/adjacent pages (two initially, at most three) with Android resize decoding and no fade. The first vertical drag pauses autoplay for the remainder of this screen session using a ref, avoiding render/animation work during repeated scroll reversals; manual photo paging stays available. The five-card list keeps cards mounted without native clipping. Autoplay wraps directly to the first page without sweeping unloaded pages.
 
-Report no matches stretches to the available width with a 32-point minimum height, 24-point radius, one-point themed border and room for larger text. Successful reporting uses a toast. Wishlist add/remove feedback is toast-only; collection limits, request guards and failure behavior remain.
+Report no matches stretches to the available width with a 32-point minimum height, 24-point radius, one-point themed border and room for larger text. Successful reporting uses a toast. On Top 5, wishlist feedback is toast-only; other screens require confirmation before removal. Collection limits, request guards and failure behavior remain.
 The existing shared removal adapter already renders no popup and runs the removal immediately. Its screen/hook completion now also clears the legacy confirmation-visible flag.
 Photo, sound and wizard result cards share the press/scroll behavior; existing recording, wizard metadata and navigation are retained. Sound match cards no longer show a play control under View Details; recording playback stays on the Sample / My Recording controls.
 
@@ -225,3 +231,11 @@ Photo, sound and wizard result cards share the press/scroll behavior; existing r
 - Language onboarding is excluded at the user's explicit request; existing onboarding is unchanged.
 
 Implementation is source/test verified. Physical microphone, live gallery writes, light/dark visual geometry and release scrolling/FPS still need device acceptance; see QA_AND_OPERATIONS.md.
+
+## Wishlist confirmation scope — 3 December 2026
+
+Top 5 Matches adds/removes immediately with toast feedback. On every other screen, tapping a filled Wishlist star opens the removal confirmation popup before changing state or sending the removal request. Cancel, Close and Android Back leave the item saved. Confirm runs once, closes the popup and retains existing success/error feedback. Adding stays immediate. Details pages reached from Top 5 still require confirmation because they are outside the Top 5 screen.
+
+Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved.
+
+Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt.

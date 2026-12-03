@@ -1,5 +1,29 @@
 # Birdzy — handover change history
 
+## 2026-12-03 — Flow audit follow-through (stack, perf, post-auth, profile)
+
+- Beyond navigation-only fixes: identify now **resets** Camera stack to results-only (`resetCameraStackToResults`) so Back no longer resurfaces CameraMain with stale capture.
+- Returning users who already completed post-auth go to **MainTabs** instead of replaying slides.
+- Complete Profile Continue persists name/age/gender/country via `updateProfile` (Skip still bypasses).
+- Home published-apps fetch runs once per session after interactions (less focus thrash).
+- BirdDetails mounts report/collection/upgrade overlays only when opened.
+- MainTabs `backBehavior="history"`; Explore map + Settings main use `usePopParentStackOnBack`.
+- Docs: FLOWS, QA_AND_OPERATIONS, KNOWN_GAPS. Validation: `tsc --noEmit` passed; focused Jest for identify reset, post-auth skip, MainTabs backBehavior passed. Device acceptance not run; owner unassigned.
+
+## 2026-12-03 — End-to-end flow audit fixes (auth → identify → back)
+
+- Audited auth bootstrap, identify/sound, tabs/overlays, back navigation and tests. Fixed highest-impact smoothness/reliability issues:
+  - Auth `_hasHydrated` uses `setState` so RootNavigator subscribers see hydration.
+  - Guest refresh recovers stale `guestId` (`Guest Not Found`) by recreating once (same as guest login).
+  - Continue-as-guest timeouts invalidate in-flight guest login; late success cannot silently authenticate; already-landed sessions still proceed. Guest nav delay default lowered to 150ms.
+  - RootNavigator session-loss gate resets protected roots to Onboarding when auth clears after bootstrap.
+  - Delete account lands on Onboarding (aligned with logout).
+  - DiagnosisLoading cancels analyze on blur / Android Back / Go Back so late results cannot replace after leave.
+  - Possible Matches + Sound No Match: Android Back closes ⋯ menu first.
+  - Camera stack `initialRouteName=CameraMain`; tab bar hide list includes SoundNoMatch / BirdDetails / crop / gate.
+- Docs: FLOWS, QA_AND_OPERATIONS. Validation: focused Jest **6 suites / 9 tests passed** (guest recovery, guest epoch, camera entry, diagnosis cancel markers, results menu back, backHandlerFocus); `tsc --noEmit` passed; handover doc checker run with this change. Native/device acceptance not run; owner unassigned.
+- Still open (audit, not fixed here): BirdDetails mount weight, Home focus thrash, photo/sound stack reset to results-only (Back still may land on CameraMain), root-tab Android exit policy, returning users replaying post-auth slides, CompleteProfile not saving profile.
+
 ## 2026-12-02 — Sound note card shows after Continue (including empty)
 
 - After Save recording → note popup → Continue, Possible Matches and Sound No Match now always show the Figma note field (8913:91056 / 10196:67341). Empty notes keep the white bordered card with “Add a note here”; filled notes show the text. Tap opens the existing Add note popup to edit.
@@ -934,3 +958,9 @@ Publication authorized 1 December 2026: commit the verified carousel/crop and wi
 Ported the reviewed Rockzy fixes with app-specific navigation/API/native export retained: bounded frame translation and opaque/clipped crop header; fully pressable match cards with independent wishlist; bounded carousel image mounting, Android resize/no fade, directional horizontal scrolling and scroll-triggered autoplay pause. Report button supports larger text and successful report feedback uses a toast. Existing immediate wishlist behavior retained; legacy confirmation state cleanup is explicit where present. Updated flow/QA and handover acceptance notes. No environment or API contract changes.
 
 Validation: Focused Jest: eight suites / 48 tests passed across crop geometry/host/request, carousel, report feedback, card interaction, immediate wishlist and photo/sound/wizard identification flow checks. The broader flow test initially timed out under the concurrent run; isolated retry passed (30-second test timeout, actual suite 4.746 seconds). Targeted ESLint: no errors / 27 warnings. TS/TSX syntax parsing and diff whitespace checks passed. Handover link/example check passed (14 pages / 347 local links; one optional sibling link unavailable). Native builds/device gestures/live API tests/FPS profiling not run. Device acceptance and measured scrolling improvement remain open; owner unassigned.
+
+## 2026-12-03 — Restore Wishlist removal confirmation outside Top 5
+
+Corrected the earlier global toast-only implementation. Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved. Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt. Shared confirmation runs only on an explicit Remove tap, guards duplicate submission, closes after the handler, and reports unhandled failure through existing feedback. Updated flow/QA, wishlist specialist notes and handover acceptance. No environment/API changes.
+
+Validation: Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run. Documentation link/example check passed (14 pages, 352 local links; one optional sibling link unavailable). Diff whitespace check passed. Route regressions explicitly verify photo Top 5 skips confirmation while sound/wizard results require it. Device acceptance remains open; owner unassigned.

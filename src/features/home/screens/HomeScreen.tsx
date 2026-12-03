@@ -168,10 +168,19 @@ export const HomeScreen = () => {
   const { result: publishedAppsResult, managePublishedApps } =
     usePublishedAppsStore();
 
-  // Fetch published (other) apps when home is shown so home section uses dynamic images
+  // Fetch published (other) apps once per session (or when empty), after interactions.
+  const publishedAppsLoadedRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      managePublishedApps();
+      const task = InteractionManager.runAfterInteractions(() => {
+        if (!isHomeFocusedRef.current) return;
+        const current = usePublishedAppsStore.getState().result;
+        const hasApps = Array.isArray(current) && current.length > 0;
+        if (publishedAppsLoadedRef.current && hasApps) return;
+        publishedAppsLoadedRef.current = true;
+        managePublishedApps();
+      });
+      return () => task.cancel();
     }, [managePublishedApps])
   );
 

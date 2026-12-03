@@ -99,6 +99,22 @@ export function resetCameraStackAfterExternalReturn(navigation: {
   });
 }
 
+/**
+ * Finish identify on a single results route so Android/UI Back leaves the Camera
+ * tab cleanly (Home / returnTo) instead of resurfacing CameraMain with stale capture.
+ */
+export function resetCameraStackToResults(
+  // Native-stack `reset` is typed to CameraStackParamList; keep this permissive.
+  navigation: { reset: (state: any) => void },
+  routeName: "OtherPossibleMatches" | "SoundNoMatch",
+  params?: object
+): void {
+  navigation.reset({
+    index: 0,
+    routes: [{ name: routeName, ...(params != null ? { params } : {}) }],
+  });
+}
+
 /** Route params only — capture/crop routing must not trust stale store for identify tab. */
 export function resolveCameraReturnTargetFromRoute(
   params:

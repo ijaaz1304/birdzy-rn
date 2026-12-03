@@ -22,6 +22,7 @@ import { PrimaryButton } from "../../../atoms/PrimaryButton/PrimaryButton";
 import { Text } from "../../../atoms/Text/Text";
 import { ScreenContainer } from "../../../molecules/ScreenContainer/ScreenContainer";
 import { useTheme } from "../../../hooks/useTheme";
+import { useToast } from "../../../hooks/useToast";
 import { useFeatureConfig } from "../../../config/context";
 import { typography } from "../../../design-system/typography";
 import { spacing } from "../../../design-system/spacing";
@@ -31,6 +32,9 @@ import { SCREEN_COLORS } from "../../../constants/colorConstants";
 import { APP_COLORS } from "../../../config/colors";
 import { AUTH_TEXT_FIELD_RADIUS } from "../constants/authFormLayout";
 import { useCountriesStore } from "../../../data/countries.store";
+import { useAuthStore } from "../auth.store";
+import type { UpdateProfileRequest } from "../../../services/api/features/auth.api.types";
+import { COMMON_STRINGS } from "../../../config/strings/common.strings";
 
 type CompleteProfileScreenNavigationProp = NativeStackNavigationProp<
   AuthStackParamList,
@@ -44,8 +48,13 @@ export const CompleteProfileScreen = () => {
   const authConfig = useFeatureConfig("auth");
   const completeProfileConfig = authConfig.completeProfile;
 
+  const [fullName, setFullName] = React.useState("");
+  const [age, setAge] = React.useState("");
   const [gender, setGender] = React.useState<string>("");
   const [country, setCountry] = React.useState<string>("");
+  const [saving, setSaving] = React.useState(false);
+  const updateProfile = useAuthStore((s) => s.updateProfile);
+  const { showToast } = useToast();
   const {
     dropdownOptions,
     loading: countriesLoading,
@@ -117,6 +126,45 @@ export const CompleteProfileScreen = () => {
     resetToPostAuthOnboarding(root ?? navigation);
   }, [navigation]);
 
+  const handleContinue = useCallback(async () => {
+    const payload: UpdateProfileRequest = {};
+    const trimmedName = fullName.trim();
+    if (trimmedName) payload.fullName = trimmedName;
+    if (gender) payload.gender = gender;
+    if (country) payload.country = country;
+    const ageNum = Number.parseInt(age.trim(), 10);
+    if (Number.isFinite(ageNum) && ageNum > 0) payload.age = ageNum;
+
+    if (Object.keys(payload).length === 0) {
+      finishOnboarding();
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateProfile(payload);
+      finishOnboarding();
+    } catch (error) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : COMMON_STRINGS.messages.somethingWentWrong,
+        "error",
+        4000
+      );
+    } finally {
+      setSaving(false);
+    }
+  }, [
+    age,
+    country,
+    finishOnboarding,
+    fullName,
+    gender,
+    showToast,
+    updateProfile,
+  ]);
+
   return (
     <ScreenContainer showBackground={false} backgroundColor={authBg} edges={[]}>
       <View
@@ -177,11 +225,15 @@ export const CompleteProfileScreen = () => {
           <View style={styles.inputsContainer}>
             <Input
               placeholder={completeProfileConfig.namePlaceholder}
+              value={fullName}
+              onChangeText={setFullName}
               borderRadius={AUTH_TEXT_FIELD_RADIUS}
             />
             <Input
               placeholder={completeProfileConfig.agePlaceholder}
               keyboardType="numeric"
+              value={age}
+              onChangeText={setAge}
               borderRadius={AUTH_TEXT_FIELD_RADIUS}
             />
             <Dropdown
@@ -232,7 +284,8 @@ export const CompleteProfileScreen = () => {
         >
           <PrimaryButton
             title={completeProfileConfig.submitButtonText}
-            onPress={finishOnboarding}
+            onPress={handleContinue}
+            disabled={saving}
             style={{
               backgroundColor: theme.colors.primaryCTA,
               borderRadius: AUTH_TEXT_FIELD_RADIUS,

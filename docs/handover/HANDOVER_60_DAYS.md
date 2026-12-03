@@ -284,3 +284,7 @@ Birdzy source changes implemented on `main`. Automated validation is tracked in 
 - [ ] Mobile owner unassigned: resolve P1 account/wishlist/microphone/navigation/report/error/chat issues; then verify recovery with offline, rapid actions, logout and background transitions.
 - [ ] Backend owner unassigned: recording identity/atomic removal/audio-only save, report persistence, filtered species batch lookup and explicit AI conversation ownership.
 - [ ] QA/performance owner unassigned: build/install current source and record phase latency, frame times, heap/listeners and store sandbox acceptance. Three performance risks remain unmeasured; no release sign-off inferred.
+
+## 3 December 2026 — Wishlist confirmation scope
+
+Source corrected and focused automated checks passed: only Top 5 skips confirmation; other Wishlist star removals require it. Birdzy device acceptance owner remains unassigned. iOS/Android confirmation presentation, Cancel/Back, error/duplicate-tap and Top 5 exception acceptance are open. No access or release sign-off is inferred.

@@ -153,6 +153,11 @@ interface AuthState {
   error: string | null;
   /** Set to true when persist has rehydrated from storage. Use to avoid showing auth stack before hydration. */
   _hasHydrated: boolean;
+  /**
+   * Bumped to ignore in-flight guestLogin results after UI timeout/cancel.
+   * Not persisted.
+   */
+  _guestLoginEpoch: number;
 
   // Actions - Email/Password
   signup: (data: SignupRequest) => Promise<void>;
@@ -172,6 +177,8 @@ interface AuthState {
   guestLogin: (
     guestId?: string
   ) => Promise<{ isFirstTime: boolean; isSubscribed: boolean }>;
+  /** Invalidate an in-flight guestLogin so a late success cannot authenticate after UI timeout. */
+  invalidateInFlightGuestLogin: () => void;
 
   // Actions - Password Reset
   forgotPassword: (handle: string) => Promise<void>;
@@ -263,6 +270,7 @@ export const useAuthStore = create<AuthState>()(
       isLoading: false,
       error: null,
       _hasHydrated: false,
+      _guestLoginEpoch: 0,
 
       // Signup
       signup: async (data: SignupRequest) => {
@@ -520,6 +528,7 @@ export const useAuthStore = create<AuthState>()(
 
       // Guest Login
       guestLogin: async (guestId?: string) => {
+        const epoch = get()._guestLoginEpoch;
         set({ isLoading: true, error: null });
         const requestedId = guestId || get().guestId || undefined;
         try {
@@ -529,6 +538,9 @@ export const useAuthStore = create<AuthState>()(
           } catch (firstError) {
             // Stale persisted guestId → API "Guest Not Found". Clear and create a new guest once.
             if (requestedId && isUnknownGuestIdError(firstError)) {
+              if (get()._guestLoginEpoch !== epoch) {
+                throw firstError;
+              }
               set({ guestId: null });
               useAppLogsStore
                 .getState()
@@ -539,6 +551,10 @@ export const useAuthStore = create<AuthState>()(
             } else {
               throw firstError;
             }
+          }
+          if (get()._guestLoginEpoch !== epoch) {
+            set({ isLoading: false });
+            throw new Error("GUEST_LOGIN_CANCELLED");
           }
           set({
             user: result.user,
@@ -567,12 +583,23 @@ export const useAuthStore = create<AuthState>()(
             isSubscribed: result.isSubscribed,
           };
         } catch (error: any) {
+          if (get()._guestLoginEpoch !== epoch) {
+            set({ isLoading: false });
+            throw error;
+          }
           set({
             isLoading: false,
             error: error.message || AUTH_STRINGS.errors.guestLoginFailed,
           });
           throw error;
         }
+      },
+
+      invalidateInFlightGuestLogin: () => {
+        set({
+          _guestLoginEpoch: get()._guestLoginEpoch + 1,
+          isLoading: false,
+        });
       },
 
       // Forgot Password
@@ -937,8 +964,11 @@ export const useAuthStore = create<AuthState>()(
             }
             throw new Error("Guest cannot refresh without guestId");
           }
-          const tryGuestRefresh = async (): Promise<string> => {
-            const result = await authService.guestLogin(guestId);
+          const applyGuestResult = (result: {
+            user: NonNullable<AuthState["user"]>;
+            token: string;
+            guestId: string;
+          }) => {
             set({
               user: result.user,
               token: result.token,
@@ -946,8 +976,14 @@ export const useAuthStore = create<AuthState>()(
             });
             return result.token;
           };
+          const tryGuestRefresh = async (
+            refreshGuestId: string
+          ): Promise<string> => {
+            const result = await authService.guestLogin(refreshGuestId);
+            return applyGuestResult(result);
+          };
           try {
-            const newToken = await tryGuestRefresh();
+            const newToken = await tryGuestRefresh(guestId);
             if (__DEV__) {
               console.log(
                 "[AUTH_STORE] refreshAuthToken (guest-login) success",
@@ -959,6 +995,38 @@ export const useAuthStore = create<AuthState>()(
             }
             return newToken;
           } catch (firstError: any) {
+            // Stale guestId → same recovery as guestLogin (clear + create once).
+            if (isUnknownGuestIdError(firstError)) {
+              set({ guestId: null });
+              useAppLogsStore
+                .getState()
+                .warn(
+                  "[Auth] Stale guestId on refresh; creating a new guest",
+                  { guestId }
+                );
+              try {
+                const result = await authService.guestLogin(undefined);
+                const newToken = applyGuestResult(result);
+                if (__DEV__) {
+                  console.log(
+                    "[AUTH_STORE] refreshAuthToken (guest recreate) success",
+                    {
+                      newTokenLast4:
+                        typeof newToken === "string"
+                          ? newToken.slice(-4)
+                          : null,
+                    }
+                  );
+                }
+                return newToken;
+              } catch (recreateError: any) {
+                const recreateStatus = getStatus(recreateError);
+                if (recreateStatus === 401 || recreateStatus === 403) {
+                  await get().logout();
+                }
+                throw recreateError;
+              }
+            }
             const status = getStatus(firstError);
             if (status === 401 || status === 403) {
               if (__DEV__) {
@@ -1266,9 +1334,8 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state, error) => {
-        if (state) {
-          (state as AuthState)._hasHydrated = true;
-        }
+        // Notify subscribers (match post-auth store). Mutating state alone can miss RootNavigator.
+        useAuthStore.setState({ _hasHydrated: true });
         if (error) {
           console.error(
             "[AUTH_STORE] hydration error (state NOT cleared):",

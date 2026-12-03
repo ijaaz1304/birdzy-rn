@@ -20,18 +20,26 @@ function getRootNavigation(
 export function resetToPostAuthOnboarding(
   navigation?: NavigationProp<ParamListBase>
 ): void {
-  usePostAuthOnboardingStore.getState().beginPostAuthOnboarding();
+  const postAuth = usePostAuthOnboardingStore.getState();
+  // Returning users who already finished slides go straight to the app.
+  const destination = postAuth.hasCompletedPostAuthOnboarding
+    ? "MainTabs"
+    : POST_AUTH_ONBOARDING_ROUTE;
+
+  if (destination === POST_AUTH_ONBOARDING_ROUTE) {
+    postAuth.beginPostAuthOnboarding();
+  }
 
   // Prefer the container ref so AuthStack / Onboarding both reach the root route.
   const rootRef = NavigationService.getNavigationRef();
   if (rootRef?.isReady()) {
-    NavigationService.reset(POST_AUTH_ONBOARDING_ROUTE);
+    NavigationService.reset(destination);
     return;
   }
 
   const action = CommonActions.reset({
     index: 0,
-    routes: [{ name: POST_AUTH_ONBOARDING_ROUTE }],
+    routes: [{ name: destination }],
   });
 
   if (navigation) {
@@ -39,5 +47,5 @@ export function resetToPostAuthOnboarding(
     return;
   }
 
-  NavigationService.reset(POST_AUTH_ONBOARDING_ROUTE);
+  NavigationService.reset(destination);
 }

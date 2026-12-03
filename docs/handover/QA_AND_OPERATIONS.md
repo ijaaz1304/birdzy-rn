@@ -22,9 +22,22 @@ This pack was generated from source inspection on 2 November 2026. App tests/bui
 - [ ] Theme, large text, keyboard, loading/empty/error UI and platform back navigation.
 - [ ] App-specific flows below.
 
+### Auth / session (2026-12-03 audit)
+
+- [ ] Continue as guest with a stale guestId recovers and reaches PostAuthOnboarding.
+- [ ] Guest cold-start refresh with a removed guestId recreates once (or logs out if recreate fails).
+- [ ] Logout and delete account both land on Onboarding; MainTabs must not remain usable without a token.
+- [ ] Forced slow guest login: timeout toast does not leave a silent authenticated session; retry still works.
+- [ ] Returning login after completed post-auth skips slides and opens MainTabs.
+- [ ] Complete Profile Continue with name/gender/country persists on the profile; Skip still reaches post-auth.
+- [ ] Android Back from Catalogue/Feed returns through tab history before exiting; Explore/Settings overlays dismiss to the prior root.
+
 ### Sound identification and audio library
 
 - [ ] Test microphone denial, zero-length audio, interrupted recording, playback cleanup, no match, and saving the user recording.
+- [ ] DiagnosisLoading Go Back / Android Back / tab away during analyze: no late jump to results or SoundNoMatch.
+- [ ] Possible Matches and Sound No Match: Android Back closes the ⋯ menu first, then navigates.
+- [ ] SoundNoMatch / Camera BirdDetails: bottom tab bar stays hidden.
 
 Source: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx).
 
@@ -317,3 +330,9 @@ No new device/native/store/backend acceptance was performed. Performance observa
 Closed in source (A03–A06, A08–A09): Explore BirdSounds registration; background cancel of pending mic startup; real no-match report submit; retryable sound network/server errors; wizard location without invented `0,0`; wizard edit Back cancel without re-analyze. Still open: A01–A02, A07, A10–A18 (see KNOWN_GAPS).
 
 Focused Jest run for this follow-up: classifier, wizard location payload, recording background cancel, Explore BirdSounds registration and no-match feedback. Device/native/live report/API acceptance not run; owner unassigned.
+
+## Wishlist confirmation checks — 3 December 2026
+
+Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run.
+
+Open device QA (owner unassigned): Catalogue/Search, Wishlist/collections, Details and Explore where available show the existing confirmation design on a filled-star tap. Verify no request/state/toast before confirmation; Cancel/Close/Back do nothing; Remove runs once, closes and shows result feedback; errors preserve saved state. Check light/dark, rapid taps and modal presentation after closing menus. Top 5 must add/remove on first tap with a toast and no confirmation. Other match lists and details opened from Top 5 require confirmation. Existing collection deletion and explicit Undo remain separate.

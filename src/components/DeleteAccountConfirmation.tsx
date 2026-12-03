@@ -25,17 +25,13 @@ export const DeleteAccountConfirmation: React.FC<
 
   const handleYes = async () => {
     await deleteProfile();
+    // Match logout: return to marketing onboarding (not SignUp).
     const navRef = NavigationService.getNavigationRef();
     if (navRef?.isReady()) {
       navRef.dispatch(
         CommonActions.reset({
           index: 0,
-          routes: [
-            {
-              name: "AuthStack",
-              state: { routes: [{ name: "SignUp" }], index: 0 },
-            },
-          ],
+          routes: [{ name: "Onboarding" }],
         })
       );
     }

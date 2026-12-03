@@ -1,3 +1,4 @@
+import { requestWishlistRemovalConfirmation } from "../../services/wishlistRemovalConfirmation";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useToast } from "../../hooks/useToast";
 import { archetypeService } from "../../services/archetype/archetype.service";
@@ -57,6 +58,12 @@ export function useExploreWishlist(
     )
       return;
     const next = !starred;
+    if (!next && !(await requestWishlistRemovalConfirmation())) return;
+    if (
+      useAuthStore.getState().user?.id !== account ||
+      getAccountSessionVersion() !== session
+    )
+      return;
     const token = operations.begin(key, next);
     if (!token) return;
     const current = () =>

@@ -6,6 +6,7 @@ import {
   resolveCameraReturnTarget,
   resolveCameraReturnTargetFromRoute,
   resetCameraStackAfterExternalReturn,
+  resetCameraStackToResults,
   syncExternalCameraSessionOnFocus,
   resolveCropHostReturnTarget,
 } from "../../src/features/camera/identifyCameraNavigation";
@@ -78,9 +79,28 @@ describe("external camera route param cleanup", () => {
     useIdentificationEntryStore.getState().setExternalCameraReturnTarget("askAi");
     resetCameraStackAfterExternalReturn({ reset });
     expect(useIdentificationEntryStore.getState().externalCameraReturnTarget).toBeNull();
+
     expect(reset).toHaveBeenCalledWith({
       index: 0,
       routes: [{ name: "CameraMain", params: { ...CLEAR_EXTERNAL_CAMERA_ROUTE_PARAMS } }],
+    });
+  });
+
+  it("resets the camera stack to a single results route", () => {
+    const reset = jest.fn();
+    resetCameraStackToResults(
+      { reset },
+      "OtherPossibleMatches",
+      { fromSound: true }
+    );
+    expect(reset).toHaveBeenCalledWith({
+      index: 0,
+      routes: [
+        {
+          name: "OtherPossibleMatches",
+          params: { fromSound: true },
+        },
+      ],
     });
   });
 });

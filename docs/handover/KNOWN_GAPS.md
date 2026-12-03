@@ -124,6 +124,14 @@ Keep these acceptance items open, owner unassigned:
 Automated results and current limitations are recorded in CHANGELOG.md and QA_AND_OPERATIONS.md. Do not infer a native or production sign-off from tests.
 
 
+## 2026-12-03 — End-to-end flow audit (remaining)
+
+Source fixes landed for hydration/guest/session gate, DiagnosisLoading cancel, menu Back, CameraMain entry, results-only Camera reset, post-auth skip for completed users, Complete Profile save, Home published-apps once-per-session, BirdDetails lazy overlays, MainTabs `history` back, Explore/Settings overlay dismiss (see CHANGELOG). Still open, owner unassigned:
+
+- BirdDetails is still a very large ScrollView; lazy overlays help first paint but section virtualization is not done.
+- Home session-modal / BOTD / catalogue warm work on focus can still contend on low-end devices.
+- Device acceptance for the 2026-12-03 checklist in QA_AND_OPERATIONS is not run.
+
 ## 2026-12-01 — Follow-up performance/navigation/functional audit (open)
 
 This audit examined `main` at `a6024ed` plus the local sound/navigation fixes. The detailed [audit dataset](../audits/performance-functional-audit-2026-12-01.json) records 18 findings. A same-day follow-up fixed A03–A06 and A08–A09 in source (see CHANGELOG). Owners remain unassigned for the rest; device/native acceptance is still open.

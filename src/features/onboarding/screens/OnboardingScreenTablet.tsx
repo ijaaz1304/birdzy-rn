@@ -374,8 +374,8 @@ export const OnboardingScreenTablet: React.FC = () => {
         throw new Error("Token not saved after guest login");
       }
       const navigationDelay = Math.max(
-        getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 400,
-        300
+        getRemoteConfigValue("guestLoginNavigationDelayMs") ?? 150,
+        0
       );
       setTimeout(() => {
         resetToPostAuthOnboarding(navigation);
@@ -383,6 +383,15 @@ export const OnboardingScreenTablet: React.FC = () => {
     } catch (error) {
       const isTimeout =
         error instanceof Error && error.message === "GUEST_LOGIN_TIMEOUT";
+      if (isTimeout) {
+        useAuthStore.getState().invalidateInFlightGuestLogin();
+        const { token: lateToken, isAuthenticated } = useAuthStore.getState();
+        if (lateToken && isAuthenticated) {
+          setHasCompletedOnboarding(true);
+          resetToPostAuthOnboarding(navigation);
+          return;
+        }
+      }
       const errorMessage = isTimeout
         ? COMMON_STRINGS.messages.connectionTakingTooLong
         : error instanceof Error
