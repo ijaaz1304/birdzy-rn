@@ -385,3 +385,21 @@ test("map-only filters applied during tab debounce cannot be overwritten by the 
   ).toEqual(["Seabird"]);
   expect(fetchExplore).toHaveBeenCalledTimes(2);
 });
+
+test("a completed tab round trip reuses cards and map with no HTTP reads", async () => {
+  await prime();
+  fetchExplore.mockResolvedValueOnce(result("year"));
+  const year = useExploreStore.getState().setTab("yearRound");
+  await jest.advanceTimersByTimeAsync(300);
+  await year;
+  await useExploreStore.getState().setTab("growingNow");
+  expect(fetchExplore).toHaveBeenCalledTimes(2);
+  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(1);
+  expect(useExploreStore.getState().data[0].archetypeId).toBe("one");
+});
+test("coordinate object property order cannot cause a cache miss", async () => {
+  await prime();
+  await useExploreStore.getState().searchLocation({ lng: 1, lat: 1 });
+  expect(fetchExplore).toHaveBeenCalledTimes(1);
+  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(1);
+});

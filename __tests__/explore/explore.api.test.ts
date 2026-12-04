@@ -11,15 +11,15 @@ beforeEach(() => {
   });
 });
 afterEach(() => jest.useRealTimers());
-test("uses the Shroomzy-compatible POST route, standard authenticated client and raw GeoJSON response", async () => {
+test("uses the Birdzy POST route, standard authenticated client and raw GeoJSON response", async () => {
   const raw = { type: "FeatureCollection" as const, features: [] };
   client.post.mockResolvedValueOnce({ data: raw });
   const signal = new AbortController().signal;
   const params = {
     bbox: "77.5,12.9,77.7,13.1",
-    birdSize: "edible",
-    conservationStatus: "none",
-    birdType: "no",
+    birdSize: "Small",
+    conservationStatus: "Least Concern",
+    birdType: "Songbird",
     habitat: "Forest",
   };
   expect(await api.fetchMapGeoJSON(params, signal)).toBe(raw);
@@ -56,7 +56,7 @@ test("uses strict location-only bird body and preserves pagination, tab and canc
   const body = {
     location: { lat: 1, lng: 2 },
     radius: 5,
-    birdSize: ["edible", "toxic"],
+    birdSize: ["Small", "Large"],
   };
   const query = { pageNo: 2, pageSize: 20, tab: "yearRound" as const };
   const signal = new AbortController().signal;

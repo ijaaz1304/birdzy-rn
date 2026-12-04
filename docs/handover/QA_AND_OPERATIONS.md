@@ -336,3 +336,17 @@ Focused Jest run for this follow-up: classifier, wizard location payload, record
 Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run.
 
 Open device QA (owner unassigned): Catalogue/Search, Wishlist/collections, Details and Explore where available show the existing confirmation design on a filled-star tap. Verify no request/state/toast before confirmation; Cancel/Close/Back do nothing; Remove runs once, closes and shows result feedback; errors preserve saved state. Check light/dark, rapid taps and modal presentation after closing menus. Top 5 must add/remove on first tap with a toast and no confirmation. Other match lists and details opened from Top 5 require confirmation. Existing collection deletion and explicit Undo remain separate.
+
+## 2026-12-04 — Explore ten-issue acceptance
+
+- Location: last-known/recent success, unavailable/timeout, permission denial and no Play Services; retain a usable place and inline retry/search/settings. Test late GPS, refinement and permission completion after typing, manual selection, blur and account change.
+- Payloads: list body must contain location only on both tabs and pagination, even with map traits applied; no Mushroom v2/radius/bbox list migration. Validate deployed map trait matching separately.
+- Cache: complete tab round trip and reversed coordinate property order must not refetch fresh data. Repeat after TTL, Refresh, wishlist invalidation and account change to require correct revalidation.
+- Wishlist: one specimen preflight and one successful add mutation, preserving other birds, identified rows, existing toast/removal confirmation and conflict/specimen fallback behavior.
+- Results: search common/scientific name, zero results and clear. Header stays Results; Birdzy has no fixed-count View all screen to port.
+- Map: dense labels in both themes and compact/expanded views; no forced label overlap. Existing lone-point radius is 10 dp, so Mushroom's vanishing-circle scale path is not applicable. Measure HTTP/map-ready/frame/heap time before claiming any wide-map speedup.
+- Modal/search: fail a location request with filters open, navigate while options load, type Seattle immediately after timeout, blur/refocus and expand/collapse mid-query. No blocked screen, overwritten characters or stale-place selection.
+- Back: focused Results closes its sheet first and pops one level next; blurred screens release shared back ownership. Expanded-map minimize and native-unavailable fallback remain functional.
+- Retention: choose a manual city, leave and reenter without GPS; logout/session invalidation must remove it, including while mounted.
+
+Actual automated validation is recorded in CHANGELOG. No Android device was attached during this audit. Live API, native builds, non-Play-Services/iOS behavior, the original typing incident and wide-map performance remain open, owner unassigned.

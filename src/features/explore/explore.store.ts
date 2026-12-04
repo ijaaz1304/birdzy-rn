@@ -274,7 +274,7 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
     },
     async searchLocation(location) {
       if (!isValidCoordinate(location.lat, location.lng)) return;
-      set({ searchedLocation: location });
+      set({ searchedLocation: { lat: location.lat, lng: location.lng } });
       await firstPage();
     },
     async setTab(tab) {

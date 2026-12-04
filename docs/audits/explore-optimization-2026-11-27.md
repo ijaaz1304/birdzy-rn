@@ -70,3 +70,20 @@ The complete TypeScript diagnostic output was compared with the untouched same-b
 ## Requested full-check follow-up
 
 The previously recorded baseline camera/type failures have now been fixed on this branch: camera layout fixtures provide real light/dark theme context, and Ask AI photo fallback consumes normalized `name` and `match.summary`. Full Jest now passes **106 suites / 909 tests**, and standard `tsc --noEmit --pretty false` passes. The earlier failing check totals above remain historical audit evidence. Device/release performance checks still require an available target; ADB had no connected phone and no iOS simulator was booted at inspection. See the latest CHANGELOG entry for actual follow-up checks.
+
+## 2026-12-04 — Ten-issue audit on main
+
+Base: `6fc406d`. Isolated audit/fixes preserve unrelated uncommitted sound/wishlist changes in the main checkout. Baseline: full Jest 144 suites / 1,067 tests passed; standard TypeScript passed.
+
+1. Location wait: confirmed auto Android provider and one 15 s lookup. Added fused-provider selection, JS guard/coalescing, last-known-first/fresh refinement with cancellation. Provider/device acceptance remains open.
+2. Radius 400: not present in Bird list transport; it already strips radius/traits and sends location only. Regression retained; no Mushroom v2 or bbox body was introduced.
+3. Tab misses: completed same-place tab return is already cached. Added explicit completed-round-trip checks and fixed property-order-sensitive location identity; original TTL, invalidation and map independence retained.
+4. Wishlist duplicate reads: confirmed two preflights. Reuse one identity-filtered snapshot; retain genuine conflict recovery and specimen fallback.
+5. Wrong View all title: not applicable; Bird has no equivalent View all route/fixed-count title. Added Results UI search/clear/empty/header regression instead of adding a new flow.
+6. Wide map: forced label overlap confirmed and removed. Circles already use fixed visible radii (lone point 10 dp); no Mushroom scale fix was copied. The reported latency is not reproduced or measured on a Bird device.
+7. Blocking location recovery: explicit retry could show a system-off/settings Alert after async work. Use inline recovery with generation/focus checks; late filter options also cannot present a sheet over another screen.
+8. Typing loss: native select-all plus delayed blur label restoration can overwrite drafts. Remove both overwrite paths, disable correction and tie suggestions to the query. The original Seattle/Tarnos incident remains device-unconfirmed.
+9. Back: shared manager already removes blurred Catalogue handlers on main. Add explicit focused Results priority and sheet-first behavior, with real-manager regression checks. Existing expanded-map minimize remains tested.
+10. Forgotten place: retain manual coordinates/label only for the account session; reentry bypasses GPS/permission gate. Account changes clear mounted and remembered state.
+
+See [current flow](../handover/FLOWS.md#2026-12-04--explore-location-and-navigation-recovery), [API/cache notes](../handover/API_AND_DATA.md#2026-12-04--explore-reliability-audit), [device acceptance](../handover/QA_AND_OPERATIONS.md#2026-12-04--explore-ten-issue-acceptance) and the latest CHANGELOG for final validation. No native/device performance improvement is claimed.

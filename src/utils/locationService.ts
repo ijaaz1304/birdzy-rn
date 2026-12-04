@@ -18,6 +18,7 @@ export interface Location {
   altitude?: number | null;
   heading?: number | null;
   speed?: number | null;
+  timestamp?: number;
 }
 
 export interface LocationError {
@@ -60,12 +61,44 @@ export const requestLocationPermission = async (): Promise<boolean> => {
   }
 };
 
-/**
- * Get current user location
- * @param options - Geolocation options
- * @returns Promise with location coordinates
- */
-export const getCurrentLocation = async (
+type CurrentLocationOptions = {
+  enableHighAccuracy?: boolean;
+  timeout?: number;
+  maximumAge?: number;
+};
+const pendingLocations = new Map<string, Promise<Location>>();
+
+/** Coalesce identical lookups and bound fused-provider waits in JavaScript too. */
+export const getCurrentLocation = (
+  options: CurrentLocationOptions = {}
+): Promise<Location> => {
+  const normalized = {
+    enableHighAccuracy: options.enableHighAccuracy ?? true,
+    timeout: options.timeout ?? 15000,
+    maximumAge: options.maximumAge ?? 10000,
+  };
+  const key = JSON.stringify(normalized);
+  const running = pendingLocations.get(key);
+  if (running) return running;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const guard = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject({ code: 3, message: "Location request timed out" }),
+      normalized.timeout + 1000
+    );
+  });
+  const result = Promise.race([
+    requestCurrentLocation(normalized),
+    guard,
+  ]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+    if (pendingLocations.get(key) === result) pendingLocations.delete(key);
+  });
+  pendingLocations.set(key, result);
+  return result;
+};
+
+const requestCurrentLocation = async (
   options: {
     enableHighAccuracy?: boolean;
     timeout?: number;
@@ -88,13 +121,9 @@ export const getCurrentLocation = async (
   return new Promise((resolve, reject) => {
     if (!Geolocation) {
       const err = new Error("Geolocation is not supported by this device");
-      logLocationError(
-        "getCurrentLocation: Geolocation module missing",
-        err,
-        {
-          hint: "Install @react-native-community/geolocation and polyfill in index.js",
-        }
-      );
+      logLocationError("getCurrentLocation: Geolocation module missing", err, {
+        hint: "Install @react-native-community/geolocation and polyfill in index.js",
+      });
       reject(err);
       return;
     }
@@ -108,6 +137,7 @@ export const getCurrentLocation = async (
           altitude: position.coords.altitude,
           heading: position.coords.heading,
           speed: position.coords.speed,
+          timestamp: position.timestamp,
         };
         logLocation("getCurrentLocation: success", {
           latitude: location.latitude,

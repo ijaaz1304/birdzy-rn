@@ -57,7 +57,7 @@ jest.mock("../../src/atoms", () => {
   return { Text, Icon: () => null };
 });
 
-import { ShapeSource } from "@rnmapbox/maps";
+import { ShapeSource, SymbolLayer, CircleLayer } from "@rnmapbox/maps";
 import { Modal, TouchableOpacity } from "react-native";
 import { ExploreMapView } from "../../src/features/explore/components/ExploreMapView.nativeMap";
 import { EXPLORE_COPY } from "../../src/features/explore/content/explore.strings";
@@ -135,5 +135,22 @@ test("cluster selection streams unique BirdLife IDs without replacing source geo
   );
   expect(selected).toHaveBeenLastCalledWith(["123"]);
   expect(source().props.shape).toBe(geoJSON);
+  await act(async () => renderer.unmount());
+});
+
+test("cluster labels use collision placement while fixed-size activity circles remain visible", async () => {
+  let renderer!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
+  });
+  expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
+    textAllowOverlap: false,
+    textIgnorePlacement: false,
+  });
+  const circles = renderer.root.findAllByType(CircleLayer);
+  expect(
+    circles.find((node) => node.props.id === "explore-points")!.props.style
+      .circleRadius
+  ).toBe(10);
   await act(async () => renderer.unmount());
 });

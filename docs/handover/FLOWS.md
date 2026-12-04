@@ -239,3 +239,15 @@ Top 5 Matches adds/removes immediately with toast feedback. On every other scree
 Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved.
 
 Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt.
+
+## 2026-12-04 — Explore location and navigation recovery
+
+A manually chosen place is remembered only in memory within the account session; reentry opens it without waiting for GPS or another permission gate. Session invalidation discards the remembered place, including in an already-mounted screen. Identification's separate location flow remains separate.
+
+On entry without a manual place, Explore tries a last-known fix (3 s native limit plus a 1 s JS guard), then a recent fix (8 s plus guard) if no usable fix was available. An old usable fix can refine in the background only if the device moved at least 500 m and no search, new selection, blur or session change intervened. Android uses Play Services fused location with the library's fallback if unavailable; iOS provider configuration is unchanged. A missing fix still remains possible.
+
+GPS failures and denied explicit retries show inline recovery, including with an existing selected place. Explicit retry can request permission when requestable; the helper is asked not to show a blocking settings alert for blocked access. Search and navigation invalidate pending GPS/permission results; a filter sheet or another screen must not be covered by late recovery UI. Filter-option responses also cannot open sheets after blur.
+
+The search draft survives blur/late labels and compact/expanded handoff. Native select-all and autocorrection are disabled; suggestions are bound to the current query. The original reported Seattle/Tarnos incident is not claimed reproduced on Birdzy.
+
+Birdzy has an expanded selected-group preview and filtered Results, not Mushroom's View all route. Its Results heading is unnumbered and its grid follows current common/scientific-name matches; do not add Mushroom count behavior. Focused Results hardware back closes an open filter sheet first, otherwise pops once. The shared back manager already removes hidden Catalogue handlers. Native cluster labels now respect collisions; existing fixed circle radii, selected-area design, 100 km map and recenter behavior are retained.

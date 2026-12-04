@@ -6,7 +6,10 @@ import {
 
 /** Shared freshness and cancellation rules for both location entry surfaces. */
 export function useLocationSuggestions(query: string, enabled: boolean) {
-  const [suggestions, setSuggestions] = useState<GeocodingSearchResult[]>([]);
+  const [result, setResult] = useState<{
+    query: string;
+    suggestions: GeocodingSearchResult[];
+  }>({ query: "", suggestions: [] });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -14,7 +17,7 @@ export function useLocationSuggestions(query: string, enabled: boolean) {
   useEffect(() => {
     const request = new AbortController();
     controller.current = request;
-    setSuggestions([]);
+    setResult({ query, suggestions: [] });
     setError(null);
     const canSearch = enabled && query.trim().length >= 3;
     setIsLoading(canSearch);
@@ -25,7 +28,7 @@ export function useLocationSuggestions(query: string, enabled: boolean) {
           signal: request.signal,
           throwOnError: true,
         });
-        if (!request.signal.aborted) setSuggestions(results);
+        if (!request.signal.aborted) setResult({ query, suggestions: results });
       } catch (cause) {
         if (!request.signal.aborted)
           setError(
@@ -42,5 +45,10 @@ export function useLocationSuggestions(query: string, enabled: boolean) {
       request.abort();
     };
   }, [query, enabled]);
-  return { suggestions, isLoading, error, cancel };
+  return {
+    suggestions: enabled && result.query === query ? result.suggestions : [],
+    isLoading,
+    error,
+    cancel,
+  };
 }

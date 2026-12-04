@@ -41,7 +41,9 @@ const Probe = () => {
   return <>{entry.popups}</>;
 };
 const popup = (type: string) => tree.root.findByType(type as never).props;
+import { rememberExploreLocation } from "../../src/features/explore/exploreLocationSession";
 beforeEach(async () => {
+  rememberExploreLocation(null);
   jest.clearAllMocks();
   await act(async () => {
     tree = TestRenderer.create(<Probe />);
@@ -96,6 +98,23 @@ test("choosing a custom location opens Explore with that place", async () => {
     params: {
       initialTab: "growingNow",
       initialLocation: { lat: 12.9, lng: 77.6, label: "Bengaluru" },
+    },
+  });
+});
+
+test("a remembered custom place bypasses the location permission gate on reentry", async () => {
+  rememberExploreLocation({
+    latitude: 47.6,
+    longitude: -122.3,
+    label: "Seattle",
+  });
+  await act(async () => entry.openExplore("yearRound"));
+  expect(mockFlow.requestExploreAccess).not.toHaveBeenCalled();
+  expect(mockNavigate).toHaveBeenCalledWith("ExploreStack", {
+    screen: "ExploreMap",
+    params: {
+      initialTab: "yearRound",
+      initialLocation: { lat: 47.6, lng: -122.3, label: "Seattle" },
     },
   });
 });

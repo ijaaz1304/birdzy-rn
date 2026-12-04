@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useIsFocused } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ExploreStackParamList } from "../../../navigation/types";
 import { NavBackIcon, Text } from "../../../atoms";
@@ -32,6 +32,7 @@ import {
   ExploreResultCard,
 } from "../components/ExploreResultList";
 import { ExploreEmptyState } from "../components/ExploreEmptyState";
+import { useExploreBack } from "../useExploreBack";
 import { useNearbyBirdsForFilters } from "../hooks/useNearbyBirdsForFilters";
 import {
   birdsLifeIdsFromGeoJSON,
@@ -47,6 +48,7 @@ import {
  */
 export const ExploreFilterResultsScreen: React.FC = () => {
   const theme = useTheme();
+  const isFocused = useIsFocused();
   const navigation =
     useNavigation<
       NativeStackNavigationProp<ExploreStackParamList, "ExploreFilterResults">
@@ -76,6 +78,16 @@ export const ExploreFilterResultsScreen: React.FC = () => {
   const [filterData, setFilterData] = useState<Record<string, string[]>>();
   const [filterLoading, setFilterLoading] = useState(false);
   const [filterError, setFilterError] = useState<string | null>(null);
+  useExploreBack(
+    () => navigation.goBack(),
+    () => setShowFilters(false),
+    showFilters
+  );
+  const focused = useRef(isFocused);
+  focused.current = isFocused;
+  useEffect(() => {
+    if (!isFocused) setShowFilters(false);
+  }, [isFocused]);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -123,7 +135,7 @@ export const ExploreFilterResultsScreen: React.FC = () => {
       const options = await exploreService.getExploreFilterOptions();
       if (!mounted.current) return;
       setFilterData(options);
-      setShowFilters(true);
+      if (focused.current) setShowFilters(true);
     } catch {
       if (mounted.current) setFilterError(EXPLORE_COPY.filterFailed);
     } finally {
@@ -249,7 +261,8 @@ export const ExploreFilterResultsScreen: React.FC = () => {
               item={item}
               onPress={(id) =>
                 navigation.navigate("BirdDetails", {
-                  birdId: id, mushroomId: id,
+                  birdId: id,
+                  mushroomId: id,
                   source: "explore",
                 })
               }

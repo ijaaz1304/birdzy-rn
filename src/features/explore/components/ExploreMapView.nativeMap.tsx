@@ -75,7 +75,9 @@ const CLUSTER_TEXT = {
   textField: "{point_count}",
   textSize: 12,
   textColor: EXPLORE_COLORS.sightingsStroke,
-  textAllowOverlap: true,
+  textAllowOverlap: false,
+  textIgnorePlacement: false,
+  textPadding: 3,
 };
 const POINT_CIRCLE = {
   circleRadius: 10,
@@ -101,6 +103,7 @@ const SELECTED_CIRCLE_DARK = {
 export type ExploreMapViewProps = {
   center?: [number, number];
   instant?: boolean;
+  focusSignal?: number;
   geoJSON?: ExploreMapGeoJSON;
   onSelectionChange?: (archetypeIds: string[] | null) => void;
   clearSelectionSignal?: number;
@@ -165,6 +168,7 @@ const ExploreActivitySource = React.memo(function ExploreActivitySource({
 export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   center,
   instant,
+  focusSignal = 0,
   geoJSON = EMPTY_EXPLORE_MAP,
   onSelectionChange,
   clearSelectionSignal,
@@ -225,7 +229,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       lng != null ? LOCATION_ZOOM : 4.5,
       instant ? 0 : 800
     );
-  }, [lng, lat, instant, moveCamera, clearSelection]);
+  }, [lng, lat, instant, focusSignal, moveCamera, clearSelection]);
   useEffect(() => {
     clearSelection();
   }, [geoJSON, clearSelectionSignal, clearSelection]);

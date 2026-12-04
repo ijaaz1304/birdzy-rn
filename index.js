@@ -3,7 +3,7 @@
  */
 
 import Geolocation from '@react-native-community/geolocation';
-import { AppRegistry } from 'react-native';
+import { AppRegistry, Platform } from 'react-native';
 import { registerAndroidBackgroundPush } from './src/services/notifications/backgroundPush';
 import App from './App';
 import { name as appName } from './app.json';
@@ -14,7 +14,8 @@ Geolocation.setRNConfiguration({
   skipPermissionRequests: true,
   authorizationLevel: 'whenInUse',
   enableBackgroundLocationUpdates: false,
-  locationProvider: 'auto',
+  // Prefer fused fixes on Android; the library falls back without Play Services.
+  locationProvider: Platform.OS === 'android' ? 'playServices' : 'auto',
 });
 
 // React Native 0.81+ removed built-in Geolocation — polyfill navigator.geolocation

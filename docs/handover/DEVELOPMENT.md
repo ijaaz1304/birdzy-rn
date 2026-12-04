@@ -223,3 +223,9 @@ The crop location view follows the explicit card treatment in Figma 9380:171133:
 The isolated `codex/explore-near-optimization` work is based on `origin/codex/dark-mode` at `9850d3c`. [Audit and implementation](../audits/explore-optimization-2026-11-27.md) documents Bird-specific behavior, caches, request gates, account/session ownership and regressions. No environment/dependency/API-schema migration was introduced. Existing sound/navigation and map layout/presentation behavior was retained; native map persistence and asset redesign were not assumed as optimizations.
 
 Run Explore plus image-cache regressions with `node node_modules/jest/bin/jest.js __tests__/explore __tests__/utils/prefetchImages.test.ts --runInBand --no-coverage --testTimeout=15000`. Aggregate dev counters are in `src/features/explore/exploreDiagnostics.ts`; use release-device profiling to establish real timings and memory. The initially recorded AskAIScreen type errors were corrected in the follow-up: standard `tsc --noEmit --pretty false` now passes. Final checks are recorded in CHANGELOG.
+
+## 2026-12-04 — Explore async ownership
+
+Manual Explore locations use `src/features/explore/exploreLocationSession.ts`, an account-session-scoped in-memory value. GPS/refinement and explicit permission retries reject stale results after typing, navigation or session changes. Results uses `useExploreBack.ts` with the existing focus-aware shared priority manager.
+
+`getCurrentLocation` keeps Birdzy's direct native Geolocation import, shares identical normalized-option lookups, adds a JS timeout guard and returns the fix timestamp. `index.js` selects Android Play Services location with native-library fallback; iOS remains auto. No environment key or loading behavior changed. Native rebuild/device acceptance remains required for provider configuration.

@@ -17,6 +17,8 @@ import { LocationManageAccessPopup } from "../../molecules/Modal/LocationManageA
 import { ChangeLocationBottomSheet } from "../../molecules/Modal/ChangeLocationBottomSheet";
 import { useExploreLocationToggleFlow } from "./useExploreLocationToggleFlow";
 
+import { rememberedExploreLocation } from "./exploreLocationSession";
+
 export type ExploreEntryTab = "growingNow" | "yearRound";
 
 export function useExploreEntry() {
@@ -43,7 +45,14 @@ export function useExploreEntry() {
   const openExplore = useCallback(
     async (tab: ExploreEntryTab = "growingNow") => {
       entryTab.current = tab;
-      if ((await requestExploreAccess()) === "granted") goToMap();
+      const remembered = rememberedExploreLocation();
+      if (remembered)
+        goToMap({
+          lat: remembered.latitude,
+          lng: remembered.longitude,
+          label: remembered.label,
+        });
+      else if ((await requestExploreAccess()) === "granted") goToMap();
       // else: requestExploreAccess already opened the relevant popup, and
       // the handlers below navigate when the person finishes it.
     },

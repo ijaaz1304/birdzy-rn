@@ -288,3 +288,9 @@ Birdzy source changes implemented on `main`. Automated validation is tracked in 
 ## 3 December 2026 — Wishlist confirmation scope
 
 Source corrected and focused automated checks passed: only Top 5 skips confirmation; other Wishlist star removals require it. Birdzy device acceptance owner remains unassigned. iOS/Android confirmation presentation, Cancel/Back, error/duplicate-tap and Top 5 exception acceptance are open. No access or release sign-off is inferred.
+
+### 2026-12-04 — Explore audit on main
+
+- [x] Audited all ten Mushroom reports against Birdzy main rather than copying app-specific endpoint, radius, filters or View all behavior. Fixed GPS/retry ownership, interrupted typing, remembered places, redundant wishlist preflight, cache identity, label collisions and Results/sheet back ownership; added regression coverage.
+- [ ] Owner unassigned: device/live-backend acceptance for both themes/presentations, provider/permission recovery, manual retention/session cleanup, deployed filters, original typing report and wide-map HTTP/render/FPS/heap timing. Native build and measured performance claims remain unverified.
+- [ ] Owner unassigned: accept unrelated sound-identification/wishlist work already uncommitted in the main checkout separately; it is not included in this Explore fix commit or isolated validation.

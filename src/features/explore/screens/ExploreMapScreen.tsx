@@ -11,13 +11,20 @@ import React, {
 } from "react";
 import {
   ActivityIndicator,
+  Linking,
+  Platform,
   View,
   StyleSheet,
   TouchableOpacity,
   FlatList,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  RouteProp,
+  useIsFocused,
+} from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ExploreStackParamList } from "../../../navigation/types";
 import { Text, NavBackIcon, Icon } from "../../../atoms";
@@ -57,7 +64,11 @@ export const ExploreMapScreen: React.FC = () => {
       NativeStackNavigationProp<ExploreStackParamList, "ExploreMap">
     >();
   const route = useRoute<RouteProp<ExploreStackParamList, "ExploreMap">>();
-  const locationFlow = useExploreLocation(route.params?.initialLocation);
+  const isFocused = useIsFocused();
+  const locationFlow = useExploreLocation(
+    route.params?.initialLocation,
+    isFocused
+  );
   const {
     location,
     selectLocation,
@@ -65,7 +76,12 @@ export const ExploreMapScreen: React.FC = () => {
     isLocating,
     error: locationError,
     retryLocation,
+    focusSignal,
   } = locationFlow;
+  const requestDeviceLocation = useCallback(() => {
+    setSearchDraft("");
+    return retryLocation();
+  }, [retryLocation]);
   const {
     activeTab,
     searchedLocation,
@@ -97,6 +113,11 @@ export const ExploreMapScreen: React.FC = () => {
   >();
   const [filterLoading, setFilterLoading] = useState(false);
   const [filterError, setFilterError] = useState<string | null>(null);
+  const focused = useRef(isFocused);
+  focused.current = isFocused;
+  useEffect(() => {
+    if (!isFocused) setShowFilters(false);
+  }, [isFocused]);
   const mounted = useRef(false);
   const [selectedBirdsLifeIds, setSelectedBirdsLifeIds] = useState<
     string[] | null
@@ -132,9 +153,9 @@ export const ExploreMapScreen: React.FC = () => {
     if (initialTab) setTab(initialTab);
   }, [initialTab, setTab, accountId, session]);
   useEffect(() => {
-    if (latitude != null && longitude != null)
+    if (isFocused && latitude != null && longitude != null)
       void searchLocation({ lat: latitude, lng: longitude });
-  }, [latitude, longitude, searchLocation, accountId, session]);
+  }, [latitude, longitude, searchLocation, accountId, session, isFocused]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -153,7 +174,7 @@ export const ExploreMapScreen: React.FC = () => {
       const scoped = await exploreService.getExploreFilterOptions();
       if (!mounted.current) return;
       setFilterData(scoped);
-      setShowFilters(true);
+      if (focused.current) setShowFilters(true);
     } catch {
       if (mounted.current)
         setFilterError("Unable to load filter options. Tap Filters to retry.");
@@ -203,11 +224,12 @@ export const ExploreMapScreen: React.FC = () => {
       <View style={styles.searchRow}>
         <View style={styles.container}>
           <ExploreLocationSearchBar
-            active={!mapExpanded}
+            active={isFocused && !mapExpanded}
+            onBeginEditing={locationFlow.beginSearch}
             draft={draft}
             locationLabel={location?.label}
             onSelectLocation={selectLocation}
-            onUseCurrentLocation={retryLocation}
+            onUseCurrentLocation={requestDeviceLocation}
           />
         </View>
         <TouchableOpacity
@@ -237,17 +259,19 @@ export const ExploreMapScreen: React.FC = () => {
         <ExploreMapView
           center={mapCenter}
           instant={instant}
+          focusSignal={focusSignal}
           geoJSON={queryMatchesLocation ? geoJSON : undefined}
           onSelectionChange={setSelectedBirdsLifeIds}
           clearSelectionSignal={clearSignal}
           onPresentationChange={setMapExpanded}
           headerOverlay={
             <ExploreLocationSearchBar
-              active={mapExpanded}
+              active={isFocused && mapExpanded}
+              onBeginEditing={locationFlow.beginSearch}
               draft={draft}
               locationLabel={location?.label}
               onSelectLocation={selectLocation}
-              onUseCurrentLocation={retryLocation}
+              onUseCurrentLocation={requestDeviceLocation}
             />
           }
           selectionOverlay={
@@ -285,7 +309,8 @@ export const ExploreMapScreen: React.FC = () => {
                     enableImageCarousel={false}
                     onPress={() =>
                       navigation.navigate("BirdDetails", {
-                        birdId: item.archetypeId, mushroomId: item.archetypeId,
+                        birdId: item.archetypeId,
+                        mushroomId: item.archetypeId,
                         source: "explore",
                       })
                     }
@@ -383,6 +408,39 @@ export const ExploreMapScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         )}
+        {isFocused && !showFilters && locationError && (
+          <View style={styles.mapDataError}>
+            {location && (
+              <Text accessibilityRole="alert" color="error">
+                {locationError}
+              </Text>
+            )}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Open location settings"
+              onPress={() =>
+                void (
+                  locationFlow.systemUnavailable && Platform.OS === "android"
+                    ? Linking.sendIntent(
+                        "android.settings.LOCATION_SOURCE_SETTINGS"
+                      )
+                    : Linking.openSettings()
+                ).catch(() => {})
+              }
+            >
+              <Text color="primary">Open location settings</Text>
+            </TouchableOpacity>
+            {location && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={EXPLORE_COPY.retryLocation}
+                onPress={() => void requestDeviceLocation()}
+              >
+                <Text color="primary">{EXPLORE_COPY.retryLocation}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
         {filterError && (
           <Text accessibilityRole="alert" color="error">
             {filterError}
@@ -456,7 +514,8 @@ export const ExploreMapScreen: React.FC = () => {
             onEndReached={loadMore}
             onCardPress={(id) =>
               navigation.navigate("BirdDetails", {
-                birdId: id, mushroomId: id,
+                birdId: id,
+                mushroomId: id,
                 source: "explore",
               })
             }

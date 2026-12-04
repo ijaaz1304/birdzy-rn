@@ -78,3 +78,15 @@ Verification: `npm test -- __tests__/explore --runInBand` passed: 14 suites and 
 ## Request/cache optimization — 2026-11-27
 
 See [the audit and implementation record](../../../docs/audits/explore-optimization-2026-11-27.md). Bird's location-only list endpoint, 100 km map scope, BirdLife IDs, map-only filters and bounded Year-round Results resolution remain unchanged. The store now owns TTL/LRU first-page, snapshot-bound continuation and account-scoped map caches, targeted pagination retry and explicit map/list Refresh. Session cleanup invalidates async owners before storage awaits; shared pending stars survive recycling and token refresh. Native cluster geography stays stable, photos use an Explore-only FastImage slot, and only the visible search input requests suggestions. Native/device performance acceptance remains open.
+
+## Reliability audit against main — 2026-12-04
+
+The follow-up audit keeps Birdzy's location-only list endpoint, selected-location 100 km map, map-only traits, BirdLife IDs, Spotted Now/Year-round tabs, confirmation/toast behavior and native-module fallback. It does not adopt Mushroom's v2 endpoint, bbox list body or viewport-driven refetching.
+
+Explore now tries a last-known device fix before a recent fix, uses Android's fused provider when available, and bounds native waits in JavaScript. Manual places are retained in memory for the account session and skip another permission/GPS gate on reentry. Beginning a typed search, covering the screen or changing sessions invalidates old GPS/refinement ownership. Explicit permission retry still requests access when possible; a blocked/failed lookup uses inline recovery rather than automatic blocking alerts.
+
+Typing survives blur, late place labels and presentation handoff; native select-all/autocorrect are disabled and suggestions belong to the current query. Filter-option responses cannot present a sheet over another screen. Results owns hardware back only while focused, closing its sheet before popping one level. The existing Results heading has no fixed count; search filters its loaded cards. Birdzy has no Mushroom-style View all screen in this implementation.
+
+Wishlist add reuses one specimen preflight while retaining Bird-specific archetype matching, identified-specimen protection and backend-conflict/specimen fallback. Cache location identity is independent of coordinate property order. Complete tab round trips already reuse fresh list/map snapshots and are now covered explicitly. Cluster labels use native collision placement; Bird's existing fixed marker radii remain unchanged.
+
+See [dated audit](../../../docs/audits/explore-optimization-2026-11-27.md#2026-12-04--ten-issue-audit-on-main), [handover flows](../../../docs/handover/FLOWS.md#2026-12-04--explore-location-and-navigation-recovery) and the latest CHANGELOG validation. No live map-speed improvement or original Seattle/Tarnos incident reproduction is claimed; device/backend acceptance remains open.

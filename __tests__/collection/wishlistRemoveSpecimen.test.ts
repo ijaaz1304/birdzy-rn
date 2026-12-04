@@ -99,3 +99,14 @@ test("another bird's wishlisted specimen is not mistaken for this bird's", async
   expect(specimens.getSpecimenDetails).not.toHaveBeenCalled();
   expect(api.addWishlistArchetype).toHaveBeenCalledWith(ROBIN);
 });
+
+test("wishlist add uses one preflight specimen read and one mutation", async () => {
+  specimens.fetchAllSpecimens.mockResolvedValue({ data: [] } as never);
+  api.addWishlistArchetype.mockResolvedValue({
+    error: false,
+    data: { _id: "s-robin" },
+  } as never);
+  await archetypeService.addWishlistArchetype(ROBIN);
+  expect(specimens.fetchAllSpecimens).toHaveBeenCalledTimes(1);
+  expect(api.addWishlistArchetype).toHaveBeenCalledTimes(1);
+});

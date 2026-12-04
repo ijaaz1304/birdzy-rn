@@ -166,7 +166,13 @@ class ArchetypeService {
     });
 
     try {
-      const existingWishlisted = await this.resolveWishlistedSpecimen(id);
+      const specimens = await this.findSpecimensForArchetype(id);
+      const wishlisted = specimens.find((row) => row.isWishlisted);
+      const existingWishlisted = wishlisted?.specimenId
+        ? await mushroomSpecimenService.getSpecimenDetails(
+            wishlisted.specimenId
+          )
+        : null;
       if (existingWishlisted) {
         wishlistLog("info", "[Wishlist] add: skipped (already wishlisted)", {
           archetypeId: id,
@@ -175,7 +181,6 @@ class ArchetypeService {
         return existingWishlisted;
       }
 
-      const specimens = await this.findSpecimensForArchetype(id);
       this.assertCanWishlistArchetype(specimens);
 
       const response = await coreApi.addWishlistArchetype(id);
@@ -244,10 +249,14 @@ class ArchetypeService {
       // Backend Specimen enum drift (e.g. flightPattern "Mixed"): create the wishlist
       // specimen ourselves without the rejected values. See specimenEnumSanitizer.ts.
       if (isSpecimenEnumValidationError(normalized.message)) {
-        wishlistLog("warn", "[Wishlist] add: enum validation, using specimen fallback", {
-          archetypeId: id,
-          rejected: parseRejectedEnumValues(normalized.message),
-        });
+        wishlistLog(
+          "warn",
+          "[Wishlist] add: enum validation, using specimen fallback",
+          {
+            archetypeId: id,
+            rejected: parseRejectedEnumValues(normalized.message),
+          }
+        );
         return this.addWishlistViaSpecimen(id, normalized.message);
       }
 
@@ -409,7 +418,10 @@ class ArchetypeService {
       }));
     // The Wishlist row the user tapped is always cleared, even if the lookup
     // above missed it (it only reads the latest 20 specimens).
-    if (knownSpecimenId && !rows.some((r) => r.specimenId === knownSpecimenId)) {
+    if (
+      knownSpecimenId &&
+      !rows.some((r) => r.specimenId === knownSpecimenId)
+    ) {
       // Identification state unknown here: treat as identified so a failed
       // patch never falls through to deleting the specimen.
       rows.unshift({ specimenId: knownSpecimenId, isIdentified: true });
