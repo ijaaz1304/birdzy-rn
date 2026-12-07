@@ -1,3 +1,4 @@
+import { SynchronizedMatchAutoplay } from "../../../components/SynchronizedMatchAutoplay";
 import { CloseIcon } from "@/components/shared/CloseIcon";
 import { NoMatchFeedback } from "../../../components/NoMatchFeedback";
 import { topMatchImageUrls } from "../../../utils/topMatchImageUrls";
@@ -1032,135 +1033,140 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
             </View>
           ) : null}
 
-          <FlatList
-            onScrollBeginDrag={() => {
-              setAutoplayPaused(true);
-            }}
-            data={listMatches}
-            extraData={[favorites, playingId, recordingNote, autoplayPaused]}
-            keyExtractor={(item, index) =>
-              item.id ?? item._id ?? `match-${index}`
-            }
-            renderItem={fromSound ? renderSoundMatchItem : renderMatchItem}
-            contentContainerStyle={[
-              styles.list,
-              isPhotoTopFive && styles.photoList,
-            ]}
-            style={styles.listFlex}
-            showsVerticalScrollIndicator={false}
-            onMomentumScrollBegin={() => setAutoplayPaused(true)}
-            onMomentumScrollEnd={() => setAutoplayPaused(false)}
-            onScrollEndDrag={(event) => {
-              if (Math.abs(event.nativeEvent.velocity?.y ?? 0) < 0.1)
-                setAutoplayPaused(false);
-            }}
-            initialNumToRender={4}
-            maxToRenderPerBatch={3}
-            windowSize={5}
-            removeClippedSubviews={false}
-            ListHeaderComponent={
-              isPhotoTopFive ? (
-                <View style={styles.photoIntro}>
-                  <IdentificationLocationBanner
-                    variant="top-matches"
-                    permissionGranted={showLocationAsGranted}
-                    locationLabel={locationLabel}
-                    onToggleLocation={handleLocationToggle}
-                    onPressLocation={handlePressSetLocation}
-                  />
-                  <Text
-                    style={[
-                      styles.photoIntroTitle,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    Choose Your Bird Match
-                  </Text>
-                  <Text
-                    style={[
-                      styles.photoIntroBody,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    Select the closest match from the options below
-                  </Text>
-                </View>
-              ) : fromSound ? (
-                <View style={styles.soundHeader}>
-                  {audioUri ? (
-                    <SoundSampleCard
-                      durationSec={audioDurationSec}
-                      stamp={soundStamp}
-                      place={soundPlace}
-                      birdCount={matches.length}
-                      audioUri={audioUri}
-                      isPlaying={playingId === "user-recording"}
-                      onTogglePlay={() => {
-                        void toggleSound("user-recording", [audioUri]);
-                      }}
+          <SynchronizedMatchAutoplay
+            paused={autoplayPaused}
+            expectedCount={isPhotoTopFive ? Math.min(matches.length, 5) : 0}
+          >
+            <FlatList
+              onScrollBeginDrag={() => {
+                setAutoplayPaused(true);
+              }}
+              data={listMatches}
+              extraData={[favorites, playingId, recordingNote, autoplayPaused]}
+              keyExtractor={(item, index) =>
+                item.id ?? item._id ?? `match-${index}`
+              }
+              renderItem={fromSound ? renderSoundMatchItem : renderMatchItem}
+              contentContainerStyle={[
+                styles.list,
+                isPhotoTopFive && styles.photoList,
+              ]}
+              style={styles.listFlex}
+              showsVerticalScrollIndicator={false}
+              onMomentumScrollBegin={() => setAutoplayPaused(true)}
+              onMomentumScrollEnd={() => setAutoplayPaused(false)}
+              onScrollEndDrag={(event) => {
+                if (Math.abs(event.nativeEvent.velocity?.y ?? 0) < 0.1)
+                  setAutoplayPaused(false);
+              }}
+              initialNumToRender={isPhotoTopFive ? 5 : 4}
+              maxToRenderPerBatch={3}
+              windowSize={5}
+              removeClippedSubviews={false}
+              ListHeaderComponent={
+                isPhotoTopFive ? (
+                  <View style={styles.photoIntro}>
+                    <IdentificationLocationBanner
+                      variant="top-matches"
+                      permissionGranted={showLocationAsGranted}
+                      locationLabel={locationLabel}
+                      onToggleLocation={handleLocationToggle}
+                      onPressLocation={handlePressSetLocation}
                     />
-                  ) : null}
-                  <IdentificationLocationBanner
-                    variant="results"
-                    permissionGranted={showLocationAsGranted}
-                    locationLabel={locationLabel}
-                    prompt={soundCopy.enableLocation}
-                    onToggleLocation={handleLocationToggle}
-                    onPressLocation={handlePressSetLocation}
-                  />
-                  {savedToUnknown ? (
-                    <SoundRecordingNoteCard
-                      note={recordingNote}
-                      onPressEdit={() => setShowAddNote(true)}
+                    <Text
+                      style={[
+                        styles.photoIntroTitle,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      Choose Your Bird Match
+                    </Text>
+                    <Text
+                      style={[
+                        styles.photoIntroBody,
+                        { color: colors.textSecondary },
+                      ]}
+                    >
+                      Select the closest match from the options below
+                    </Text>
+                  </View>
+                ) : fromSound ? (
+                  <View style={styles.soundHeader}>
+                    {audioUri ? (
+                      <SoundSampleCard
+                        durationSec={audioDurationSec}
+                        stamp={soundStamp}
+                        place={soundPlace}
+                        birdCount={matches.length}
+                        audioUri={audioUri}
+                        isPlaying={playingId === "user-recording"}
+                        onTogglePlay={() => {
+                          void toggleSound("user-recording", [audioUri]);
+                        }}
+                      />
+                    ) : null}
+                    <IdentificationLocationBanner
+                      variant="results"
+                      permissionGranted={showLocationAsGranted}
+                      locationLabel={locationLabel}
+                      prompt={soundCopy.enableLocation}
+                      onToggleLocation={handleLocationToggle}
+                      onPressLocation={handlePressSetLocation}
                     />
-                  ) : null}
-                  <Text
-                    style={[
-                      styles.soundSectionTitle,
-                      { color: colors.textPrimary },
-                    ]}
-                  >
-                    {soundCopy.possibleMatches.replace(
-                      "{count}",
-                      String(matches.length)
-                    )}
-                  </Text>
-                </View>
-              ) : null
-            }
-            ListFooterComponent={
-              fromStepByStep ? (
-                <>
-                  <WizardSectionDivider />
-                  <WizardAnswersFooter
-                    rows={wizardAnswerRows}
-                    answersTitle={wizardCopy.yourAnswers}
-                    answersSubtitle={wizardCopy.yourAnswersSubtitle}
-                    editLabel={wizardCopy.edit}
-                    cantFindTitle={wizardCopy.cantFindTitle}
-                    cantFindBody={wizardCopy.cantFindBody}
-                    reportLabel={wizardCopy.reportNoMatches}
-                    onEdit={handleEditAnswer}
+                    {savedToUnknown ? (
+                      <SoundRecordingNoteCard
+                        note={recordingNote}
+                        onPressEdit={() => setShowAddNote(true)}
+                      />
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.soundSectionTitle,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
+                      {soundCopy.possibleMatches.replace(
+                        "{count}",
+                        String(matches.length)
+                      )}
+                    </Text>
+                  </View>
+                ) : null
+              }
+              ListFooterComponent={
+                fromStepByStep ? (
+                  <>
+                    <WizardSectionDivider />
+                    <WizardAnswersFooter
+                      rows={wizardAnswerRows}
+                      answersTitle={wizardCopy.yourAnswers}
+                      answersSubtitle={wizardCopy.yourAnswersSubtitle}
+                      editLabel={wizardCopy.edit}
+                      cantFindTitle={wizardCopy.cantFindTitle}
+                      cantFindBody={wizardCopy.cantFindBody}
+                      reportLabel={wizardCopy.reportNoMatches}
+                      onEdit={handleEditAnswer}
+                      onReport={() => setShowReportModal(true)}
+                      hideCantFind={pinCantFindFooter}
+                    />
+                  </>
+                ) : fromSound ? (
+                  <SoundMatchesFooter
+                    onSave={() => {
+                      void handleSaveRecording();
+                    }}
                     onReport={() => setShowReportModal(true)}
                     hideCantFind={pinCantFindFooter}
                   />
-                </>
-              ) : fromSound ? (
-                <SoundMatchesFooter
-                  onSave={() => {
-                    void handleSaveRecording();
-                  }}
-                  onReport={() => setShowReportModal(true)}
-                  hideCantFind={pinCantFindFooter}
-                />
-              ) : isPhotoTopFive && matches.length > 0 ? (
-                <NoMatchFeedback
-                  names={matches.slice(0, 5).map(getMatchDisplayName)}
-                  colors={colors}
-                />
-              ) : null
-            }
-          />
+                ) : isPhotoTopFive && matches.length > 0 ? (
+                  <NoMatchFeedback
+                    names={matches.slice(0, 5).map(getMatchDisplayName)}
+                    colors={colors}
+                  />
+                ) : null
+              }
+            />
+          </SynchronizedMatchAutoplay>
 
           {pinCantFindFooter ? (
             <View style={styles.pinnedCantFindWrap}>

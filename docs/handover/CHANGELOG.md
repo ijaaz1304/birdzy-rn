@@ -1,5 +1,13 @@
 # Birdzy — handover change history
 
+## 2026-12-03 — Sound ID 60s/crop decisions + library re-crop floor
+
+- Confirmed live-record path already uses **60s max** + compulsory **9/18/27s** crop (≤27s to backend). Hardened crop math so a window never drops below 9s when the source is ≥9s (covers re-cropping an already-cropped library clip). Identify payload clamps to `MAX_SOUND_IDENTIFY_SECONDS`.
+- Sound ID Back while analyzing cancels analysis and stays on crop (header + Android Back); phase Back priorities ordered so analyze cancel wins over leave-to-entry.
+- Bird Sound Library Unknown open/Crop menu now opens **SoundCrop** after duration probe (blocks &lt;9s). Results/No Match carry `returnTo: AudioGallery`.
+- Possible Matches / step-by-step “show more” UI left pending design (not implemented).
+- Docs: FLOWS, sound-recording-device-qa, KNOWN_GAPS, QA. Validation: focused Jest sound crop + library probe; `tsc --noEmit`. Device mic/library walkthrough not run; owner unassigned.
+
 ## 2026-12-03 — Flow audit follow-through (stack, perf, post-auth, profile)
 
 - Beyond navigation-only fixes: identify now **resets** Camera stack to results-only (`resetCameraStackToResults`) so Back no longer resurfaces CameraMain with stale capture.
@@ -964,6 +972,22 @@ Validation: Focused Jest: eight suites / 48 tests passed across crop geometry/ho
 Corrected the earlier global toast-only implementation. Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved. Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt. Shared confirmation runs only on an explicit Remove tap, guards duplicate submission, closes after the handler, and reports unhandled failure through existing feedback. Updated flow/QA, wishlist specialist notes and handover acceptance. No environment/API changes.
 
 Validation: Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run. Documentation link/example check passed (14 pages, 352 local links; one optional sibling link unavailable). Diff whitespace check passed. Route regressions explicitly verify photo Top 5 skips confirmation while sound/wizard results require it. Device acceptance remains open; owner unassigned.
+
+## 2026-12-03 — Restore historical Wishlist popup design and details menu
+
+Compared the catalogue/details popup with d06d377’s parent and restored that exact component layout, including its dark trash illustration, translucent dim, single question and top-right CloseIcon. Loading/duplicate guards remain. The Catalogue details meatball already includes the saved-state Remove from Wishlist action; it is retained. Changes remain on main. Top-right X is explicitly covered in light/dark and dismisses without removing. Retained confirmation guards and the Top 5-only toast exception. Updated flow, QA, wishlist specialist and handover acceptance notes. No environment/API changes.
+
+Validation: Focused Jest: 4 suites / 27 tests passed, including restored popup copy, light/dark top-right X positioning and cancellation, confirmation guards and applicable menu/Top 5/deferred-opening regressions. Targeted ESLint passed with no errors; warnings remain in existing/restored screen code. Changed TS/TSX syntax and popup relative-import checks passed. Device screenshots, native builds and live API checks were not run. Documentation link/example check passed: 14 pages / 352 local links, with one optional sibling link unavailable. Diff whitespace check passed; branch remains main. Device acceptance owner remains unassigned.
+
+## 2026-12-04 — report acknowledgement and synchronized Top 5 photos
+
+Implemented: Report No Matches closes its form and shows “Sending your report…” immediately. Success is shown by toast only after the existing API accepts the report; failure uses a toast and enables retry. Duplicate sends are blocked while pending and after success. Backend latency itself is unchanged.
+
+Top 5 photo cards share one four-second screen clock. All expected cards, including the fifth, must have their current and next photos decoded before any advance. Photos remain mounted during native horizontal slides; decoded loop copies avoid swapping the displayed image source. At most four photos per card are decoded at once. Vertical scrolling pauses the shared clock and resumes it afterwards; a manual horizontal swipe stops only that card. Background, navigation blur and reduced motion suppress autoplay.
+
+Validation: Five focused Jest suites passed (26 tests), including existing match card and flow integration.. Regression tests cover a slow fifth image, shared timing, loop rebasing, photo loading failures, pause/resume, immediate slow-request acknowledgement, duplicate prevention, failed requests and retries. Native device scrolling/FPS, visual blinking, real backend delivery and release builds were not verified. QA acceptance remains open; owner unassigned. Repeat continuous up/down scrolling through at least three image loops, including unequal gallery sizes and slow network, and verify fifth-card synchronization and toast-only reporting.
+
+2026-12-04 validation follow-up: Handover checker passed (14 pages, 352 links); TypeScript and shared-code ESLint passed. Changes remain on main; unrelated sound/Explore work was preserved.
 
 ## 2026-12-04 — Explore ten-issue audit and fixes on main
 

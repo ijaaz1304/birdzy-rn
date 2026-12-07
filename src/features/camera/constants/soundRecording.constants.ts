@@ -1,15 +1,17 @@
 import { Platform } from "react-native";
-import { SOUND_CROP_DURATIONS } from "../utils/soundCrop";
+import {
+  MAX_SOUND_CROP_SECONDS,
+  MIN_SOUND_CROP_SECONDS,
+} from "../utils/soundCrop";
 
 /** Shortest crop window — also the minimum usable recording length for identification. */
-export const MIN_SOUND_RECORDING_SECONDS = SOUND_CROP_DURATIONS[0];
+export const MIN_SOUND_RECORDING_SECONDS = MIN_SOUND_CROP_SECONDS;
 
 /** Users may record up to 1 minute; identify still requires a cropped 9/18/27s window. */
 export const MAX_SOUND_RECORDING_SECONDS = 60;
 
 /** Longest crop chip / max identify clip metadata sent to the backend. */
-export const MAX_SOUND_IDENTIFY_SECONDS =
-  SOUND_CROP_DURATIONS[SOUND_CROP_DURATIONS.length - 1];
+export const MAX_SOUND_IDENTIFY_SECONDS = MAX_SOUND_CROP_SECONDS;
 
 /** UI refresh rate for spectrogram columns (~15 fps on iOS, ~10 on Android). */
 export const SPECTROGRAM_UI_FPS = 15;

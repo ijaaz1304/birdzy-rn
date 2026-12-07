@@ -289,6 +289,20 @@ Birdzy source changes implemented on `main`. Automated validation is tracked in 
 
 Source corrected and focused automated checks passed: only Top 5 skips confirmation; other Wishlist star removals require it. Birdzy device acceptance owner remains unassigned. iOS/Android confirmation presentation, Cancel/Back, error/duplicate-tap and Top 5 exception acceptance are open. No access or release sign-off is inferred.
 
+## 3 December 2026 — Historical wishlist popup/menu restoration
+
+Birdzy prior-popup/history comparison and focused regression checks completed. Native visual acceptance of backdrop, question copy, top-right close and catalogue meatball removal remains open; owner unassigned. No release/device sign-off is inferred.
+
+## 2026-12-04 — report acknowledgement and synchronized Top 5 photos
+
+Implemented: Report No Matches closes its form and shows “Sending your report…” immediately. Success is shown by toast only after the existing API accepts the report; failure uses a toast and enables retry. Duplicate sends are blocked while pending and after success. Backend latency itself is unchanged.
+
+Top 5 photo cards share one four-second screen clock. All expected cards, including the fifth, must have their current and next photos decoded before any advance. Photos remain mounted during native horizontal slides; decoded loop copies avoid swapping the displayed image source. At most four photos per card are decoded at once. Vertical scrolling pauses the shared clock and resumes it afterwards; a manual horizontal swipe stops only that card. Background, navigation blur and reduced motion suppress autoplay.
+
+Validation: Five focused Jest suites passed (26 tests), including existing match card and flow integration.. Regression tests cover a slow fifth image, shared timing, loop rebasing, photo loading failures, pause/resume, immediate slow-request acknowledgement, duplicate prevention, failed requests and retries. Native device scrolling/FPS, visual blinking, real backend delivery and release builds were not verified. QA acceptance remains open; owner unassigned. Repeat continuous up/down scrolling through at least three image loops, including unequal gallery sizes and slow network, and verify fifth-card synchronization and toast-only reporting.
+
+2026-12-04 validation follow-up: Handover checker passed (14 pages, 352 links); TypeScript and shared-code ESLint passed. Changes remain on main; unrelated sound/Explore work was preserved.
+
 ### 2026-12-04 — Explore audit on main
 
 - [x] Audited all ten Mushroom reports against Birdzy main rather than copying app-specific endpoint, radius, filters or View all behavior. Fixed GPS/retry ownership, interrupted typing, remembered places, redundant wishlist preflight, cache identity, label collisions and Results/sheet back ownership; added regression coverage.

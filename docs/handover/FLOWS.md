@@ -77,6 +77,8 @@ From Home, tap Identify by sound. The microphone permission popup stays on the c
 
 **Identify back / cancel (2026-12-03):** DiagnosisLoading cancels in-flight analyze on blur, Android Back, and Go Back (no late replace onto results after leaving). Possible Matches and Sound No Match close the ⋯ menu on Android Back before navigating (same as Audio Library). Camera stack starts on `CameraMain` (legacy Gate no longer races Identify entry). Tab bar stays hidden on SoundNoMatch / Camera BirdDetails / crop / gate routes. Photo/sound/wizard results **reset** the Camera stack to a single results (or SoundNoMatch) route so Back leaves identify cleanly instead of reopening a stale camera.
 
+**Sound ID + library crop (2026-12-03 product decisions):** Live record window is **60s**; crop chips **9 / 18 / 27s** are compulsory before identify (max clip metadata **27s**). Back: entry leaves; recording → entry; crop → entry; **while analyzing, Back cancels analyze and stays on crop**. Library Unknown open and Crop menu probe duration, block under 9s, then open SoundCrop (re-crop of an already-cropped saved clip cannot go below 9s). Possible Matches / step-by-step “show more” UI still pending design.
+
 **Post-auth / tabs (2026-12-03):** Login/guest/sign-up for users who already finished post-auth slides land on MainTabs. Android Back on MainTabs uses tab history before exit; Explore map and Settings main dismiss their root overlay stacks. Complete Profile Continue saves optional profile fields before post-auth.
 
 Evidence: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx); [src/features/camera/components/SoundRecordingNoteCard.tsx](../../src/features/camera/components/SoundRecordingNoteCard.tsx).
@@ -239,6 +241,20 @@ Top 5 Matches adds/removes immediately with toast feedback. On every other scree
 Birdzy changes remain on main. Catalogue, Search, Wishlist and Bird Details recover their existing popups; Explore confirms through the shared host and rechecks account ownership afterward. Photo Top 5 explicitly opts out; sound/wizard Possible Matches require confirmation. Existing unrelated local auth/navigation work is preserved.
 
 Shared RemoveFromWishlistConfirmation defaults to confirmationRequired=true and reuses the app’s existing dialog layout; explicit false is reserved for Top 5. WishlistRemovalConfirmationHost and the UI-only wishlistRemovalConfirmation service cover direct star handlers that did not previously own a dialog. They resolve confirmation/cancellation without changing API or data-layer semantics; duplicate pending prompts are rejected and stale callbacks cannot dismiss a newer prompt.
+
+## Wishlist popup design and menu restoration — 3 December 2026
+
+Compared the catalogue/details popup with d06d377’s parent and restored that exact component layout, including its dark trash illustration, translucent dim, single question and top-right CloseIcon. Loading/duplicate guards remain. The Catalogue details meatball already includes the saved-state Remove from Wishlist action; it is retained. Changes remain on main.
+
+All removal popups retain an X in the top-right corner. X/Cancel/Back dismiss without removal; successful confirmation closes through the guarded handler. No extra item-name subtitle is introduced. Only Top 5 skips confirmation.
+
+## 2026-12-04 — report acknowledgement and synchronized Top 5 photos
+
+Implemented: Report No Matches closes its form and shows “Sending your report…” immediately. Success is shown by toast only after the existing API accepts the report; failure uses a toast and enables retry. Duplicate sends are blocked while pending and after success. Backend latency itself is unchanged.
+
+Top 5 photo cards share one four-second screen clock. All expected cards, including the fifth, must have their current and next photos decoded before any advance. Photos remain mounted during native horizontal slides; decoded loop copies avoid swapping the displayed image source. At most four photos per card are decoded at once. Vertical scrolling pauses the shared clock and resumes it afterwards; a manual horizontal swipe stops only that card. Background, navigation blur and reduced motion suppress autoplay.
+
+Validation: Five focused Jest suites passed (26 tests), including existing match card and flow integration.. Regression tests cover a slow fifth image, shared timing, loop rebasing, photo loading failures, pause/resume, immediate slow-request acknowledgement, duplicate prevention, failed requests and retries. Native device scrolling/FPS, visual blinking, real backend delivery and release builds were not verified. QA acceptance remains open; owner unassigned. Repeat continuous up/down scrolling through at least three image loops, including unequal gallery sizes and slow network, and verify fifth-card synchronization and toast-only reporting.
 
 ## 2026-12-04 — Explore location and navigation recovery
 

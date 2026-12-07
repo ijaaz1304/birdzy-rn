@@ -28,15 +28,18 @@ type Props = {
   anchor: CardMenuAnchor | null;
   renameLabel: string;
   deleteLabel: string;
+  cropLabel?: string;
   onRename: () => void;
   onDelete: () => void;
+  onCrop?: () => void;
   onClose: () => void;
 };
 
 const MENU_WIDTH = 120;
 const MENU_GAP = 4;
-/** 2 rows × 36 + 4 gap. */
-const MENU_HEIGHT = 76;
+/** Rows are ~36px; +4 gap between. */
+const ROW_HEIGHT = 36;
+const ROW_GAP = 4;
 
 /** Figma dark: Surface-Secondary #091421, Border-0 #333, Text & icon-Secondary #D1D1D1. */
 const MENU_DARK = {
@@ -55,8 +58,10 @@ export function AudioGalleryCardMenu({
   anchor,
   renameLabel,
   deleteLabel,
+  cropLabel,
   onRename,
   onDelete,
+  onCrop,
   onClose,
 }: Props) {
   const theme = useTheme();
@@ -66,15 +71,20 @@ export function AudioGalleryCardMenu({
 
   if (!anchor) return null;
 
+  const showCrop = typeof onCrop === "function" && !!cropLabel;
+  const rowCount = showCrop ? 3 : 2;
+  const menuHeight =
+    rowCount * ROW_HEIGHT + Math.max(0, rowCount - 1) * ROW_GAP;
+
   const right = Math.max(8, screenWidth - (anchor.x + anchor.width));
   const below = anchor.y + anchor.height + MENU_GAP;
   // Flip above the card if it would run off the bottom of the screen.
   const top = Math.max(
     16,
     Math.min(
-      screenHeight - MENU_HEIGHT - 16,
-      below + MENU_HEIGHT > screenHeight - 16
-        ? anchor.y - MENU_GAP - MENU_HEIGHT
+      screenHeight - menuHeight - 16,
+      below + menuHeight > screenHeight - 16
+        ? anchor.y - MENU_GAP - menuHeight
         : below
     )
   );
@@ -98,6 +108,28 @@ export function AudioGalleryCardMenu({
           },
         ]}
       >
+        {showCrop ? (
+          <TouchableOpacity
+            style={styles.row}
+            onPress={() => {
+              onClose();
+              onCrop?.();
+            }}
+            accessibilityRole="button"
+          >
+            <SoundLibraryEditIcon
+              width={20}
+              height={20}
+              color={palette.label}
+            />
+            <Text
+              allowFontScaling={false}
+              style={[styles.label, { color: palette.label }]}
+            >
+              {cropLabel}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity
           style={styles.row}
           onPress={() => {

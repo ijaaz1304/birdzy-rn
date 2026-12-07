@@ -236,6 +236,8 @@ export const SoundIdentifyScreen: React.FC = () => {
   };
 
   useBackHandler({
+    // Lower than crop analyze cancel (priority 15) so Back cancels analysis first.
+    priority: 5,
     onBackPress: () => {
       handleBack();
       return true;

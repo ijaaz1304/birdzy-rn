@@ -26,13 +26,18 @@ import {
 } from "../components/BirdSoundErrorModals";
 import { RecordedSoundPreview } from "../components/RecordedSoundPreview";
 // import { waveformPeaksFromColumns } from "../utils/waveformPeaks";
-import { meetsMinRecordingDuration } from "../constants/soundRecording.constants";
+import {
+  MAX_SOUND_IDENTIFY_SECONDS,
+  meetsMinRecordingDuration,
+} from "../constants/soundRecording.constants";
 import { useSoundIdentificationFlow } from "../hooks/useSoundIdentificationFlow";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
 import { useSoundRecordingSpectrogramStore } from "../soundRecordingSpectrogram.store";
 import { soundRecordingService } from "../../../services/audio/soundRecording.service";
 import { soundPerfRender } from "../utils/soundPerf";
+import { useBackHandler } from "../../../utils/backHandler";
+import type { OtherPossibleMatchesReturnTo } from "../../../navigation/types";
 import {
   SOUND_CROP_DURATIONS,
   clampSoundCropStart,
@@ -57,6 +62,8 @@ type Props = {
   navigation: Nav;
   onBack: () => void;
   onRetrySound?: () => void;
+  /** Library Unknown re-identify — results Back returns to AudioGallery. */
+  returnTo?: OtherPossibleMatchesReturnTo;
 };
 
 const copy = CAMERA_STRINGS.sound;
@@ -66,6 +73,7 @@ export function SoundRecordingCropContent({
   navigation,
   onBack,
   onRetrySound,
+  returnTo,
 }: Props) {
   soundPerfRender("SoundRecordingCropContent");
   const { audioUri, durationSec, recordedAt } = session;
@@ -95,12 +103,23 @@ export function SoundRecordingCropContent({
     soundError,
     showUpgradeSheet,
     startIdentification,
+    cancelAnalysis,
     retryFromStart,
     retrySameRecording,
     dismissSoundError,
     closeUpgradeSheet,
     openUpgrade,
-  } = useSoundIdentificationFlow(navigation, { onRetrySound });
+  } = useSoundIdentificationFlow(navigation, { onRetrySound, returnTo });
+
+  // While analyzing, Android Back cancels and stays on crop (does not abandon to entry).
+  useBackHandler({
+    enabled: isAnalyzing,
+    priority: 15,
+    onBackPress: () => {
+      cancelAnalysis();
+      return true;
+    },
+  });
 
   const [chip, setChip] = useState<SoundCropDuration | null>(() =>
     defaultSoundCropChip(durationSec)
@@ -132,13 +151,22 @@ export function SoundRecordingCropContent({
     if (!canIdentify || isAnalyzing || chip == null) return;
     void soundRecordingService.stopPlayback();
     setPreviewing(false);
+    const identifyDuration = Math.min(windowSec, MAX_SOUND_IDENTIFY_SECONDS);
     void startIdentification({
       audioUri,
-      audioDurationSec: windowSec,
+      audioDurationSec: identifyDuration,
       recordedAt,
       cropStartSec: clampedStart,
-      cropDurationSec: windowSec,
+      cropDurationSec: identifyDuration,
     });
+  };
+
+  const handleHeaderBack = () => {
+    if (isAnalyzing) {
+      cancelAnalysis();
+      return;
+    }
+    onBack();
   };
 
   const stamp = formatSoundStamp(new Date(recordedAt));
@@ -202,10 +230,10 @@ export function SoundRecordingCropContent({
     <>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={onBack}
+          onPress={handleHeaderBack}
           style={styles.headerBtn}
           hitSlop={HIT_SLOP.CLOSE}
-          disabled={isAnalyzing}
+          accessibilityLabel={isAnalyzing ? "Cancel analysis" : "Back"}
         >
           <NavBackIcon color={colors.textPrimary} size={24} />
         </TouchableOpacity>

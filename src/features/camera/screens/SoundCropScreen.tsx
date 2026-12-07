@@ -27,8 +27,14 @@ export const SoundCropScreen: React.FC = () => {
   const colors = theme.colors;
   const { width } = useWindowDimensions();
   const navigation = useNavigation<Nav>();
-  const { audioUri, durationSec, recordedAt, spectrogramColumns } =
-    useRoute<ScreenRoute>().params;
+  const {
+    audioUri,
+    durationSec,
+    recordedAt,
+    spectrogramColumns,
+    returnTo,
+    fromLibrary,
+  } = useRoute<ScreenRoute>().params;
 
   useEffect(() => {
     if (spectrogramColumns && spectrogramColumns.length > 0) {
@@ -42,6 +48,18 @@ export const SoundCropScreen: React.FC = () => {
     audioUri,
     durationSec,
     recordedAt,
+  };
+
+  const handleBack = () => {
+    if (fromLibrary && returnTo?.tab === "Home") {
+      navigation.getParent()?.navigate("Home", { screen: "AudioGallery" });
+      return;
+    }
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+    navigation.getParent()?.navigate("Home", { screen: "HomeMain" });
   };
 
   return (
@@ -68,7 +86,8 @@ export const SoundCropScreen: React.FC = () => {
         <SoundRecordingCropContent
           session={session}
           navigation={navigation}
-          onBack={() => navigation.goBack()}
+          onBack={handleBack}
+          returnTo={returnTo}
         />
       </SafeAreaView>
     </View>

@@ -73,6 +73,7 @@ import {
   type SoundIdentifyErrorKind,
 } from "../utils/classifySoundIdentifyError";
 import { resetCameraStackToResults } from "../identifyCameraNavigation";
+import { MAX_SOUND_IDENTIFY_SECONDS } from "../constants/soundRecording.constants";
 
 const navigateHomeFromDiagnosis = (
   navigation: NativeStackNavigationProp<
@@ -379,7 +380,13 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         if (isSoundMode && audioUri) {
           const crop =
             cropStartSec != null && cropDurationSec != null
-              ? { startSec: cropStartSec, durationSec: cropDurationSec }
+              ? {
+                  startSec: cropStartSec,
+                  durationSec: Math.min(
+                    cropDurationSec,
+                    MAX_SOUND_IDENTIFY_SECONDS
+                  ),
+                }
               : undefined;
           const userLocation = getIdentificationUserLocationForApi();
           const soundResult = await aiService.identifyBirdSound(

@@ -1,10 +1,12 @@
 import {
+  canOpenSoundCrop,
   clampSoundCropStart,
   defaultSoundCropChip,
   formatSoundClipLabel,
   formatSoundCropActionLabel,
   formatSoundHms,
   isSoundCropChipAvailable,
+  MIN_SOUND_CROP_SECONDS,
   resolveSoundCropWindow,
 } from "../../src/features/camera/utils/soundCrop";
 
@@ -22,13 +24,32 @@ describe("sound crop window", () => {
     expect(clampSoundCropStart(-4, 9, 59)).toBe(0);
   });
 
-  it("clamps chips longer than the recording", () => {
+  it("clamps chips longer than the recording without going under 9s when source allows", () => {
     expect(resolveSoundCropWindow(27, 14)).toEqual({
       startSec: 0,
       windowSec: 14,
     });
     expect(isSoundCropChipAvailable(18, 14)).toBe(false);
     expect(isSoundCropChipAvailable(9, 14)).toBe(true);
+  });
+
+  it("blocks crop entry under the lower limit and keeps re-crop at least 9s", () => {
+    expect(canOpenSoundCrop(8)).toBe(false);
+    expect(canOpenSoundCrop(MIN_SOUND_CROP_SECONDS)).toBe(true);
+    // Already-cropped 9s library clip: only the 9s chip is available.
+    expect(defaultSoundCropChip(9)).toBe(9);
+    expect(isSoundCropChipAvailable(18, 9)).toBe(false);
+    expect(resolveSoundCropWindow(9, 9)).toEqual({
+      startSec: 0,
+      windowSec: 9,
+    });
+    // Already-cropped 18s clip: 9 or 18, never below 9.
+    expect(defaultSoundCropChip(18)).toBe(9);
+    expect(isSoundCropChipAvailable(27, 18)).toBe(false);
+    expect(resolveSoundCropWindow(18, 18)).toEqual({
+      startSec: 0,
+      windowSec: 18,
+    });
   });
 
   it("formats clocks for the recording pill and crop labels", () => {

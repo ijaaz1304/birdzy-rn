@@ -60,6 +60,8 @@ Simulator/emulator mic behavior is not sufficient.
 - [ ] **60 s** recording — spectrogram smooth, no crash, stop works
 - [ ] **60 s** auto-stop or manual stop at cap — no crash, valid file
 - [ ] Crop required: Identify disabled / blocked without 9/18/27s chip; max identify window 27s
+- [ ] During crop analyze: Back cancels analyze and stays on crop (does not jump to entry/results)
+- [ ] Library Unknown open / Crop: duration probe; block under 9s; open SoundCrop; re-crop of a 9s saved clip only offers 9s
 
 ### Environments
 

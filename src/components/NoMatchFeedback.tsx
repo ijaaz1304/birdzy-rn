@@ -1,6 +1,7 @@
+import { useNoMatchSubmission } from "../hooks/useNoMatchSubmission";
 import { useToast } from "../hooks/useToast";
-import React, { useState, useRef } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ReportModal } from "../molecules/ReportModal/ReportModal";
 import { sendRatingFeedback } from "../services/rating/ratingFeedback.service";
 type Palette = {
@@ -21,26 +22,18 @@ export function NoMatchFeedback({
 }) {
   const { showToast } = useToast();
   const [visible, setVisible] = useState(false);
-  const sending = useRef(false);
-  const submit = async (message: string) => {
-    if (sending.current || !message.trim()) return;
-    sending.current = true;
-    setVisible(false);
-    const payload = `No matching bird. Shown matches: ${names.join(
-      ", "
-    )}\n${message}`;
-    try {
-      await sendRatingFeedback({ domain: "Birds", message: payload });
-      showToast("Thanks — we received your report.", "success");
-    } catch {
-      Alert.alert(
-        "Report failed",
-        "Failed to submit report. Please try again."
-      );
-    } finally {
-      sending.current = false;
-    }
-  };
+  const { pending, submitted, submit } = useNoMatchSubmission({
+    onStart: () => setVisible(false),
+    showToast: showToast,
+    send: (message) =>
+      sendRatingFeedback({
+        domain: "Birds",
+        message: `No matching bird. Shown matches: ${names.join(
+          ", "
+        )}\n${message}`,
+      }),
+  });
+
   return (
     <>
       <View
@@ -62,26 +55,33 @@ export function NoMatchFeedback({
               { color: colors.textSecondary ?? colors.textDescription },
             ]}
           >
-            Let Birdzy AI know. The bird you’re seeing may not be in our
-            database yet. Your response will help improve Birdzy AI’s accuracy.
+            {pending
+              ? "Sending your report…"
+              : submitted
+              ? "Thanks — we received your report."
+              : "Let Birdzy AI know. The bird you’re seeing may not be in our database yet. Your response will help improve Birdzy AI’s accuracy."}
           </Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Report no matches"
-          onPress={() => setVisible(true)}
-          style={[
-            styles.button,
-            {
-              backgroundColor: colors.surfacePrimary ?? colors.surface,
-              borderColor: colors.border0 ?? "#E7E7E7",
-            },
-          ]}
-        >
-          <Text style={[styles.label, { color: colors.textPrimary }]}>
-            Report no matches
-          </Text>
-        </Pressable>
+        {submitted ? null : (
+          <Pressable
+            disabled={pending}
+            accessibilityState={{ busy: pending }}
+            accessibilityRole="button"
+            accessibilityLabel="Report no matches"
+            onPress={() => setVisible(true)}
+            style={[
+              styles.button,
+              {
+                backgroundColor: colors.surfacePrimary ?? colors.surface,
+                borderColor: colors.border0 ?? "#E7E7E7",
+              },
+            ]}
+          >
+            <Text style={[styles.label, { color: colors.textPrimary }]}>
+              {pending ? "Sending…" : "Report no matches"}
+            </Text>
+          </Pressable>
+        )}
       </View>
       <ReportModal
         visible={visible}

@@ -39,6 +39,8 @@ import {
   type SoundIdentifyErrorKind,
 } from "../utils/classifySoundIdentifyError";
 import { resetCameraStackToResults } from "../identifyCameraNavigation";
+import type { OtherPossibleMatchesReturnTo } from "../../../navigation/types";
+import { MAX_SOUND_IDENTIFY_SECONDS } from "../constants/soundRecording.constants";
 
 const BIRD_IDENTIFICATION_TRACE = "bird_identification";
 
@@ -52,7 +54,10 @@ export type SoundIdentificationInput = {
 
 export function useSoundIdentificationFlow(
   navigation: NativeStackNavigationProp<CameraStackParamList>,
-  options?: { onRetrySound?: () => void }
+  options?: {
+    onRetrySound?: () => void;
+    returnTo?: OtherPossibleMatchesReturnTo;
+  }
 ) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loadingPhase, setLoadingPhase] = useState<"analyzing" | "preparing">(
@@ -86,6 +91,7 @@ export function useSoundIdentificationFlow(
         uploadedImageUrls: extras?.uploadedImageUrls,
       });
       resetCameraStackToResults(navigation, "SoundNoMatch", {
+        returnTo: options?.returnTo,
         audioUri: input.audioUri,
         audioDurationSec: input.audioDurationSec,
         recordedAt: input.recordedAt,
@@ -95,7 +101,7 @@ export function useSoundIdentificationFlow(
         cropDurationSec: input.cropDurationSec,
       });
     },
-    [navigation]
+    [navigation, options?.returnTo]
   );
 
   const navigateToPossibleMatches = useCallback(
@@ -114,12 +120,13 @@ export function useSoundIdentificationFlow(
         title: CAMERA_STRINGS.results.possibleMatchesHeading,
         matches: possibleMatches,
         fromSound: true,
+        returnTo: options?.returnTo,
         audioUri: input.audioUri,
         audioDurationSec: input.audioDurationSec,
         recordedAt: input.recordedAt,
       });
     },
-    [navigation]
+    [navigation, options?.returnTo]
   );
 
   const startIdentification = useCallback(
@@ -196,7 +203,10 @@ export function useSoundIdentificationFlow(
             input.cropStartSec != null && input.cropDurationSec != null
               ? {
                   startSec: input.cropStartSec,
-                  durationSec: input.cropDurationSec,
+                  durationSec: Math.min(
+                    input.cropDurationSec,
+                    MAX_SOUND_IDENTIFY_SECONDS
+                  ),
                 }
               : undefined;
           const userLocation = getIdentificationUserLocationForApi();

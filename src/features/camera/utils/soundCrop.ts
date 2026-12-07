@@ -1,6 +1,13 @@
 export const SOUND_CROP_DURATIONS = [9, 18, 27] as const;
 export type SoundCropDuration = (typeof SOUND_CROP_DURATIONS)[number];
 
+/** Shortest allowed crop / identify window (also the library re-crop floor). */
+export const MIN_SOUND_CROP_SECONDS = SOUND_CROP_DURATIONS[0];
+
+/** Longest crop chip / max identify clip sent to the backend. */
+export const MAX_SOUND_CROP_SECONDS =
+  SOUND_CROP_DURATIONS[SOUND_CROP_DURATIONS.length - 1];
+
 export function clampSoundCropStart(
   startSec: number,
   windowSec: number,
@@ -11,14 +18,23 @@ export function clampSoundCropStart(
   return Math.min(Math.max(startSec, 0), maxStart);
 }
 
+/**
+ * Resolve a chip window against source duration.
+ * When the source is at least the lower limit, never emit a window shorter than
+ * that limit (covers re-cropping an already-cropped 9/18/27s library clip).
+ */
 export function resolveSoundCropWindow(
   chipSec: SoundCropDuration,
   totalSec: number,
   startSec = 0
 ): { startSec: number; windowSec: number } {
-  const windowSec = Math.min(chipSec, Math.max(totalSec, 0));
+  const total = Math.max(totalSec, 0);
+  let windowSec = Math.min(chipSec, total, MAX_SOUND_CROP_SECONDS);
+  if (total >= MIN_SOUND_CROP_SECONDS && windowSec < MIN_SOUND_CROP_SECONDS) {
+    windowSec = MIN_SOUND_CROP_SECONDS;
+  }
   return {
-    startSec: clampSoundCropStart(startSec, windowSec, totalSec),
+    startSec: clampSoundCropStart(startSec, windowSec, total),
     windowSec,
   };
 }
@@ -27,7 +43,12 @@ export function isSoundCropChipAvailable(
   chipSec: SoundCropDuration,
   totalSec: number
 ): boolean {
-  return totalSec >= chipSec;
+  return totalSec >= chipSec && chipSec >= MIN_SOUND_CROP_SECONDS;
+}
+
+/** Library / identify crop entry requires at least the shortest chip. */
+export function canOpenSoundCrop(totalSec: number): boolean {
+  return totalSec >= MIN_SOUND_CROP_SECONDS;
 }
 
 export function formatSoundHms(seconds: number): string {

@@ -124,6 +124,14 @@ Keep these acceptance items open, owner unassigned:
 Automated results and current limitations are recorded in CHANGELOG.md and QA_AND_OPERATIONS.md. Do not infer a native or production sign-off from tests.
 
 
+## 2026-12-03 — Design-pending sound / matches UI
+
+Product decisions recorded; FE implemented what did not need new design (60s + compulsory crop already present; library re-crop floor + Unknown→SoundCrop; analyze Back cancel). Still open, owner unassigned:
+
+- Possible Matches screen final design (design team).
+- Step-by-step Possible Matches “show more” / v2 match-results UI (pending decision).
+- Physical trim/replace of a saved library file without re-identify (client has no audio trim pipeline; library crop currently re-identifies with crop metadata after SoundCrop).
+
 ## 2026-12-03 — End-to-end flow audit (remaining)
 
 Source fixes landed for hydration/guest/session gate, DiagnosisLoading cancel, menu Back, CameraMain entry, results-only Camera reset, post-auth skip for completed users, Complete Profile save, Home published-apps once-per-session, BirdDetails lazy overlays, MainTabs `history` back, Explore/Settings overlay dismiss (see CHANGELOG). Still open, owner unassigned:

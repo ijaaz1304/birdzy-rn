@@ -65,7 +65,9 @@ import {
   deleteGalleryRecording,
   renameGalleryRecording,
 } from "../utils/audioGalleryActions";
+import { probeLibraryClipForCrop } from "../utils/librarySoundCrop";
 import { RecordingLimitBanner } from "../components/RecordingLimitBanner";
+import { useToast } from "../../../hooks/useToast";
 
 type Nav = NativeStackNavigationProp<HomeStackParamList, "AudioGallery">;
 type LibraryTab = "identified" | "unknown";
@@ -80,6 +82,8 @@ export const AudioGalleryScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const isPremium = useSubscriptionStore(selectIsPremium);
+  const { showToast } = useToast();
+  const [cropping, setCropping] = useState(false);
 
   const [deleting, setDeleting] = useState(false);
   const [renaming, setRenaming] = useState<BirdGalleryAudioFile | null>(null);
@@ -161,6 +165,48 @@ export const AudioGalleryScreen: React.FC = () => {
     }
   };
 
+  const openLibraryCrop = useCallback(
+    async (file: BirdGalleryAudioFile) => {
+      if (!file.url?.trim() || cropping) return;
+      setCardMenu(null);
+      if (playingId === file.fileId) {
+        void soundRecordingService.stopPlayback();
+        setPlayingId(null);
+      }
+      setCropping(true);
+      try {
+        const probed = await probeLibraryClipForCrop(file.url);
+        if (!probed.ok) {
+          showToast(
+            probed.reason === "too_short"
+              ? strings.cropTooShort
+              : probed.message || strings.cropProbeFailed,
+            "error",
+            4000
+          );
+          return;
+        }
+        const recordedAt =
+          Date.parse(file.createdAt || file.capturedAt || "") || Date.now();
+        navigation
+          .getParent<NavigationProp<MainTabParamList>>()
+          ?.navigate("Camera", {
+            screen: "SoundCrop",
+            params: {
+              audioUri: probed.localUri,
+              durationSec: probed.durationSec,
+              recordedAt,
+              fromLibrary: true,
+              returnTo: { tab: "Home", screen: "AudioGallery" },
+            },
+          });
+      } finally {
+        setCropping(false);
+      }
+    },
+    [cropping, navigation, playingId, showToast]
+  );
+
   const openPossibleMatches = (file: BirdGalleryAudioFile) => {
     if (activeTab === "identified" && file.specimen?.specimenId) {
       navigation.navigate("BirdDetails", {
@@ -171,25 +217,8 @@ export const AudioGalleryScreen: React.FC = () => {
       });
       return;
     }
-    if (!file.url?.trim()) return;
-    if (playingId === file.fileId) {
-      void soundRecordingService.stopPlayback();
-      setPlayingId(null);
-    }
-    const recordedAt =
-      Date.parse(file.createdAt || file.capturedAt || "") || Date.now();
-    navigation
-      .getParent<NavigationProp<MainTabParamList>>()
-      ?.navigate("Camera", {
-        screen: "DiagnosisLoading",
-        params: {
-          audioUri: file.url,
-          audioDurationSec: 0,
-          recordedAt,
-          identifyMode: "sound",
-          returnTo: { tab: "Home", screen: "AudioGallery" },
-        },
-      });
+    // Unknown: compulsory 9/18/27s crop before analyze (including re-crop of saved clips).
+    void openLibraryCrop(file);
   };
 
   const editUnknown = (file: BirdGalleryAudioFile) => {
@@ -548,7 +577,11 @@ export const AudioGalleryScreen: React.FC = () => {
         anchor={cardMenu?.anchor ?? null}
         renameLabel={strings.menuRename}
         deleteLabel={strings.menuDelete}
+        cropLabel={strings.menuCrop}
         onClose={() => setCardMenu(null)}
+        onCrop={() => {
+          if (cardMenu) void openLibraryCrop(cardMenu.item);
+        }}
         onRename={() => {
           if (cardMenu) editUnknown(cardMenu.item);
         }}

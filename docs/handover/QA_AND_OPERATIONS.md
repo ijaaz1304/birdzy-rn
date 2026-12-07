@@ -38,6 +38,8 @@ This pack was generated from source inspection on 2 November 2026. App tests/bui
 - [ ] DiagnosisLoading Go Back / Android Back / tab away during analyze: no late jump to results or SoundNoMatch.
 - [ ] Possible Matches and Sound No Match: Android Back closes the ⋯ menu first, then navigates.
 - [ ] SoundNoMatch / Camera BirdDetails: bottom tab bar stays hidden.
+- [ ] Sound ID: 60s record, compulsory 9/18/27 crop, analyze Back cancels on crop.
+- [ ] Library Unknown / Crop: re-crop of a saved ≥9s clip; reject under 9s; Back from results returns to AudioGallery.
 
 Source: [src/features/camera/screens/SoundIdentifyScreen.tsx](../../src/features/camera/screens/SoundIdentifyScreen.tsx); [src/features/discovery/screens/AudioGalleryScreen.tsx](../../src/features/discovery/screens/AudioGalleryScreen.tsx).
 
@@ -336,6 +338,22 @@ Focused Jest run for this follow-up: classifier, wizard location payload, record
 Focused Jest: 6 suites / 34 tests passed for confirmation/Cancel, duplicate and failed requests, closing, stale-callback handling, toast copy and the applicable Top 5/explore/match-hook regressions. Targeted ESLint: no errors / 23 warnings in the checked files. Changed TS/TSX syntax and confirmation relative-import checks passed. Native builds, live API calls and iOS/Android visual acceptance were not run.
 
 Open device QA (owner unassigned): Catalogue/Search, Wishlist/collections, Details and Explore where available show the existing confirmation design on a filled-star tap. Verify no request/state/toast before confirmation; Cancel/Close/Back do nothing; Remove runs once, closes and shows result feedback; errors preserve saved state. Check light/dark, rapid taps and modal presentation after closing menus. Top 5 must add/remove on first tap with a toast and no confirmation. Other match lists and details opened from Top 5 require confirmation. Existing collection deletion and explicit Undo remain separate.
+
+## Wishlist popup presentation regression — 3 December 2026
+
+Focused Jest: 4 suites / 27 tests passed, including restored popup copy, light/dark top-right X positioning and cancellation, confirmation guards and applicable menu/Top 5/deferred-opening regressions. Targeted ESLint passed with no errors; warnings remain in existing/restored screen code. Changed TS/TSX syntax and popup relative-import checks passed. Device screenshots, native builds and live API checks were not run.
+
+Open visual acceptance (owner unassigned): on catalogue details, add then open the meatball and verify Remove from Wishlist; verify one wishlist row, prior question/button wording, intended translucent dim and a visible top-right X in light/dark. X, Cancel and Android Back must preserve the star and send no API request; Confirm closes and uses existing result feedback. Check iOS menu-to-popup handoff for an orphaned/doubled backdrop. Check Wishlist-context entry and the Top 5 immediate/toast exception.
+
+## 2026-12-04 — report acknowledgement and synchronized Top 5 photos
+
+Implemented: Report No Matches closes its form and shows “Sending your report…” immediately. Success is shown by toast only after the existing API accepts the report; failure uses a toast and enables retry. Duplicate sends are blocked while pending and after success. Backend latency itself is unchanged.
+
+Top 5 photo cards share one four-second screen clock. All expected cards, including the fifth, must have their current and next photos decoded before any advance. Photos remain mounted during native horizontal slides; decoded loop copies avoid swapping the displayed image source. At most four photos per card are decoded at once. Vertical scrolling pauses the shared clock and resumes it afterwards; a manual horizontal swipe stops only that card. Background, navigation blur and reduced motion suppress autoplay.
+
+Validation: Five focused Jest suites passed (26 tests), including existing match card and flow integration.. Regression tests cover a slow fifth image, shared timing, loop rebasing, photo loading failures, pause/resume, immediate slow-request acknowledgement, duplicate prevention, failed requests and retries. Native device scrolling/FPS, visual blinking, real backend delivery and release builds were not verified. QA acceptance remains open; owner unassigned. Repeat continuous up/down scrolling through at least three image loops, including unequal gallery sizes and slow network, and verify fifth-card synchronization and toast-only reporting.
+
+2026-12-04 validation follow-up: Handover checker passed (14 pages, 352 links); TypeScript and shared-code ESLint passed. Changes remain on main; unrelated sound/Explore work was preserved.
 
 ## 2026-12-04 — Explore ten-issue acceptance
 

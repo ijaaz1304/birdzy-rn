@@ -203,6 +203,10 @@ export type CameraStackParamList = {
     durationSec: number;
     recordedAt: number;
     spectrogramColumns?: number[][];
+    /** Library re-crop / Unknown re-identify — results Back returns here. */
+    returnTo?: OtherPossibleMatchesReturnTo;
+    /** True when opened from Bird Sound Library (compulsory crop before analyze). */
+    fromLibrary?: boolean;
   };
   IdentifyHub: undefined;
   OtherPossibleMatches: OtherPossibleMatchesScreenParams;

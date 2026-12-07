@@ -1,12 +1,11 @@
-import React from "react";
 import type { RemoveFromWishlistConfirmationProps } from "./RemoveFromWishlistConfirmation";
-
 /**
  * RemoveFromWishlistConfirmation – matches Figma / RemoveFromWishlistModal design.
  */
 
 import { AppImage } from "@/components/AppImage";
 import { CloseIcon } from "@/components/shared/CloseIcon";
+import React from "react";
 import {
   Modal,
   View,
@@ -27,7 +26,13 @@ import {
 
 export const WishlistRemovalDialog: React.FC<
   RemoveFromWishlistConfirmationProps
-> = ({ visible, onClose, onConfirm, mushroomName: _mushroomName }) => {
+> = ({
+  visible,
+  onClose,
+  onConfirm,
+  mushroomName: _mushroomName,
+  isLoading = false,
+}) => {
   const theme = useTheme();
   const colors = theme.colors;
   const isDark = useIsDark();
@@ -63,7 +68,8 @@ export const WishlistRemovalDialog: React.FC<
                 style={styles.closeButton}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 accessibilityRole="button"
-                accessibilityLabel="Close"
+                accessibilityLabel="Close wishlist confirmation"
+                disabled={isLoading}
               >
                 <CloseIcon isDark={isDark} style={styles.closeIcon} />
               </TouchableOpacity>
@@ -103,6 +109,8 @@ export const WishlistRemovalDialog: React.FC<
                   size="medium"
                   fullWidth
                   onPress={handleConfirm}
+                  loading={isLoading}
+                  disabled={isLoading}
                   style={{
                     ...styles.confirmButton,
                     backgroundColor: ctaBg,
@@ -114,6 +122,7 @@ export const WishlistRemovalDialog: React.FC<
                   size="medium"
                   fullWidth
                   onPress={onClose}
+                  disabled={isLoading}
                   style={{
                     ...styles.cancelButton,
                     ...getPopupSecondaryCtaStyle(theme),

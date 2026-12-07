@@ -159,6 +159,10 @@ export const HOME_STRINGS = {
       deleteConfirm: "Delete",
       menuRename: "Rename",
       menuDelete: "Delete",
+      menuCrop: "Crop",
+      cropTooShort:
+        "This recording is shorter than 9 seconds and cannot be cropped.",
+      cropProbeFailed: "Could not open this recording for cropping.",
       loadError: "Could not load your audio gallery.",
       retry: "Try again",
       empty: "No recordings yet. Identify a bird by sound to build your gallery.",
