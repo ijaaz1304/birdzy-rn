@@ -418,3 +418,15 @@ async function searchMapbox(
     ];
   });
 }
+
+/** Existing provider cache only; temporary Mapbox responses are never added here. */
+export function getCachedAddressSuggestions(
+  query: string
+): GeocodingSearchResult[] | undefined {
+  const key = query.trim().toLocaleLowerCase();
+  const entry = searchCache.get(key);
+  if (!entry || Date.now() - entry.at >= 60000) return;
+  searchCache.delete(key);
+  searchCache.set(key, entry);
+  return entry.results;
+}

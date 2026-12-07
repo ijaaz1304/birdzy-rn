@@ -2,6 +2,7 @@ import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 import { AppState, type AppStateStatus } from "react-native";
 jest.mock("../../src/features/explore/utils/geocodingApi", () => ({
+  getCachedAddressSuggestions: jest.fn(),
   searchAddressSuggestions: jest.fn(),
   reverseGeocodeAddress: jest.fn(),
 }));

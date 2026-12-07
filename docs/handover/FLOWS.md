@@ -251,3 +251,9 @@ GPS failures and denied explicit retries show inline recovery, including with an
 The search draft survives blur/late labels and compact/expanded handoff. Native select-all and autocorrection are disabled; suggestions are bound to the current query. The original reported Seattle/Tarnos incident is not claimed reproduced on Birdzy.
 
 Birdzy has an expanded selected-group preview and filtered Results, not Mushroom's View all route. Its Results heading is unnumbered and its grid follows current common/scientific-name matches; do not add Mushroom count behavior. Focused Results hardware back closes an open filter sheet first, otherwise pops once. The shared back manager already removes hidden Catalogue handlers. Native cluster labels now respect collisions; existing fixed circle radii, selected-area design, 100 km map and recenter behavior are retained.
+
+## 2026-12-07 — Explore V1
+
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
+
+Tapping the selected group deselects it; a different group replaces it. Tab changes retain geographical context, while camera gestures/cluster splits do not replace the grid. Taps no longer auto-zoom. Plain native clusters use the active tab dataset, with honest loading/partial states. V2 interaction guidance/directions are deferred. See CHANGELOG and the updated audit for validation/open native acceptance.

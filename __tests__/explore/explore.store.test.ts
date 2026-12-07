@@ -168,20 +168,21 @@ test("map failure does not hide successful cards; map retry leaves pagination al
   expect(fetchExplore).toHaveBeenCalledTimes(1);
   expect(useExploreStore.getState().mapDataError).toBeNull();
 });
-test("map is unpaginated and does not refetch or change on seasonal tab switches", async () => {
+test("map has independent seasonal datasets and tab switching loads the matching source", async () => {
   jest
     .mocked(exploreService.fetchExploreMap)
     .mockResolvedValueOnce(mapResult("all-activity"));
   await prime();
-  const before = useExploreStore.getState().geoJSON;
   fetchExplore.mockResolvedValueOnce(result("next", 2));
   await useExploreStore.getState().loadMore();
   fetchExplore.mockResolvedValueOnce(result("year"));
   const tab = useExploreStore.getState().setTab("yearRound");
   await jest.advanceTimersByTimeAsync(300);
   await tab;
-  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(1);
-  expect(useExploreStore.getState().geoJSON).toBe(before);
+  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(2);
+  expect(
+    jest.mocked(exploreService.fetchExploreMap).mock.calls.at(-1)?.[2]
+  ).toBe("yearRound");
 });
 test("late map results cannot overwrite a new location or repopulate a reset session", async () => {
   const old = deferred<ReturnType<typeof mapResult>>();
@@ -234,7 +235,9 @@ test("map filters preserve card pagination and retry retains committed map filte
   await useExploreStore.getState().retryMap();
   expect(exploreService.fetchExploreMap).toHaveBeenLastCalledWith(
     expect.objectContaining({ birdType: ["Seabird"] }),
-    expect.anything()
+    expect.anything(),
+    "growingNow",
+    undefined
   );
 });
 test("duplicate-only pages stop pagination even if the page number advances", async () => {
@@ -394,7 +397,7 @@ test("a completed tab round trip reuses cards and map with no HTTP reads", async
   await year;
   await useExploreStore.getState().setTab("growingNow");
   expect(fetchExplore).toHaveBeenCalledTimes(2);
-  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(1);
+  expect(exploreService.fetchExploreMap).toHaveBeenCalledTimes(2);
   expect(useExploreStore.getState().data[0].archetypeId).toBe("one");
 });
 test("coordinate object property order cannot cause a cache miss", async () => {

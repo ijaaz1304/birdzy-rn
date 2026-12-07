@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   searchAddressSuggestions,
+  getCachedAddressSuggestions,
   GeocodingSearchResult,
 } from "@/features/explore/utils/geocodingApi";
 
@@ -22,6 +23,12 @@ export function useLocationSuggestions(query: string, enabled: boolean) {
     const canSearch = enabled && query.trim().length >= 3;
     setIsLoading(canSearch);
     if (!canSearch) return () => request.abort();
+    const cached = getCachedAddressSuggestions(query);
+    if (cached) {
+      setResult({ query, suggestions: cached });
+      setIsLoading(false);
+      return () => request.abort();
+    }
     const timer = setTimeout(async () => {
       try {
         const results = await searchAddressSuggestions(query, {

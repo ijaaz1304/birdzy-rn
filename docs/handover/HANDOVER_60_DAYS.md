@@ -294,3 +294,9 @@ Source corrected and focused automated checks passed: only Top 5 skips confirmat
 - [x] Audited all ten Mushroom reports against Birdzy main rather than copying app-specific endpoint, radius, filters or View all behavior. Fixed GPS/retry ownership, interrupted typing, remembered places, redundant wishlist preflight, cache identity, label collisions and Results/sheet back ownership; added regression coverage.
 - [ ] Owner unassigned: device/live-backend acceptance for both themes/presentations, provider/permission recovery, manual retention/session cleanup, deployed filters, original typing report and wide-map HTTP/render/FPS/heap timing. Native build and measured performance claims remain unverified.
 - [ ] Owner unassigned: accept unrelated sound-identification/wishlist work already uncommitted in the main checkout separately; it is not included in this Explore fix commit or isolated validation.
+
+### 2026-12-07 — Explore V1 handover
+
+- [x] Frontend V1 selection, geography, tab datasets, clustering and app-specific entry/filter/radius changes implemented on `main`; scoped checks recorded in CHANGELOG.
+- [ ] Owner unassigned: live tab/trait datasets, coincident-coordinate precision, both themes/presentations, native interactions and measured map performance. No build/app launch requested; device acceptance remains open.
+- [ ] V2 directions, inline filtering redesign, multi-selection/custom clustering and detailed guidance remain deferred.

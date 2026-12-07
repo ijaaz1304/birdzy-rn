@@ -87,3 +87,19 @@ Base: `6fc406d`. Isolated audit/fixes preserve unrelated uncommitted sound/wishl
 10. Forgotten place: retain manual coordinates/label only for the account session; reentry bypasses GPS/permission gate. Account changes clear mounted and remembered state.
 
 See [current flow](../handover/FLOWS.md#2026-12-04--explore-location-and-navigation-recovery), [API/cache notes](../handover/API_AND_DATA.md#2026-12-04--explore-reliability-audit), [device acceptance](../handover/QA_AND_OPERATIONS.md#2026-12-04--explore-ten-issue-acceptance) and the latest CHANGELOG for final validation. No native/device performance improvement is claimed.
+
+## 2026-12-07 — Frontend Explore V1 PRD alignment
+
+Branch: `main`. Implementation started December 4 and was finalized without building or launching apps, as requested.
+
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
+
+V1 uses single selection, tap-again deselection and no automatic camera zoom on a tap. A new searched location clears selection. Pan/zoom or a native cluster split does not rewrite grid context or automatically select child groups. Native Mapbox clustering remains approximately 50 px through zoom 16, with maximum camera zoom 18.
+
+The PRD’s plain-circle alternative is used: native point_count counts returned points, not unique species. Points can themselves aggregate observations, so those numbers are not labelled unique mushrooms/plants/birds. The client does not fabricate finer locations for coincident backend coordinates. Existing selected-area highlights remain orange.
+
+Tab membership lookup reuses matching initial list reads, respects cancellation and stops on completion, repeated pages or a bounded 15-iteration lookup. Incomplete resolution is disclosed. Cached suggestions from the existing provider skip another debounce delay; cold queries retain pacing/debounce. Temporary Mapbox suggestions are not newly cached.
+
+No backend endpoint/schema/environment variable changes. V2 remains deferred: external directions, in-screen filtering redesign, multiple selections, custom clustering, photo-cluster representations and detailed interaction guidance. Native visual acceptance, live seasonal/trait matching, point precision and map performance remain open; owner unassigned. No app launch, native build, device pass or measured speedup is claimed.
+
+Validation evidence: Dec 4: 25 Explore suites / 145 tests passed; final targeted 3 suites / 33 tests passed. Changed-file lint: zero errors / 10 warnings; changed JS/TS parsed. Only lightweight changed-file validation/doc checks were repeated at finalization; no new full-suite or whole-app TypeScript pass is claimed. Pan-driven grid and automatic-tap-zoom assertions were replaced with the requested V1 contract tests.

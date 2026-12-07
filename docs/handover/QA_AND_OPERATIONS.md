@@ -350,3 +350,7 @@ Open device QA (owner unassigned): Catalogue/Search, Wishlist/collections, Detai
 - Retention: choose a manual city, leave and reenter without GPS; logout/session invalidation must remove it, including while mounted.
 
 Actual automated validation is recorded in CHANGELOG. No Android device was attached during this audit. Live API, native builds, non-Play-Services/iOS behavior, the original typing incident and wide-map performance remain open, owner unassigned.
+
+## 2026-12-07 — Explore V1 acceptance still open
+
+Verify both Home/Catalogue entries; custom location and loading; tap/tap-again/new-cluster selection; pan/zoom/split without grid changes; tab changes retaining the geographical area; new location clearing selection; clustering through 16/max zoom 18 and orange highlights in both themes. Check partial seasonal data and coincident points without assuming unique-species cluster numbers. Plant radius/filter decisions are app-specific. No apps were launched or native builds performed. Scoped checks are recorded in CHANGELOG; live/device/performance owner remains unassigned.

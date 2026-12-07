@@ -76,7 +76,10 @@ export interface ExploreMapProperties {
   habitat?: string[];
   [key: string]: unknown;
 }
-export type ExploreMapGeoJSON = FeatureCollection<Point, ExploreMapProperties>;
+export type ExploreMapGeoJSON = FeatureCollection<
+  Point,
+  ExploreMapProperties
+> & { membershipComplete?: boolean };
 
 /** All trait query parameters are scalar strings sent as query parameters on the POST map request. */
 export interface ExploreMapQueryParams {

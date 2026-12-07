@@ -133,7 +133,13 @@ test("cluster selection streams unique BirdLife IDs without replacing source geo
       ],
     })
   );
-  expect(selected).toHaveBeenLastCalledWith(["123"]);
+  expect(selected).toHaveBeenLastCalledWith(
+    ["123"],
+    expect.objectContaining({
+      bounds: expect.any(Array),
+      center: expect.any(Array),
+    })
+  );
   expect(source().props.shape).toBe(geoJSON);
   await act(async () => renderer.unmount());
 });
@@ -152,5 +158,43 @@ test("cluster labels use collision placement while fixed-size activity circles r
     circles.find((node) => node.props.id === "explore-points")!.props.style
       .circleRadius
   ).toBe(10);
+  await act(async () => renderer.unmount());
+});
+
+test("V1 tapping the same cluster deselects and tab data replacement does not select children", async () => {
+  let renderer!: TestRenderer.ReactTestRenderer;
+  const selected = jest.fn();
+  const point = {
+    type: "Feature",
+    id: "point-one",
+    geometry: { type: "Point", coordinates: [1, 2] },
+    properties: { birdsLifeId: "one" },
+  };
+  const map = { type: "FeatureCollection", features: [point] } as never;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      <ExploreMapView
+        center={[1, 2]}
+        geoJSON={map}
+        onSelectionChange={selected}
+      />
+    );
+  });
+  const source = () => renderer.root.findByProps({ id: "explore-sightings" });
+  await act(async () => source().props.onPress({ features: [point] }));
+  expect(selected.mock.calls.at(-1)![0]).toEqual(["one"]);
+  const calls = selected.mock.calls.length;
+  await act(async () =>
+    renderer.update(
+      <ExploreMapView
+        center={[1, 2]}
+        geoJSON={{ type: "FeatureCollection", features: [] } as never}
+        onSelectionChange={selected}
+      />
+    )
+  );
+  expect(selected).toHaveBeenCalledTimes(calls);
+  await act(async () => source().props.onPress({ features: [point] }));
+  expect(selected.mock.calls.at(-1)![0]).toBeNull();
   await act(async () => renderer.unmount());
 });

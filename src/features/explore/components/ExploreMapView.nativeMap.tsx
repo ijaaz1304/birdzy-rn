@@ -1,3 +1,4 @@
+import { areaForCoordinates, type ExploreSelectedArea } from "../exploreArea";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -72,7 +73,7 @@ const CLUSTER_CIRCLE = {
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
 const CLUSTER_TEXT = {
-  textField: "{point_count}",
+  textField: "",
   textSize: 12,
   textColor: EXPLORE_COLORS.sightingsStroke,
   textAllowOverlap: false,
@@ -105,7 +106,10 @@ export type ExploreMapViewProps = {
   instant?: boolean;
   focusSignal?: number;
   geoJSON?: ExploreMapGeoJSON;
-  onSelectionChange?: (archetypeIds: string[] | null) => void;
+  onSelectionChange?: (
+    archetypeIds: string[] | null,
+    area?: ExploreSelectedArea
+  ) => void;
   clearSelectionSignal?: number;
   /**
    * The embedded map's own search bar lives in ExploreMapScreen, overlaid
@@ -194,12 +198,14 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     MAPBOX_ACCESS_TOKEN ? "loading" : "error"
   );
   const [selected, setSelected] = useState<[number, number] | null>(null);
+  const selectedKey = useRef<string | null>(null);
   const selectionGeneration = useRef(0);
   const selectionCallback = useRef(onSelectionChange);
   selectionCallback.current = onSelectionChange;
 
   const clearSelection = useCallback(() => {
     selectionGeneration.current++;
+    selectedKey.current = null;
     setSelected(null);
     selectionCallback.current?.(null);
   }, []);
@@ -232,7 +238,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   }, [lng, lat, instant, focusSignal, moveCamera, clearSelection]);
   useEffect(() => {
     clearSelection();
-  }, [geoJSON, clearSelectionSignal, clearSelection]);
+  }, [clearSelectionSignal, clearSelection]);
   useEffect(
     () => () => {
       selectionGeneration.current++;
@@ -253,10 +259,23 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
       if (!isValidCoordinate(latitude, longitude)) return;
       const coordinate: [number, number] = [longitude, latitude];
       const count = feature.properties?.point_count;
+      const key = JSON.stringify([
+        feature.properties?.cluster_id ?? feature.id,
+        coordinate,
+        count,
+      ]);
+      if (selectedKey.current === key) {
+        clearSelection();
+        return;
+      }
+      selectedKey.current = key;
+      const coordinates: number[][] = [];
       const generation = ++selectionGeneration.current;
       const tappedSource = source.current;
       const ids = new Set<string>();
       const collect = (leaf: Feature) => {
+        if (leaf.geometry?.type === "Point")
+          coordinates.push(leaf.geometry.coordinates);
         const id = leaf.properties?.birdsLifeId;
         if (typeof id === "string" && id) ids.add(id);
       };
@@ -281,17 +300,15 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
         setSelected(coordinate);
-        selectionCallback.current?.(ids.size ? [...ids] : null);
-        const nextZoom =
-          typeof count === "number"
-            ? savedCamera.current.zoomLevel + 2
-            : Math.max(savedCamera.current.zoomLevel, 14);
-        moveCamera(coordinate, nextZoom, 500);
+        selectionCallback.current?.(
+          ids.size ? [...ids] : null,
+          areaForCoordinates(coordinates, coordinate)
+        );
       } catch {
         if (generation === selectionGeneration.current) clearSelection();
       }
     },
-    [clearSelection, moveCamera]
+    [clearSelection]
   );
   const saveCamera = (state: MapState) => {
     const coordinate = state.properties.center;

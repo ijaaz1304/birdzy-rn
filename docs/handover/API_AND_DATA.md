@@ -148,3 +148,9 @@ Birdzy list requests remain `POST /core/archetypes/explore-near-you` with only `
 A completed tab round trip reuses fresh list/map snapshots without reads; search locations are now canonicalized to `{ lat, lng }` so object property order cannot miss those caches. Existing three-minute original-age expiry, bounded LRU, continuation ownership, session/wishlist invalidation and explicit Refresh remain unchanged.
 
 Wishlist add reuses one specimen preflight for current-wishlist and eligibility checks. Existing identity filtering, identified-specimen protections, real-conflict rereads and specimen-create fallback remain intact. No backend mutation or live response was used to establish acceptance during this audit.
+
+## 2026-12-07 — Explore V1 data ownership
+
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
+
+No new endpoint/schema fields. Native cluster point counts are not species counts; plain circles avoid that ambiguity. Existing tab-list responses establish seasonal membership, reusing matching reads and stopping bounded/non-progressing work with explicit partial coverage. Geo context and grid continuations stay anchored across map gestures. Live backend acceptance remains open.

@@ -90,3 +90,9 @@ Typing survives blur, late place labels and presentation handoff; native select-
 Wishlist add reuses one specimen preflight while retaining Bird-specific archetype matching, identified-specimen protection and backend-conflict/specimen fallback. Cache location identity is independent of coordinate property order. Complete tab round trips already reuse fresh list/map snapshots and are now covered explicitly. Cluster labels use native collision placement; Bird's existing fixed marker radii remain unchanged.
 
 See [dated audit](../../../docs/audits/explore-optimization-2026-11-27.md#2026-12-04--ten-issue-audit-on-main), [handover flows](../../../docs/handover/FLOWS.md#2026-12-04--explore-location-and-navigation-recovery) and the latest CHANGELOG validation. No live map-speed improvement or original Seattle/Tarnos incident reproduction is claimed; device/backend acceptance remains open.
+
+## 2026-12-07 — V1 alignment
+
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
+
+Single sticky geographic selection, tap-again deselection, current-tab map membership and plain native circles are implemented. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.

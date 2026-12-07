@@ -1,3 +1,4 @@
+import { resolveExploreMembership } from "./resolveExploreMembership";
 /**
  * Explore Near You Service
  * Business logic layer for the Explore map feature.
@@ -12,6 +13,7 @@ import {
   ExploreTabsCount,
   ExplorePagination,
   ExploreMapGeoJSON,
+  ExploreTab,
 } from "./explore.api.types";
 import { ApiException, normalizeError } from "@/services/api/errors";
 import { abortError } from "@/features/explore/utils/abortableRequest";
@@ -63,7 +65,12 @@ class ExploreService {
   /** Map data is independent of paginated cards and seasonal list tabs. */
   async fetchExploreMap(
     body: ExploreNearYouRequestBody,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    tab?: ExploreTab,
+    listSeed?: Promise<{
+      data: ExploreArchetypeCard[];
+      pagination: ExplorePagination;
+    }>
   ): Promise<ExploreMapGeoJSON> {
     const group = new AbortController();
     const cancel = () => group.abort();
@@ -71,28 +78,53 @@ class ExploreService {
     if (signal?.aborted) group.abort();
     try {
       // The gate retains Bird's 300ms spacing and caps simultaneous map reads at two.
-      const collections = await Promise.all(
-        mapQueries(body).map(async (query) => {
-          if (group.signal.aborted) throw abortError();
-          const response = await exploreApi.fetchMapGeoJSON(
-            query,
-            group.signal
-          );
-          if (group.signal.aborted) throw abortError();
-          const failure = response as unknown as {
-            error?: boolean;
-            reason?: unknown;
-          } | null;
-          if (failure?.error === true)
-            throw new ApiException(
-              typeof failure.reason === "string"
-                ? failure.reason
-                : "Unable to load map activity."
+      const membership = tab
+        ? resolveExploreMembership(
+            (pageNo) =>
+              this.fetchExploreNearYou(
+                body,
+                { tab, pageNo, pageSize: 20 },
+                group.signal
+              ),
+            (card) => card.birdsLifeId,
+            group.signal,
+            listSeed
+          )
+        : Promise.resolve(null);
+      const [collections, members] = await Promise.all([
+        Promise.all(
+          mapQueries(body).map(async (query) => {
+            if (group.signal.aborted) throw abortError();
+            const response = await exploreApi.fetchMapGeoJSON(
+              query,
+              group.signal
             );
-          return validateMapGeoJSON(response);
-        })
-      );
-      return mergeMapGeoJSON(collections, body);
+            if (group.signal.aborted) throw abortError();
+            const failure = response as unknown as {
+              error?: boolean;
+              reason?: unknown;
+            } | null;
+            if (failure?.error === true)
+              throw new ApiException(
+                typeof failure.reason === "string"
+                  ? failure.reason
+                  : "Unable to load map activity."
+              );
+            return validateMapGeoJSON(response);
+          })
+        ),
+        membership,
+      ]);
+      const map = mergeMapGeoJSON(collections, body);
+      return members
+        ? {
+            ...map,
+            membershipComplete: members.complete,
+            features: map.features.filter((feature) =>
+              members.ids.has(feature.properties.birdsLifeId)
+            ),
+          }
+        : map;
     } catch (error) {
       group.abort();
       throw error;

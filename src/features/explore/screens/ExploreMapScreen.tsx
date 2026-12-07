@@ -1,3 +1,8 @@
+import {
+  insideArea,
+  areaLabel,
+  type ExploreSelectedArea,
+} from "../exploreArea";
 import { EXPLORE_COLORS } from "../content/explore.colors";
 import { countFilterValues } from "../utils/filteredNearbyResults";
 import { EXPLORE_COPY } from "../content/explore.strings";
@@ -122,19 +127,48 @@ export const ExploreMapScreen: React.FC = () => {
   const [selectedBirdsLifeIds, setSelectedBirdsLifeIds] = useState<
     string[] | null
   >(null);
-  const [clearSignal, setClearSignal] = useState(0);
+  const [clearSignal] = useState(0);
+  const [selectedArea, setSelectedArea] = useState<ExploreSelectedArea | null>(
+    null
+  );
+  const handleSelection = useCallback(
+    (ids: string[] | null, area?: ExploreSelectedArea) => {
+      setSelectedBirdsLifeIds(ids);
+      setSelectedArea(area ?? null);
+    },
+    []
+  );
   const queryMatchesLocation =
     !!location &&
     searchedLocation?.lat === location.latitude &&
     searchedLocation?.lng === location.longitude;
   const selection = useMemo(
-    () => (selectedBirdsLifeIds ? new Set(selectedBirdsLifeIds) : null),
-    [selectedBirdsLifeIds]
+    () =>
+      selectedArea
+        ? new Set(
+            geoJSON.features
+              .filter((feature) =>
+                insideArea(feature.geometry.coordinates, selectedArea)
+              )
+              .map((feature) => feature.properties.birdsLifeId)
+          )
+        : null,
+    [geoJSON, selectedArea]
   );
   const displayedData = useMemo(
     () => (!queryMatchesLocation ? [] : cardsForMapSelection(data, selection)),
     [data, selection, queryMatchesLocation]
   );
+  const areaCounts = useRef<{
+    key: string;
+    growingNow: number | null;
+    yearRound: number | null;
+  }>({ key: "", growingNow: null, yearRound: null });
+  const areaKey = JSON.stringify(selectedArea?.bounds ?? null);
+  if (areaCounts.current.key !== areaKey)
+    areaCounts.current = { key: areaKey, growingNow: null, yearRound: null };
+  if (selectedArea && !isMapDataLoading && geoJSON.membershipComplete !== false)
+    areaCounts.current[activeTab] = selection?.size ?? 0;
   const latitude = location?.latitude;
   const longitude = location?.longitude;
   const mapCenter = useMemo<[number, number] | undefined>(
@@ -260,8 +294,10 @@ export const ExploreMapScreen: React.FC = () => {
           center={mapCenter}
           instant={instant}
           focusSignal={focusSignal}
-          geoJSON={queryMatchesLocation ? geoJSON : undefined}
-          onSelectionChange={setSelectedBirdsLifeIds}
+          geoJSON={
+            queryMatchesLocation && !isMapDataLoading ? geoJSON : undefined
+          }
+          onSelectionChange={handleSelection}
           clearSelectionSignal={clearSignal}
           onPresentationChange={setMapExpanded}
           headerOverlay={
@@ -384,9 +420,15 @@ export const ExploreMapScreen: React.FC = () => {
                 { color: theme.colors.textPrimary },
               ]}
             >
-              {location.label}
+              {areaLabel(selectedArea, location.label)}
             </Text>
           </View>
+        )}
+        {!isMapDataLoading && geoJSON.membershipComplete === false && (
+          <Text color="textSecondary">
+            Map shows the tab species resolved so far. More distant species may
+            be missing.
+          </Text>
         )}
         {queryMatchesLocation && isMapDataLoading && (
           <ActivityIndicator
@@ -452,9 +494,16 @@ export const ExploreMapScreen: React.FC = () => {
         activeTab={activeTab}
         horizontalMargin={20}
         counts={{
-          growingNow:
-            tabs && queryMatchesLocation ? tabs.spottedNowCount : null,
-          yearRound: tabs && queryMatchesLocation ? tabs.yearRoundCount : null,
+          growingNow: selectedArea
+            ? areaCounts.current.growingNow
+            : tabs && queryMatchesLocation
+            ? tabs.spottedNowCount
+            : null,
+          yearRound: selectedArea
+            ? areaCounts.current.yearRound
+            : tabs && queryMatchesLocation
+            ? tabs.yearRoundCount
+            : null,
         }}
         onSelect={(tab) => {
           void setTab(tab);
@@ -465,14 +514,6 @@ export const ExploreMapScreen: React.FC = () => {
           <Text variant="body" size="small" color="textSecondary">
             {displayedData.length} loaded birds in selected group
           </Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={EXPLORE_COPY.clearSelection}
-            onPress={() => setClearSignal((value) => value + 1)}
-            hitSlop={8}
-          >
-            <Text color="primary">{EXPLORE_COPY.clear}</Text>
-          </TouchableOpacity>
         </View>
       )}
       <View style={styles.container}>
@@ -501,7 +542,11 @@ export const ExploreMapScreen: React.FC = () => {
         ) : (
           <ExploreResultList
             data={displayedData}
-            isLoading={isLoading || !queryMatchesLocation}
+            isLoading={
+              isLoading ||
+              !queryMatchesLocation ||
+              (!!selectedArea && isMapDataLoading)
+            }
             isLoadingMore={isLoadingMore}
             hasSearched={hasSearched && queryMatchesLocation}
             error={queryMatchesLocation ? error : null}
