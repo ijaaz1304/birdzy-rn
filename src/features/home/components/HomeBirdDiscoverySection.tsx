@@ -1,5 +1,3 @@
-import { useWindowDimensions } from "react-native";
-import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
@@ -21,8 +19,6 @@ export const HomeBirdDiscoverySection: React.FC<Props> = ({
   onStepByStep,
   onAudioGallery,
 }) => {
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const stacked = getResponsiveGridColumns(windowWidth, fontScale) === 1;
   const theme = useTheme();
   const colors = theme.colors;
   const strings = HOME_STRINGS.discovery;
@@ -53,13 +49,13 @@ export const HomeBirdDiscoverySection: React.FC<Props> = ({
 
   return (
     <View style={styles.section}>
-      <AppText
+      <AppText allowFontScaling={false}
         variant="body16"
         style={{ fontFamily: FONTS.bold, color: colors.textPrimary }}
       >
         {strings.sectionTitle}
       </AppText>
-      <View style={[styles.grid, stacked && { flexDirection: "column" }]}>
+      <View style={styles.grid}>
         {cards.map((card) => (
           <TouchableOpacity
             key={card.key}
@@ -67,7 +63,6 @@ export const HomeBirdDiscoverySection: React.FC<Props> = ({
             onPress={card.onPress}
             style={[
               styles.card,
-              stacked && { width: "100%" },
               {
                 backgroundColor: colors.surfaceSecondary,
                 borderColor: colors.border,
@@ -75,13 +70,14 @@ export const HomeBirdDiscoverySection: React.FC<Props> = ({
             ]}
           >
             <MaterialIcons name={card.icon} size={22} color={colors.primary} />
-            <AppText
+            <AppText allowFontScaling={false}
               variant="body14"
               style={{ fontFamily: FONTS.bold, color: colors.textPrimary }}
+              numberOfLines={2}
             >
               {card.title}
             </AppText>
-            <AppText variant="caption12" color="textSecondary">
+            <AppText allowFontScaling={false} variant="caption12" color="textSecondary" numberOfLines={2}>
               {card.description}
             </AppText>
           </TouchableOpacity>

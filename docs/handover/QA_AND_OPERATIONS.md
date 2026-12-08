@@ -354,3 +354,7 @@ Actual automated validation is recorded in CHANGELOG. No Android device was atta
 ## 2026-12-07 — Explore V1 acceptance still open
 
 Verify both Home/Catalogue entries; custom location and loading; tap/tap-again/new-cluster selection; pan/zoom/split without grid changes; tab changes retaining the geographical area; new location clearing selection; clustering through 16/max zoom 18 and orange highlights in both themes. Check partial seasonal data and coincident points without assuming unique-species cluster numbers. Plant radius/filter decisions are app-specific. No apps were launched or native builds performed. Scoped checks are recorded in CHANGELOG; live/device/performance owner remains unassigned.
+
+## 2026-12-08 — Explore Near Me page from explore-near-optimization
+
+Current map page to check: cluster or point tap selects those birds and zooms, Clear clears it, cluster circles show a count, light selection is purple and dark selection is teal, search restores the previous label when nothing is chosen, and the list is two columns. Bird Details still opens with `birdId`. Android Back still leaves the Explore stack. The 2026-12-07 orange geographic-area checks above are historical for that date.

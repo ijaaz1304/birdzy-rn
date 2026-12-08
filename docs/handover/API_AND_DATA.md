@@ -154,3 +154,5 @@ Wishlist add reuses one specimen preflight for current-wishlist and eligibility 
 Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
 
 No new endpoint/schema fields. Native cluster point counts are not species counts; plain circles avoid that ambiguity. Existing tab-list responses establish seasonal membership, reusing matching reads and stopping bounded/non-progressing work with explicit partial coverage. Geo context and grid continuations stay anchored across map gestures. Live backend acceptance remains open.
+
+On 2026-12-08 the map page again selects bird IDs from the tapped cluster and shows native `{point_count}` labels. Endpoints, payloads, and the 100 km location scope are unchanged.

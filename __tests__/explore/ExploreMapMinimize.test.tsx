@@ -133,13 +133,7 @@ test("cluster selection streams unique BirdLife IDs without replacing source geo
       ],
     })
   );
-  expect(selected).toHaveBeenLastCalledWith(
-    ["123"],
-    expect.objectContaining({
-      bounds: expect.any(Array),
-      center: expect.any(Array),
-    })
-  );
+  expect(selected).toHaveBeenLastCalledWith(["123"]);
   expect(source().props.shape).toBe(geoJSON);
   await act(async () => renderer.unmount());
 });
@@ -150,8 +144,8 @@ test("cluster labels use collision placement while fixed-size activity circles r
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
   });
   expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
-    textAllowOverlap: false,
-    textIgnorePlacement: false,
+    textField: "{point_count}",
+    textAllowOverlap: true,
   });
   const circles = renderer.root.findAllByType(CircleLayer);
   expect(
@@ -161,7 +155,7 @@ test("cluster labels use collision placement while fixed-size activity circles r
   await act(async () => renderer.unmount());
 });
 
-test("V1 tapping the same cluster deselects and tab data replacement does not select children", async () => {
+test("a cluster tap selects its birds, a new map clears that selection, and a repeat tap selects again", async () => {
   let renderer!: TestRenderer.ReactTestRenderer;
   const selected = jest.fn();
   const point = {
@@ -193,8 +187,8 @@ test("V1 tapping the same cluster deselects and tab data replacement does not se
       />
     )
   );
-  expect(selected).toHaveBeenCalledTimes(calls);
-  await act(async () => source().props.onPress({ features: [point] }));
   expect(selected.mock.calls.at(-1)![0]).toBeNull();
+  await act(async () => source().props.onPress({ features: [point] }));
+  expect(selected.mock.calls.at(-1)![0]).toEqual(["one"]);
   await act(async () => renderer.unmount());
 });

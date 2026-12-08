@@ -1,5 +1,3 @@
-import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
-import { useWindowDimensions } from "react-native";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import React, { useCallback, useRef } from "react";
 import {
@@ -91,8 +89,6 @@ export const ExploreResultList: React.FC<Props> = ({
   hasMore,
   filtered = false,
 }) => {
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const gridColumns = getResponsiveGridColumns(windowWidth, fontScale);
   const theme = useTheme();
   const cardsRef = useRef(data);
   cardsRef.current = data;
@@ -120,11 +116,8 @@ export const ExploreResultList: React.FC<Props> = ({
       data={data}
       onViewableItemsChanged={onViewableItemsChanged}
       keyExtractor={(item) => item.archetypeId}
-      numColumns={gridColumns}
-      key={`adaptive-grid-${gridColumns}`}
-      columnWrapperStyle={
-        gridColumns > 1 && data.length ? styles.columnWrapper : undefined
-      }
+      numColumns={2}
+      columnWrapperStyle={data.length ? styles.columnWrapper : undefined}
       contentContainerStyle={[
         styles.content,
         !data.length && styles.emptyContent,

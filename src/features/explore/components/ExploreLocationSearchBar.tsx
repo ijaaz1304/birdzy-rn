@@ -38,7 +38,6 @@ export type ExploreSelectedLocation = {
 type Props = {
   onSelectLocation: (location: ExploreSelectedLocation) => void;
   locationLabel?: string;
-  onBeginEditing?: () => void;
   /** Right-hand target icon (Figma): re-locate to the device position. */
   onUseCurrentLocation?: () => void;
   active?: boolean;
@@ -50,7 +49,6 @@ type Props = {
 
 export const ExploreLocationSearchBar: React.FC<Props> = ({
   onSelectLocation,
-  onBeginEditing,
   locationLabel = "",
   onUseCurrentLocation,
   active = true,
@@ -63,7 +61,6 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
   const setQuery = draft?.setValue ?? setLocalQuery;
   const sharedDraft = !!draft;
   const focused = useRef(false);
-  const dirty = useRef(false);
   const previousLabel = useRef(locationLabel);
   const firstLabel = useRef(true);
   const visibility = useRef(active);
@@ -72,6 +69,7 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
   queryRef.current = query;
   const [isFocused, setIsFocused] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState(locationLabel);
+  const selectedLabelRef = useRef(locationLabel);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { suggestions, isLoading, error, cancel } = useLocationSuggestions(
     query,
@@ -83,11 +81,11 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
     if (
       visibility.current &&
       !focused.current &&
-      !dirty.current &&
       (!sharedDraft || changed || (firstLabel.current && !queryRef.current))
     )
       setQuery(locationLabel);
     setSelectedLabel(locationLabel);
+    selectedLabelRef.current = locationLabel;
     previousLabel.current = locationLabel;
     firstLabel.current = false;
   }, [locationLabel, cancel, setQuery, sharedDraft]);
@@ -107,13 +105,12 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
 
   const handleSelect = useCallback(
     (item: GeocodingSearchResult) => {
-      if (!visibility.current) return;
-      dirty.current = false;
       if (blurTimer.current) clearTimeout(blurTimer.current);
       cancel();
       Keyboard.dismiss();
       setQuery(item.name);
       setSelectedLabel(item.name);
+      selectedLabelRef.current = item.name;
       // Dismissing the keyboard can schedule onBlur with the previous label.
       if (blurTimer.current) clearTimeout(blurTimer.current);
       focused.current = false;
@@ -129,9 +126,9 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
 
   const handleClear = useCallback(() => {
     cancel();
-    dirty.current = true;
     setQuery("");
     setSelectedLabel("");
+    selectedLabelRef.current = "";
   }, [cancel, setQuery]);
 
   const renderItem = useCallback(
@@ -184,29 +181,31 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
           placeholder={EXPLORE_COPY.enterLocation}
           placeholderTextColor={theme.colors.textTertiary}
           value={query}
-          autoCorrect={false}
-          spellCheck={false}
-          autoComplete="off"
+          selectTextOnFocus
           accessibilityLabel={EXPLORE_COPY.searchLocation}
           onChangeText={(value) => {
-            if (blurTimer.current) clearTimeout(blurTimer.current);
-            dirty.current = true;
             cancel();
             setQuery(value);
           }}
           onFocus={() => {
             if (blurTimer.current) clearTimeout(blurTimer.current);
             focused.current = true;
-            onBeginEditing?.();
             setIsFocused(true);
-            // Clear a selected label once; do not select-all while typing.
+            // selectTextOnFocus alone is unreliable on Android (doesn't
+            // always re-select on tap, especially after the field has
+            // already been focused once) — clear explicitly instead so
+            // tapping the prefilled "Current Location" value always lets
+            // you type a fresh search immediately.
             setQuery((current) => (current === selectedLabel ? "" : current));
           }}
           onBlur={() => {
             blurTimer.current = setTimeout(() => {
               focused.current = false;
               setIsFocused(false);
-              // Keep the draft through keyboard/navigation interruptions.
+              // Nothing was picked from the dropdown — restore the
+              // previously selected label instead of leaving the field
+              // blank or showing abandoned typed text.
+              setQuery(selectedLabelRef.current);
             }, 150);
           }}
         />

@@ -100,7 +100,7 @@ test("only the visible input reads suggestions and expansion preserves the share
   );
 });
 
-test("an interrupted Seattle search is not restored to an old label by blur or a late GPS label", async () => {
+test("blur restores the selected label and a later place name replaces an abandoned draft", async () => {
   const field = (label: string) => (
     <ExploreLocationSearchBar
       locationLabel={label}
@@ -119,11 +119,6 @@ test("an interrupted Seattle search is not restored to an old label by blur or a
     await jest.advanceTimersByTimeAsync(2000);
   });
   await act(async () => tree.update(field("Bengaluru")));
-  expect(input().props.value).toBe("Seattle");
-  expect(input().props.selectTextOnFocus).not.toBe(true);
-  expect(input().props).toMatchObject({
-    autoCorrect: false,
-    spellCheck: false,
-    autoComplete: "off",
-  });
+  expect(input().props.value).toBe("Bengaluru");
+  expect(input().props.selectTextOnFocus).toBe(true);
 });

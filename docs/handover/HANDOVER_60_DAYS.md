@@ -297,6 +297,6 @@ Source corrected and focused automated checks passed: only Top 5 skips confirmat
 
 ### 2026-12-07 — Explore V1 handover
 
-- [x] Frontend V1 selection, geography, tab datasets, clustering and app-specific entry/filter/radius changes implemented on `main`; scoped checks recorded in CHANGELOG.
+- [x] Frontend V1 selection, geography, tab datasets, clustering and app-specific entry/filter/radius changes were implemented on `main` on 2026-12-07; scoped checks recorded in CHANGELOG. On 2026-12-08 the map page interaction was restored from `codex/explore-near-optimization` (cluster counts, tap zoom, ID selection, purple/teal swatch). Data-layer membership and entry flow from `main` remain.
 - [ ] Owner unassigned: live tab/trait datasets, coincident-coordinate precision, both themes/presentations, native interactions and measured map performance. No build/app launch requested; device acceptance remains open.
 - [ ] V2 directions, inline filtering redesign, multi-selection/custom clustering and detailed guidance remain deferred.

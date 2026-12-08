@@ -1,5 +1,3 @@
-import { useWindowDimensions } from "react-native";
-import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
 import { AppImage, AppImageBackground } from "@/components/AppImage";
 import React from "react";
 import {
@@ -72,6 +70,7 @@ const CornerCard: React.FC<CornerCardProps> = ({
           allowFontScaling={false}
           variant="body14"
           style={[styles.cardTitle, { color: textPrimary }]}
+          numberOfLines={2}
         >
           {title}
         </AppText>
@@ -79,6 +78,7 @@ const CornerCard: React.FC<CornerCardProps> = ({
           allowFontScaling={false}
           variant="caption12"
           style={{ color: textSecondary, lineHeight: 16 }}
+          numberOfLines={2}
         >
           {description}
         </AppText>
@@ -101,8 +101,6 @@ export const HomeBirdCornerSection: React.FC<Props> = ({
   onBirdSoundLibrary,
 }) => {
   const strings = useStrings();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const stacked = getResponsiveGridColumns(windowWidth, fontScale) === 1;
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const backgroundColor = isDark ? APP_COLORS.homeCardDark : CARD_BG;
@@ -124,7 +122,7 @@ export const HomeBirdCornerSection: React.FC<Props> = ({
         {corner.title}
       </AppText>
 
-      <View style={[styles.topRow, stacked && { flexDirection: "column" }]}>
+      <View style={styles.topRow}>
         <CornerCard
           title={corner.birdOfTheDay}
           description={corner.birdOfTheDayDescription}
@@ -204,7 +202,7 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     gap: 12,
-    minHeight: 136,
+    height: 136,
   },
   cornerCardWrap: {
     flex: 1,
