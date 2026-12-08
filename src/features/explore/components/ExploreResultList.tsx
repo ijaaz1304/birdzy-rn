@@ -45,9 +45,12 @@ type Props = {
 export const ExploreResultCard = React.memo(function ExploreResultCard({
   item,
   onPress,
+  cardWidth,
 }: {
   item: ExploreArchetypeCard;
   onPress: (id: string) => void;
+  /** Fixed grid width so a lone last-row card does not stretch full width. */
+  cardWidth?: number;
 }) {
   const { starred, pending, pendingRef, toggle } = useExploreWishlist(item);
   const commonName = item.commonName?.trim();
@@ -73,7 +76,7 @@ export const ExploreResultCard = React.memo(function ExploreResultCard({
       onPress={() => {
         if (!pendingRef.current) onPress(item.archetypeId);
       }}
-      style={styles.card}
+      style={cardWidth != null ? { width: cardWidth } : styles.card}
     />
   );
 });
@@ -94,6 +97,11 @@ export const ExploreResultList: React.FC<Props> = ({
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const gridColumns = getResponsiveGridColumns(windowWidth, fontScale);
   const theme = useTheme();
+  const listPadding = 40;
+  const columnGap = 12;
+  const cardWidth =
+    (windowWidth - listPadding - columnGap * Math.max(gridColumns - 1, 0)) /
+    gridColumns;
   const cardsRef = useRef(data);
   cardsRef.current = data;
   const onViewableItemsChanged = useRef(
@@ -111,9 +119,13 @@ export const ExploreResultList: React.FC<Props> = ({
   ).current;
   const renderCard = useCallback(
     ({ item }: { item: ExploreArchetypeCard }) => (
-      <ExploreResultCard item={item} onPress={onCardPress} />
+      <ExploreResultCard
+        item={item}
+        onPress={onCardPress}
+        cardWidth={cardWidth}
+      />
     ),
-    [onCardPress]
+    [onCardPress, cardWidth]
   );
   return (
     <FlatList
@@ -192,7 +204,11 @@ export const ExploreResultList: React.FC<Props> = ({
 const styles = StyleSheet.create({
   // Figma: grid px20, starts 16 below the tabs (tab bar supplies the 16).
   content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24 },
-  columnWrapper: { gap: 12, marginBottom: 12 },
+  columnWrapper: {
+    gap: 12,
+    marginBottom: 12,
+    justifyContent: "flex-start",
+  },
   emptyContent: { flexGrow: 1, justifyContent: "center", paddingTop: 40 },
   footerLoader: { paddingVertical: 16 },
   card: { flex: 1 },

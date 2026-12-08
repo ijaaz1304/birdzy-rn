@@ -49,6 +49,7 @@ import { useExploreStore } from "../explore.store";
 import { cardsForMapSelection } from "../exploreSelection";
 import { useExploreLocation } from "../useExploreLocation";
 import { exploreService } from "@/features/explore/services/explore.service";
+import { reverseGeocodeAddress } from "../utils/geocodingApi";
 import { usePopParentStackOnBack } from "../../../hooks/usePopParentStackOnBack";
 
 export const ExploreMapScreen: React.FC = () => {
@@ -108,7 +109,6 @@ export const ExploreMapScreen: React.FC = () => {
     applyFilters,
     loadMore,
     retry,
-    refresh,
     setCacheScope,
     reset,
   } = useExploreStore();
@@ -131,13 +131,31 @@ export const ExploreMapScreen: React.FC = () => {
   const [selectedArea, setSelectedArea] = useState<ExploreSelectedArea | null>(
     null
   );
+  const [selectedPlaceName, setSelectedPlaceName] = useState<string | null>(
+    null
+  );
   const handleSelection = useCallback(
     (ids: string[] | null, area?: ExploreSelectedArea) => {
       setSelectedBirdsLifeIds(ids);
       setSelectedArea(area ?? null);
+      if (!area) setSelectedPlaceName(null);
     },
     []
   );
+  useEffect(() => {
+    if (!selectedArea) {
+      setSelectedPlaceName(null);
+      return;
+    }
+    const [lng, lat] = selectedArea.center;
+    let cancelled = false;
+    void reverseGeocodeAddress(lat, lng).then((name) => {
+      if (!cancelled) setSelectedPlaceName(name.trim() || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedArea]);
   const queryMatchesLocation =
     !!location &&
     searchedLocation?.lat === location.latitude &&
@@ -240,18 +258,6 @@ export const ExploreMapScreen: React.FC = () => {
         >
           {EXPLORE_COPY.title}
         </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Refresh Explore map and birds"
-          disabled={isLoading || isMapDataLoading || !searchedLocation}
-          accessibilityState={{
-            disabled: isLoading || isMapDataLoading || !searchedLocation,
-          }}
-          style={{ marginLeft: "auto", padding: 8 }}
-          onPress={() => void refresh()}
-        >
-          <Icon name="refresh" size={20} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
       </View>
       {/* Figma 9376:267165: search + filter row sits above the map (raised so the
           suggestion dropdown overlays the map card). */}
@@ -420,15 +426,9 @@ export const ExploreMapScreen: React.FC = () => {
                 { color: theme.colors.textPrimary },
               ]}
             >
-              {areaLabel(selectedArea, location.label)}
+              {areaLabel(selectedArea, location.label, selectedPlaceName)}
             </Text>
           </View>
-        )}
-        {!isMapDataLoading && geoJSON.membershipComplete === false && (
-          <Text color="textSecondary">
-            Map shows the tab species resolved so far. More distant species may
-            be missing.
-          </Text>
         )}
         {queryMatchesLocation && isMapDataLoading && (
           <ActivityIndicator

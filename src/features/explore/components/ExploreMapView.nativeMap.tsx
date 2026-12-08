@@ -68,33 +68,47 @@ const CLUSTER_CIRCLE = {
     40,
   ] as unknown as number,
   circleColor: EXPLORE_COLORS.sightingsFill,
-  circleOpacity: EXPLORE_COLORS.sightingsOpacity,
+  // Opaque enough for white point-count labels to read on the fill.
+  circleOpacity: 0.85,
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
 const CLUSTER_TEXT = {
-  textField: "",
+  textField: ["to-string", ["get", "point_count"]] as unknown as string,
   textSize: 12,
-  textColor: EXPLORE_COLORS.sightingsStroke,
-  textAllowOverlap: false,
-  textIgnorePlacement: false,
-  textPadding: 3,
+  textColor: "#FFFFFF",
+  textAllowOverlap: true,
+  textIgnorePlacement: true,
+  textPadding: 2,
 };
 const POINT_CIRCLE = {
   circleRadius: 10,
   circleColor: EXPLORE_COLORS.sightingsFill,
-  circleOpacity: EXPLORE_COLORS.sightingsOpacity,
+  circleOpacity: 0.85,
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
+/**
+ * Solid orange selected marker drawn above the green cluster so the tapped
+ * group reads as orange only (not a translucent orange halo with green inside).
+ * Radius covers the largest cluster step used above.
+ */
 const SELECTED_CIRCLE = {
-  circleRadius: 63.82,
+  circleRadius: 42,
   circleColor: EXPLORE_COLORS.selectedFill,
-  circleOpacity: EXPLORE_COLORS.selectedOpacity,
-  circleStrokeWidth: 1,
+  circleOpacity: 1,
+  circleStrokeWidth: 2,
   circleStrokeColor: EXPLORE_COLORS.selectedStroke,
 };
-/** Dark: teal selected area (keep in sync with the legend swatch). */
+const SELECTED_TEXT = {
+  textField: ["to-string", ["get", "point_count"]] as unknown as string,
+  textSize: 12,
+  textColor: "#FFFFFF",
+  textAllowOverlap: true,
+  textIgnorePlacement: true,
+  textPadding: 2,
+};
+/** Dark: keep selected marker orange (sync with the legend swatch). */
 const SELECTED_CIRCLE_DARK = {
   ...SELECTED_CIRCLE,
   circleColor: EXPLORE_COLORS.selectedFillDark,
@@ -197,7 +211,10 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     MAPBOX_ACCESS_TOKEN ? "loading" : "error"
   );
-  const [selected, setSelected] = useState<[number, number] | null>(null);
+  const [selected, setSelected] = useState<{
+    coordinate: [number, number];
+    pointCount: number;
+  } | null>(null);
   const selectedKey = useRef<string | null>(null);
   const selectionGeneration = useRef(0);
   const selectionCallback = useRef(onSelectionChange);
@@ -299,7 +316,11 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         }
         if (typeof count !== "number" || !tappedSource) collect(feature);
         if (generation !== selectionGeneration.current) return;
-        setSelected(coordinate);
+        setSelected({
+          coordinate,
+          pointCount:
+            typeof count === "number" && count > 0 ? count : ids.size || 1,
+        });
         selectionCallback.current?.(
           ids.size ? [...ids] : null,
           areaForCoordinates(coordinates, coordinate)
@@ -371,13 +392,20 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
               id="explore-selection"
               shape={{
                 type: "Feature",
-                geometry: { type: "Point", coordinates: selected },
-                properties: {},
+                geometry: {
+                  type: "Point",
+                  coordinates: selected.coordinate,
+                },
+                properties: { point_count: selected.pointCount },
               }}
             >
               <CircleLayer
                 id="explore-selection-circle"
                 style={isDark ? SELECTED_CIRCLE_DARK : SELECTED_CIRCLE}
+              />
+              <SymbolLayer
+                id="explore-selection-count"
+                style={SELECTED_TEXT}
               />
             </ShapeSource>
           )}

@@ -11,12 +11,12 @@ export const EXPLORE_COLORS = {
   /** Figma "Selected Area": #785284 stroke (was #402122, invisible on the dark map). */
   selectedStroke: "#C7630C",
   selectedFill: "#C7630C",
-  selectedOpacity: 0.2,
-  selectedBackground: "rgba(199,99,12,0.2)",
-  /** Dark mode "Selected Area" (design request): teal rgba(22, 182, 180, 1) ring + 20% fill. */
+  selectedOpacity: 1,
+  selectedBackground: "#C7630C",
+  /** Dark mode "Selected Area": solid orange to match the selected cluster marker. */
   selectedStrokeDark: "#F7B23A",
   selectedFillDark: "#C7630C",
-  selectedBackgroundDark: "rgba(199,99,12,0.2)",
+  selectedBackgroundDark: "#C7630C",
   /** Brand outline along the home/catalogue map-banner edge. */
   mapOutlineLight: "#C7630C",
   mapOutlineDark: "#F7B23A",

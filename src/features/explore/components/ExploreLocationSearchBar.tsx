@@ -132,6 +132,10 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
     dirty.current = true;
     setQuery("");
     setSelectedLabel("");
+    if (blurTimer.current) clearTimeout(blurTimer.current);
+    focused.current = false;
+    setIsFocused(false);
+    Keyboard.dismiss();
   }, [cancel, setQuery]);
 
   const renderItem = useCallback(
@@ -192,15 +196,20 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
             if (blurTimer.current) clearTimeout(blurTimer.current);
             dirty.current = true;
             cancel();
-            setQuery(value);
+            // Focus keeps the place label; the first typed/pasted edit starts a
+            // fresh query instead of appending onto the committed label.
+            setQuery((current) =>
+              current === selectedLabel && value.startsWith(current)
+                ? value.slice(current.length)
+                : value
+            );
           }}
           onFocus={() => {
             if (blurTimer.current) clearTimeout(blurTimer.current);
             focused.current = true;
             onBeginEditing?.();
             setIsFocused(true);
-            // Clear a selected label once; do not select-all while typing.
-            setQuery((current) => (current === selectedLabel ? "" : current));
+            // Keep the current label visible until the user edits or taps ✕.
           }}
           onBlur={() => {
             blurTimer.current = setTimeout(() => {
@@ -210,8 +219,8 @@ export const ExploreLocationSearchBar: React.FC<Props> = ({
             }, 150);
           }}
         />
-        {isFocused && query.length > 0 ? (
-          // While typing: clear the typed text.
+        {isFocused ? (
+          // Focused search shows ✕; tap clears text and dismisses the field.
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={EXPLORE_COPY.clearSearch}

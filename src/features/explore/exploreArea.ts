@@ -38,11 +38,11 @@ export function insideArea(
 }
 export function areaLabel(
   area: ExploreSelectedArea | null,
-  searchedLabel?: string
+  searchedLabel?: string,
+  selectedPlaceName?: string | null
 ): string | undefined {
-  return area
-    ? `Selected area · ${area.center[1].toFixed(3)}, ${area.center[0].toFixed(
-        3
-      )}`
-    : searchedLabel;
+  if (!area) return searchedLabel;
+  const place = selectedPlaceName?.trim();
+  if (place) return place;
+  return searchedLabel?.trim() || undefined;
 }

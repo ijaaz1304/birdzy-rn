@@ -1,5 +1,15 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Explore map UI polish
+
+- Removed the Explore header control that rendered as “?” (invalid Feather `refresh` icon).
+- Cluster markers show point-count labels again; selected cluster is solid orange (covers green) and keeps the count.
+- Selected area Current Location row reverse-geocodes the cluster center to a place name instead of coordinates.
+- Spotted Now / Year-round grid cards use a fixed column width so a lone last-row card does not stretch full width.
+- Location search no longer clears on focus; ✕ appears while focused and clears/dismisses on tap.
+- Removed the “Map shows the tab species resolved…” partial-membership line under the map.
+- Docs: FLOWS, Explore README. Validation: focused Explore Jest **4 suites / 13 tests passed** (`ExploreMapMinimize`, `ExploreLocationSearchBar`, `ExploreMapView`, `wishlistToast`); handover doc checker passed. Device map/search walkthrough not run; owner unassigned.
+
 ## 2026-12-03 — Sound ID 60s/crop decisions + library re-crop floor
 
 - Confirmed live-record path already uses **60s max** + compulsory **9/18/27s** crop (≤27s to backend). Hardened crop math so a window never drops below 9s when the source is ≥9s (covers re-cropping an already-cropped library clip). Identify payload clamps to `MAX_SOUND_IDENTIFY_SECONDS`.

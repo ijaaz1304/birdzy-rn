@@ -95,4 +95,13 @@ See [dated audit](../../../docs/audits/explore-optimization-2026-11-27.md#2026-1
 
 Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
 
-Single sticky geographic selection, tap-again deselection, current-tab map membership and plain native circles are implemented. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
+Single sticky geographic selection, tap-again deselection, current-tab map membership and native cluster circles are implemented. See docs/audits/explore-optimization-2026-11-27.md and handover CHANGELOG for validation and deferred backend/native/V2 acceptance.
+
+## 2026-12-08 — Map UI polish
+
+- Header no longer shows the broken refresh “?” control.
+- Clusters show point counts; a selected cluster is solid orange with its count.
+- Selecting an area reverse-geocodes the center into the Current Location value.
+- Spotted Now / Year-round cards use fixed column widths (no full-width orphan card).
+- Search focus keeps the label and shows ✕; ✕ clears and dismisses.
+- Partial membership status line under the map is removed.

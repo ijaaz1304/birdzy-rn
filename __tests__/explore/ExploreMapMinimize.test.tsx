@@ -144,14 +144,15 @@ test("cluster selection streams unique BirdLife IDs without replacing source geo
   await act(async () => renderer.unmount());
 });
 
-test("cluster labels use collision placement while fixed-size activity circles remain visible", async () => {
+test("cluster labels show point counts on opaque activity circles", async () => {
   let renderer!: TestRenderer.ReactTestRenderer;
   await act(async () => {
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
   });
   expect(renderer.root.findByType(SymbolLayer).props.style).toMatchObject({
-    textAllowOverlap: false,
-    textIgnorePlacement: false,
+    textField: ["to-string", ["get", "point_count"]],
+    textAllowOverlap: true,
+    textIgnorePlacement: true,
   });
   const circles = renderer.root.findAllByType(CircleLayer);
   expect(
