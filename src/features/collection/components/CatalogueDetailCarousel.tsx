@@ -41,6 +41,16 @@ const SIDE_MARGIN = 20;
 /** Figma slider — arrow buttons sit 12pt inside the photo edge */
 const ARROW_INSET = 12;
 
+/** Local capture URIs are often multi‑megapixel; a second blur decode can OOM the process. */
+const isLocalCaptureUri = (uri: string) =>
+  uri.startsWith("file:") ||
+  uri.startsWith("content:") ||
+  uri.startsWith("ph://") ||
+  uri.startsWith("assets-library:");
+
+const androidResize =
+  Platform.OS === "android" ? ({ resizeMethod: "resize" } as const) : null;
+
 export interface CatalogueDetailCarouselProps {
   images: Array<{ id: string; uri: string | number; isReference?: boolean }>;
   isDark?: boolean;
@@ -267,15 +277,45 @@ export const CatalogueDetailCarousel: React.FC<
               ]}
             >
               {isUserPhoto && !failedById[img.id] ? (
-                <>
-                  <Image
-                    source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
-                    style={[imageStyle, StyleSheet.absoluteFillObject]}
-                    resizeMode="cover"
-                    blurRadius={Platform.OS === "ios" ? 28 : 12}
-                  />
-                  <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: "rgba(0,0,0,0.18)" }]} />
-                </>
+                isLocalCaptureUri(uriStr) ? (
+                  <>
+                    <View
+                      style={[
+                        StyleSheet.absoluteFillObject,
+                        {
+                          backgroundColor: isDark ? "#091421" : "#1C1C1E",
+                          borderRadius: imageRadius,
+                        },
+                      ]}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFillObject,
+                        { backgroundColor: "rgba(0,0,0,0.18)" },
+                      ]}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Image
+                      source={
+                        typeof img.uri === "string" ? { uri: img.uri } : img.uri
+                      }
+                      style={[imageStyle, StyleSheet.absoluteFillObject]}
+                      resizeMode="cover"
+                      blurRadius={Platform.OS === "ios" ? 28 : 12}
+                      {...androidResize}
+                    />
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFillObject,
+                        { backgroundColor: "rgba(0,0,0,0.18)" },
+                      ]}
+                    />
+                  </>
+                )
               ) : null}
               {figmaDesign && failedById[img.id] ? (
                 <View style={[imageStyle, { alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "#091421" : "#F6F6F6" }]}>
@@ -286,6 +326,7 @@ export const CatalogueDetailCarousel: React.FC<
                   source={typeof img.uri === "string" ? { uri: img.uri } : img.uri}
                   style={imageStyle}
                   resizeMode="contain"
+                  {...androidResize}
                   onLoadEnd={markDone}
                   onError={() => { markDone(); setFailedById((prev) => ({ ...prev, [img.id]: true })); }}
                 />

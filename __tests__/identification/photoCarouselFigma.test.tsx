@@ -107,15 +107,45 @@ it("uses the dark reference colour and displays a neutral failed-image state", a
   ).toBe(true);
 });
 
-it("keeps the full capture sharp over a blurred backdrop without changing reference photos", async () => {
+it("keeps a local capture sharp over a solid backdrop without a second full-res blur decode", async () => {
   await mount();
-  const user = tree.root.findAllByType(Image).filter(node => node.props.source.uri === images[0].uri);
-  expect(user.map(node => [node.props.resizeMode, node.props.blurRadius])).toEqual([
-    ["cover", expect.any(Number)], ["contain", undefined],
+  const user = tree.root
+    .findAllByType(Image)
+    .filter((node) => node.props.source?.uri === images[0].uri);
+  // Local file:// captures use one contain decode; blur backdrop is solid fill.
+  expect(user.map((node) => [node.props.resizeMode, node.props.blurRadius])).toEqual([
+    ["contain", undefined],
   ]);
   const references = tree.root.findAllByType("CachedRemoteImage" as never);
   expect(references).toHaveLength(1);
   expect(references[0].props.resizeMode).toBe("cover");
+});
+
+it("keeps a remote capture sharp over a blurred backdrop without changing reference photos", async () => {
+  await act(async () => {
+    tree = create(
+      <CatalogueDetailCarousel
+        images={[
+          { ...images[0], uri: "https://cdn.example/capture.jpg" },
+          images[1],
+        ]}
+        figmaDesign
+      />
+    );
+  });
+  await layout(393);
+  const user = tree.root
+    .findAllByType(Image)
+    .filter(
+      (node) => node.props.source?.uri === "https://cdn.example/capture.jpg"
+    );
+  expect(
+    user.map((node) => [node.props.resizeMode, node.props.blurRadius])
+  ).toEqual([
+    ["cover", expect.any(Number)],
+    ["contain", undefined],
+  ]);
+  expect(tree.root.findAllByType("CachedRemoteImage" as never)).toHaveLength(1);
 });
 
 it("stops detail autoplay after touching the hero without resuming", async () => {

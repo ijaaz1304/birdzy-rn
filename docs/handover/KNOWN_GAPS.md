@@ -136,7 +136,7 @@ Product decisions recorded; FE implemented what did not need new design (60s + c
 
 Source fixes landed for hydration/guest/session gate, DiagnosisLoading cancel, menu Back, CameraMain entry, results-only Camera reset, post-auth skip for completed users, Complete Profile save, Home published-apps once-per-session, BirdDetails lazy overlays, MainTabs `history` back, Explore/Settings overlay dismiss (see CHANGELOG). Still open, owner unassigned:
 
-- BirdDetails is still a very large ScrollView; lazy overlays help first paint but section virtualization is not done.
+- BirdDetails is still a very large ScrollView; lazy overlays help first paint but section virtualization is not done. Local capture heroes no longer double-decode with blurRadius (solid backdrop as of 2026-12-08), but opening details over Top 5 on low-memory devices still needs device confirmation.
 - Home session-modal / BOTD / catalogue warm work on focus can still contend on low-end devices.
 - Device acceptance for the 2026-12-03 checklist in QA_AND_OPERATIONS is not run.
 

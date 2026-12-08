@@ -1,5 +1,11 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Top 5 → Bird Details open no longer double-decodes the capture
+
+- Opening Bird Details from photo Top 5 could kill the process (looks like the app “closing”) when Top 5 stayed mounted under a heavy details tree and the hero carousel decoded the full local capture twice (sharp + blurRadius).
+- Fix: local `file://` / `content://` / Photos capture slides use a solid dark backdrop plus one `contain` decode with Android `resizeMethod="resize"`; remote captures keep the blurred backdrop. CameraStack navigation omits the full `otherMatches` blob (results remain in `useIdentificationResultsStore`; Back still pops to the same Top 5).
+- Docs: FLOWS, KNOWN_GAPS. Validation: focused Jest photo carousel + possible-matches flows **2 suites / 16 tests passed**; handover doc checker passed. Device Top 5 → Details walkthrough not run; owner unassigned.
+
 ## 2026-12-08 — Selected area uses the neighborhood place line
 
 - The Explore “Current Location:” value and a tapped map area now use the same label: neighborhood, city, and region when the neighborhood is known (for example “Indiranagar, Bengaluru, Karnataka”). City and region remain when there is no neighborhood. Updated FLOWS.

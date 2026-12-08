@@ -358,6 +358,10 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                 : item.similarityScore
             )
           : undefined);
+      // Prefer the flattened card payload; nested `.match` duplicates the same
+      // species blob and inflates navigation state on open.
+      const initialMushroomData =
+        item?.match && typeof item.match === "object" ? item.match : item;
 
       if (returnTo?.tab === "Catalogue") {
         navigation.getParent()?.navigate("MainTabs", {
@@ -368,6 +372,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               birdId: String(id),
               mushroomId: String(id),
               source: "catalogue",
+              // Legacy cross-tab recovery only; CameraStack opens use goBack.
               otherMatches: matchesRef.current,
               fromOtherPossibleMatches: true,
               otherPossibleMatchesTitle: screenTitle,
@@ -378,12 +383,15 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         return;
       }
 
+      // Keep CameraStack params light: results already live in
+      // useIdentificationResultsStore, and Back pops to the same Top 5
+      // instance. Passing the full match list + nested blobs here has caused
+      // process kills when opening details over a large capture.
       navigation.navigate("BirdDetails", {
         birdId: String(id),
         mushroomId: String(id),
         source: "identification",
-        initialMushroomData: item.match ?? item,
-        otherMatches: matchesRef.current,
+        initialMushroomData,
         fromOtherPossibleMatches: true,
         otherPossibleMatchesTitle: screenTitle,
         identificationAccuracy: acc,

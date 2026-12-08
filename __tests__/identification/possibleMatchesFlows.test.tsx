@@ -158,7 +158,7 @@ afterEach(async () => {
   useIdentificationResultsStore.getState().clear();
   jest.clearAllMocks();
 });
-it("photo Top 5 shows five new cards and preserves capture/all matches in navigation", async () => {
+it("photo Top 5 shows five new cards and opens details with a light CameraStack payload", async () => {
   await mount({});
   expect(tree.root.findByType(FlatList).props.data).toHaveLength(5);
   const card = tree.root.findAllByType(TopFiveMatchCard)[0];
@@ -167,8 +167,17 @@ it("photo Top 5 shows five new cards and preserves capture/all matches in naviga
     "BirdDetails",
     expect.objectContaining({
       identificationImage: { uri: "file:///capture.jpg" },
-      otherMatches: matches,
+      fromOtherPossibleMatches: true,
+      source: "identification",
     })
+  );
+  const params = navigate.mock.calls.find(
+    (call) => call[0] === "BirdDetails"
+  )?.[1] as Record<string, unknown>;
+  // Match list stays in the identification store; omit it from nav state.
+  expect(params.otherMatches).toBeUndefined();
+  expect(useIdentificationResultsStore.getState().matches).toHaveLength(
+    matches.length
   );
   expect(tree.root.findAllByType("SoundMatchesFooter" as never)).toHaveLength(
     0
