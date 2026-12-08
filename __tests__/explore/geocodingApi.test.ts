@@ -7,7 +7,10 @@ jest.mock("../../src/utils/locationDebug", () => ({
   logLocation: jest.fn(),
   logLocationError: jest.fn(),
 }));
-import { searchAddressSuggestions } from "../../src/features/explore/utils/geocodingApi";
+import {
+  formatGeocodingLabel,
+  searchAddressSuggestions,
+} from "../../src/features/explore/utils/geocodingApi";
 const fetchMock = jest.fn();
 const originalFetch = global.fetch;
 let testTime = Date.now();
@@ -97,6 +100,23 @@ test("provider failures are surfaced instead of appearing as no matches", async 
     expect(pending).rejects.toThrow("Unable to search locations"),
     jest.advanceTimersByTimeAsync(10000),
   ]);
+});
+
+test("place labels include the neighborhood with the city and region", () => {
+  expect(
+    formatGeocodingLabel({
+      suburb: "Indiranagar",
+      city: "Bengaluru",
+      state: "Karnataka",
+      country: "India",
+    })
+  ).toBe("Indiranagar, Bengaluru, Karnataka");
+  expect(
+    formatGeocodingLabel({
+      city: "Bengaluru",
+      state: "Karnataka",
+    })
+  ).toBe("Bengaluru, Karnataka");
 });
 
 test("malformed provider responses are surfaced instead of appearing as no matches", async () => {

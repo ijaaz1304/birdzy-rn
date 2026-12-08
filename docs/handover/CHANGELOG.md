@@ -1,5 +1,20 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Selected area uses the neighborhood place line
+
+- The Explore “Current Location:” value and a tapped map area now use the same label: neighborhood, city, and region when the neighborhood is known (for example “Indiranagar, Bengaluru, Karnataka”). City and region remain when there is no neighborhood. Updated FLOWS.
+- Validation: Jest `__tests__/explore/geocodingApi.test.ts` passed (7 tests). Device reverse-geocode of a selected cluster was not run. Owner unassigned.
+
+## 2026-12-08 — Spotted Now and Year-round cards fill the row
+
+- Those tab grids stay two columns. Each card uses equal flex so a full row reaches the right edge, with a 12-point gap. A lone last card keeps a matching empty cell so it stays half width.
+- Updated this changelog only. Device grid check not run. Owner unassigned.
+
+## 2026-12-08 — Explore Spotted Now and Year-round follow the earlier map page
+
+- On the Explore map, Spotted Now and Year-round again use the list counts from `codex/explore-near-optimization` (`tabs.spottedNowCount` and `tabs.yearRoundCount`). Switching tabs reloads that seasonal list and leaves the place’s map in place. A selected map area no longer replaces those two counts.
+- List requests still send the active tab. The map request is no longer filtered to that tab’s species. Updated FLOWS and API_AND_DATA. Validation: Jest `__tests__/explore/explore.store.test.ts` passed (26 tests); handover doc checker passed. Device tab walkthrough not run. Owner unassigned.
+
 ## 2026-12-08 — Sync org and personal-mirror main
 
 - Merged `personal-mirror/main` into local `main` after the remotes diverged. Kept org Explore map behavior (auto-pagination, orange geographic selection, cluster count labels, search label-on-focus with ✕ clear, adaptive result grid). Took personal-mirror Home layout restores (identify/discovery/corner/wizard/tool cards, Other Apps grid, Explore Near You banner fixed height / no font scaling).

@@ -112,7 +112,7 @@ Explore screen layout (Figma 9376:267165):
 - Spotted Now / Year-round result cards keep a fixed grid column width so a short list (for example three cards) does not stretch the last card full width. Scrolling to the last cards (including under a map selection) automatically loads the next page; there is no manual “Load more” control.
 - Cards show the common name as the title and the scientific name underneath. The previous radius note under the location card was removed to match Figma. Partial membership copy under the map is not shown.
 - The search-bar target icon re-reads the device location, even after a searched place was chosen.
-  - The label first shows “Current Location”, then is replaced by the detected city (“City, Region”, e.g. “Bengaluru, Karnataka”), on the right of the “Current Location:” card and in the search bar.
+  - The label first shows “Current Location”, then is replaced by the detected place (“Area, City, Region” when a neighborhood is known, e.g. “Indiranagar, Bengaluru, Karnataka”; otherwise “City, Region”), on the right of the “Current Location:” card and in the search bar. A selected map area uses that same place line for the tapped area.
   - The city comes from `reverseGeocodeAddress`: geocode.maps.co when `GEOCODING_API_KEY` is set, otherwise Mapbox Geocoding v6 reverse.
   - If the lookup fails, the label stays “Current Location”.
 
@@ -271,7 +271,7 @@ Birdzy has an expanded selected-group preview and filtered Results, not Mushroom
 
 ## 2026-12-07 — Explore V1
 
-Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Map membership now follows the selected tab through existing list pages. Selected geographical bounds remain across tab-source changes rather than retaining only the originating tab’s species IDs. The Current Location row describes that context; selection/legend are orange in both themes.
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. As of 2026-12-08, Spotted Now and Year-round switch the nearby list and show that response’s two counts; the map stays on the selected place instead of being reduced to the active tab. Selected geographical bounds still filter the visible cards. The Current Location row describes that context; selection/legend are orange in both themes.
 
 Tapping the selected group deselects it; a different group replaces it. Tab changes retain geographical context, while camera gestures/cluster splits do not replace the grid. Taps no longer auto-zoom. Native clusters use the active tab dataset with point-count labels; selection is solid orange. V2 interaction guidance/directions are deferred. See CHANGELOG and the updated audit for validation/open native acceptance.
 

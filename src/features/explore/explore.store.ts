@@ -113,11 +113,10 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
   const refreshMap = async (
     body: ExploreNearYouRequestBody,
     force = false,
-    keep = false,
-    listSeed?: Promise<Result>
+    keep = false
   ) => {
-    const tab = get().activeTab;
-    const key = JSON.stringify([body, tab]);
+    // Spotted Now / Year-round change the list only. The map stays on the place.
+    const key = JSON.stringify(body);
     if (
       !force &&
       key === mapKey &&
@@ -141,12 +140,7 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
       });
       return;
     }
-    const pending = exploreService.fetchExploreMap(
-      body,
-      request.signal,
-      tab,
-      listSeed
-    );
+    const pending = exploreService.fetchExploreMap(body, request.signal);
     set({
       ...(keep ? {} : { geoJSON: EMPTY_EXPLORE_MAP }),
       isMapDataLoading: true,
@@ -210,8 +204,7 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
         error: null,
       });
       const map = mapBody();
-      if (map)
-        void refreshMap(map, false, false, Promise.resolve(cached.value));
+      if (map) void refreshMap(map);
       return;
     }
     const read = () =>
@@ -230,17 +223,12 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
       radius: body.radius,
     });
     const map = { ...body, ...state.filters };
-    if (delay === 0) void refreshMap(map, forceMap, false, pending!);
+    if (delay === 0) void refreshMap(map, forceMap);
     try {
       if (delay > 0) await waitForRequest(delay, request.signal);
       const resultPromise = pending ?? read();
       if (delay > 0)
-        void refreshMap(
-          { ...body, ...get().filters },
-          forceMap,
-          false,
-          resultPromise
-        );
+        void refreshMap({ ...body, ...get().filters }, forceMap);
       const result = await resultPromise;
       if (id !== generation || owner !== getAccountSessionVersion()) return;
       currentSnapshot = ++nextSnapshot;
@@ -300,16 +288,7 @@ export const useExploreStore = create<ExploreState>()((set, get) => {
       if (JSON.stringify(normalized) === JSON.stringify(get().filters)) return;
       set({ filters: normalized });
       const body = mapBody();
-      const state = get();
-      const seed =
-        state.pagination && state.tabs && !state.isLoading && fresh(queryAt)
-          ? Promise.resolve({
-              data: state.data,
-              pagination: state.pagination,
-              tabs: state.tabs,
-            })
-          : undefined;
-      if (body) await refreshMap(body, false, false, seed);
+      if (body) await refreshMap(body);
     },
     async retry() {
       if (failedPage) {

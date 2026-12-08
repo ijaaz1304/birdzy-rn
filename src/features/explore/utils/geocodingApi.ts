@@ -29,6 +29,10 @@ export interface GeocodeForwardResult {
 }
 
 type NominatimAddress = {
+  suburb?: string;
+  neighbourhood?: string;
+  city_district?: string;
+  quarter?: string;
   city?: string;
   town?: string;
   village?: string;
@@ -131,11 +135,30 @@ function parseCoordinate(value: string | number | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function joinPlaceParts(parts: Array<string | undefined>): string {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const part of parts) {
+    const value = part?.trim();
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(value);
+  }
+  return unique.join(", ");
+}
+
 export function formatGeocodingLabel(
   address?: NominatimAddress,
   displayName?: string
 ): string {
   if (address) {
+    const area =
+      address.suburb ||
+      address.neighbourhood ||
+      address.city_district ||
+      address.quarter;
     const city =
       address.city ||
       address.town ||
@@ -144,8 +167,8 @@ export function formatGeocodingLabel(
       address.county;
     const region = address.state || address.region;
     const country = address.country;
-
-    if (city && region) return `${city}, ${region}`;
+    const place = joinPlaceParts([area, city, region]);
+    if (place) return place;
     if (city && country) return `${city}, ${country}`;
     if (region && country) return `${region}, ${country}`;
     if (city) return city;
@@ -158,6 +181,7 @@ export function formatGeocodingLabel(
       .split(",")
       .map((part) => part.trim())
       .filter(Boolean);
+    if (parts.length >= 3) return parts.slice(0, 3).join(", ");
     if (parts.length >= 2) return `${parts[0]}, ${parts[1]}`;
     return parts[0] ?? displayName.trim();
   }
@@ -321,8 +345,9 @@ export async function geocodeAddress(
 
 /** Temporary Mapbox suggestions are used in-session only, never cached. */
 /**
- * Mapbox Geocoding v6 reverse lookup → "City, Region" (e.g. "Bengaluru, Karnataka").
- * Falls back to the feature name when the city/region context is missing.
+ * Mapbox Geocoding v6 reverse lookup → "Area, City, Region"
+ * (e.g. "Indiranagar, Bengaluru, Karnataka"). The area is omitted when the
+ * point has no neighborhood. Falls back to the feature name otherwise.
  */
 async function reverseMapboxCity(
   latitude: number,
@@ -333,7 +358,7 @@ async function reverseMapboxCity(
   const url = new URL("https://api.mapbox.com/search/geocode/v6/reverse");
   url.searchParams.set("longitude", String(longitude));
   url.searchParams.set("latitude", String(latitude));
-  url.searchParams.set("types", "place,locality,district,region");
+  url.searchParams.set("types", "neighborhood,locality,place,region");
   url.searchParams.set("limit", "1");
   url.searchParams.set("access_token", MAPBOX_ACCESS_TOKEN.trim());
   const data = (await fetchNominatim(url.toString(), signal, true)) as {
@@ -342,9 +367,9 @@ async function reverseMapboxCity(
         name?: string;
         feature_type?: string;
         context?: {
+          neighborhood?: { name?: string };
           place?: { name?: string };
           locality?: { name?: string };
-          district?: { name?: string };
           region?: { name?: string };
         };
       };
@@ -353,18 +378,20 @@ async function reverseMapboxCity(
   const properties = data?.features?.[0]?.properties;
   if (!properties) return "";
   const context = properties.context ?? {};
+  const area =
+    context.neighborhood?.name ||
+    (properties.feature_type === "neighborhood" ? properties.name : undefined) ||
+    context.locality?.name ||
+    (properties.feature_type === "locality" ? properties.name : undefined);
   const city =
     context.place?.name ||
-    (properties.feature_type === "place" ? properties.name : undefined) ||
-    context.locality?.name ||
-    context.district?.name ||
-    properties.name;
+    (properties.feature_type === "place" ? properties.name : undefined);
   const region =
     context.region?.name ||
     (properties.feature_type === "region" ? properties.name : undefined);
-  return [city, region !== city ? region : undefined]
-    .filter((part): part is string => !!part && !!part.trim())
-    .join(", ");
+  return (
+    joinPlaceParts([area, city, region]) || properties.name?.trim() || ""
+  );
 }
 
 async function searchMapbox(

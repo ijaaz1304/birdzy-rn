@@ -1,5 +1,3 @@
-import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
-import { useWindowDimensions } from "react-native";
 import { EXPLORE_COPY } from "../content/explore.strings";
 import React, { useCallback, useRef } from "react";
 import {
@@ -75,7 +73,11 @@ export const ExploreResultCard = React.memo(function ExploreResultCard({
       onPress={() => {
         if (!pendingRef.current) onPress(item.archetypeId);
       }}
-      style={cardWidth != null ? { width: cardWidth } : styles.card}
+      style={
+        cardWidth != null
+          ? { width: cardWidth, maxWidth: cardWidth, alignSelf: "flex-start" }
+          : styles.card
+      }
     />
   );
 });
@@ -92,14 +94,7 @@ export const ExploreResultList: React.FC<Props> = ({
   selectionActive,
   filtered = false,
 }) => {
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const gridColumns = getResponsiveGridColumns(windowWidth, fontScale);
   const theme = useTheme();
-  const listPadding = 40;
-  const columnGap = 12;
-  const cardWidth =
-    (windowWidth - listPadding - columnGap * Math.max(gridColumns - 1, 0)) /
-    gridColumns;
   const cardsRef = useRef(data);
   cardsRef.current = data;
   const onViewableItemsChanged = useRef(
@@ -116,25 +111,23 @@ export const ExploreResultList: React.FC<Props> = ({
     }
   ).current;
   const renderCard = useCallback(
-    ({ item }: { item: ExploreArchetypeCard }) => (
-      <ExploreResultCard
-        item={item}
-        onPress={onCardPress}
-        cardWidth={cardWidth}
-      />
+    ({ item, index }: { item: ExploreArchetypeCard; index: number }) => (
+      <>
+        <ExploreResultCard item={item} onPress={onCardPress} />
+        {index === data.length - 1 && data.length % 2 === 1 ? (
+          <View style={styles.cellFiller} />
+        ) : null}
+      </>
     ),
-    [onCardPress, cardWidth]
+    [data.length, onCardPress]
   );
   return (
     <FlatList
       data={data}
       onViewableItemsChanged={onViewableItemsChanged}
       keyExtractor={(item) => item.archetypeId}
-      numColumns={gridColumns}
-      key={`adaptive-grid-${gridColumns}`}
-      columnWrapperStyle={
-        gridColumns > 1 && data.length ? styles.columnWrapper : undefined
-      }
+      numColumns={2}
+      columnWrapperStyle={data.length ? styles.columnWrapper : undefined}
       contentContainerStyle={[
         styles.content,
         !data.length && styles.emptyContent,
@@ -191,11 +184,8 @@ export const ExploreResultList: React.FC<Props> = ({
 const styles = StyleSheet.create({
   // Figma: grid px20, starts 16 below the tabs (tab bar supplies the 16).
   content: { paddingHorizontal: 20, paddingTop: 0, paddingBottom: 24 },
-  columnWrapper: {
-    gap: 12,
-    marginBottom: 12,
-    justifyContent: "flex-start",
-  },
+  columnWrapper: { gap: 12, marginBottom: 12 },
+  cellFiller: { flex: 1 },
   emptyContent: { flexGrow: 1, justifyContent: "center", paddingTop: 40 },
   footerLoader: { paddingVertical: 16 },
   card: { flex: 1 },

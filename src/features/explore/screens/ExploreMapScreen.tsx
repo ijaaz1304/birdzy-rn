@@ -175,16 +175,6 @@ export const ExploreMapScreen: React.FC = () => {
     () => (!queryMatchesLocation ? [] : cardsForMapSelection(data, selection)),
     [data, selection, queryMatchesLocation]
   );
-  const areaCounts = useRef<{
-    key: string;
-    growingNow: number | null;
-    yearRound: number | null;
-  }>({ key: "", growingNow: null, yearRound: null });
-  const areaKey = JSON.stringify(selectedArea?.bounds ?? null);
-  if (areaCounts.current.key !== areaKey)
-    areaCounts.current = { key: areaKey, growingNow: null, yearRound: null };
-  if (selectedArea && !isMapDataLoading && geoJSON.membershipComplete !== false)
-    areaCounts.current[activeTab] = selection?.size ?? 0;
   const latitude = location?.latitude;
   const longitude = location?.longitude;
   const mapCenter = useMemo<[number, number] | undefined>(
@@ -492,16 +482,9 @@ export const ExploreMapScreen: React.FC = () => {
         activeTab={activeTab}
         horizontalMargin={20}
         counts={{
-          growingNow: selectedArea
-            ? areaCounts.current.growingNow
-            : tabs && queryMatchesLocation
-            ? tabs.spottedNowCount
-            : null,
-          yearRound: selectedArea
-            ? areaCounts.current.yearRound
-            : tabs && queryMatchesLocation
-            ? tabs.yearRoundCount
-            : null,
+          growingNow:
+            tabs && queryMatchesLocation ? tabs.spottedNowCount : null,
+          yearRound: tabs && queryMatchesLocation ? tabs.yearRoundCount : null,
         }}
         onSelect={(tab) => {
           void setTab(tab);
