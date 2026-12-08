@@ -98,8 +98,6 @@ export const ExploreMapScreen: React.FC = () => {
     mapDataError,
     retryMap,
     tabs,
-    pagination,
-    paginationStalled,
     isLoading,
     isLoadingMore,
     hasSearched,
@@ -552,9 +550,6 @@ export const ExploreMapScreen: React.FC = () => {
             error={queryMatchesLocation ? error : null}
             onRetry={retry}
             selectionActive={!!selectedBirdsLifeIds}
-            hasMore={
-              !paginationStalled && data.length < (pagination?.totalCount ?? 0)
-            }
             filtered={Object.keys(filters).length > 0}
             onEndReached={loadMore}
             onCardPress={(id) =>

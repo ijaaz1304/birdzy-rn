@@ -36,7 +36,6 @@ type Props = {
   onCardPress: (archetypeId: string) => void;
   onEndReached?: () => Promise<void>;
   selectionActive?: boolean;
-  hasMore?: boolean;
   /** Filters are applied, so the empty state suggests changing them. */
   filtered?: boolean;
 };
@@ -91,7 +90,6 @@ export const ExploreResultList: React.FC<Props> = ({
   onCardPress,
   onEndReached,
   selectionActive,
-  hasMore,
   filtered = false,
 }) => {
   const { width: windowWidth, fontScale } = useWindowDimensions();
@@ -173,9 +171,7 @@ export const ExploreResultList: React.FC<Props> = ({
         )
       }
       onEndReached={
-        selectionActive || error || isLoading || isLoadingMore
-          ? undefined
-          : onEndReached
+        error || isLoading || isLoadingMore ? undefined : onEndReached
       }
       onEndReachedThreshold={0.5}
       ListFooterComponent={
@@ -185,15 +181,6 @@ export const ExploreResultList: React.FC<Props> = ({
             style={styles.footerLoader}
             color={theme.colors.primary}
           />
-        ) : selectionActive && hasMore && !error ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={EXPLORE_COPY.loadSelection}
-            style={styles.message}
-            onPress={() => onEndReached?.()}
-          >
-            <Text color="primary">{EXPLORE_COPY.loadSelectionText}</Text>
-          </TouchableOpacity>
         ) : null
       }
       renderItem={renderCard}

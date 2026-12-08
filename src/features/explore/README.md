@@ -24,7 +24,7 @@ The React Native Mapbox dependency and both lockfiles are updated. Android inclu
 
 - `POST /core/archetypes/explore-near-you`: sends only `{ location: { lat, lng } }`; pagination and `growingNow` / `yearRound` tabs go in query parameters. The legacy wire name `growingNow` is displayed as **Spotted Now**, using `spottedNowCount` and `isSpottedNow` from the bird response.
 - `POST /core/archetypes/explore-map-geojson` (no body; bounds and filters in query parameters): always supplies explicit bounds. Filters apply to map activity, not the nearby list. Map activity spans all seasons and is independent of list pagination and tabs.
-- Map selections match species using `birdsLifeId`, never an observation ID. A selected group shows matching **loaded** birds; more pages can be loaded explicitly.
+- Map selections match species using `birdsLifeId`, never an observation ID. A selected group shows matching **loaded** birds; scrolling to the end of the list automatically loads the next page (same as the unselected Spotted Now / Year-round lists).
 - Map bounds handle the date line. Invalid coordinates are discarded; multi-value traits preserve OR semantics, including array-valued `birdType`. Map responses are clipped to the configured radius and duplicate observations are removed.
 - Search, map and card requests use cancellation and freshness checks. New locations and account cleanup invalidate pending work. Repeated or non-advancing pages stop pagination. Retry-After is preserved for bounded retry of read requests.
 - Explore's location stays separate from an in-progress identification. Manual search works without GPS permission; “Retry current location” can request access or open Settings.

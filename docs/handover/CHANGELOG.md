@@ -1,5 +1,10 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Explore auto-load next page on scroll end
+
+- Removed the manual “Load more results for this selection” footer. Explore result lists (including a selected map group) call `loadMore` automatically via FlatList `onEndReached` when the user scrolls near the end; a footer spinner still shows while the next page loads.
+- Docs: Explore README, FLOWS. Validation: `npm test -- __tests__/explore --runInBand` **25 suites / 145 tests passed**; handover doc checker passed. Device scroll pagination not run; owner unassigned.
+
 ## 2026-12-08 — Explore map UI polish
 
 - Removed the Explore header control that rendered as “?” (invalid Feather `refresh` icon).
