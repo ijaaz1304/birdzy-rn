@@ -1,9 +1,8 @@
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
-import { NavBackIcon, Text } from "../../../atoms";
+import { NavBackIcon } from "../../../atoms";
 import { UI_COLORS } from "../../../constants/colorConstants";
 import { HIT_SLOP } from "../../../constants/uiConstants";
-import { FONTS } from "../../../common/typography";
 import { useTheme } from "../../../hooks/useTheme";
 import { spacing } from "../../../design-system/spacing";
 import { WIZARD_QUESTION_COUNT } from "../stepByStep.constants";
@@ -14,16 +13,9 @@ const PROGRESS_DARK = { track: "#091421", fill: "#009DA7" } as const;
 type Props = {
   questionIndex: number;
   onBack: () => void;
-  onSkip: () => void;
-  skipLabel: string;
 };
 
-export function WizardProgressHeader({
-  questionIndex,
-  onBack,
-  onSkip,
-  skipLabel,
-}: Props) {
+export function WizardProgressHeader({ questionIndex, onBack }: Props) {
   const theme = useTheme();
   const isDark = theme.mode === "dark";
   const progress = Math.max(
@@ -58,11 +50,6 @@ export function WizardProgressHeader({
           ]}
         />
       </View>
-      <TouchableOpacity onPress={onSkip} hitSlop={HIT_SLOP.CLOSE}>
-        <Text style={[styles.skip, { color: theme.colors.textPrimary }]}>
-          {skipLabel}
-        </Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -86,11 +73,5 @@ const styles = StyleSheet.create({
   fill: {
     height: "100%",
     borderRadius: 8,
-  },
-  skip: {
-    fontFamily: FONTS.regular,
-    fontSize: 16,
-    lineHeight: 24,
-    letterSpacing: -0.16,
   },
 });

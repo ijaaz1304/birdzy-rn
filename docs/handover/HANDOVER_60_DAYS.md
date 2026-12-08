@@ -314,3 +314,11 @@ Validation: Five focused Jest suites passed (26 tests), including existing match
 - [x] Frontend V1 selection, geography, tab datasets, clustering and app-specific entry/filter/radius changes implemented on `main`; scoped checks recorded in CHANGELOG.
 - [ ] Owner unassigned: live tab/trait datasets, coincident-coordinate precision, both themes/presentations, native interactions and measured map performance. No build/app launch requested; device acceptance remains open.
 - [ ] V2 directions, inline filtering redesign, multi-selection/custom clustering and detailed guidance remain deferred.
+
+## 8 December identification acceptance
+
+- Source implementation and automated regression work: completed locally; see CHANGELOG for actual check results.
+- [ ] QA owner (unassigned): validate both themes on physical iOS/Android for Top 5 details crash, sound toggles, crop darkening/grips/playhead, two-denial Settings recovery, and Unknown → Try again → method → crop.
+- [ ] Product/design owner (unassigned): finalize the deferred Possible Matches See more design. Crop presets stay 9/18/27 seconds.
+- [ ] Firebase owner (unassigned): review/publish the new Remote Config parameters in each intended environment; no deployment performed.
+- [ ] Backend owner (unassigned): confirm gallery specimen links represent collection membership and plan authoritative per-mode quotas; local ledgers do not enforce limits across reinstall/devices.

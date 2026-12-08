@@ -258,3 +258,33 @@ it("does not charge a popup to premium users or a different account", async () =
   await quota.recordFailure("old-account-error", false, "account:previous");
   expect((await quota.get()).failures).toBe(0);
 });
+
+it("keeps mode ledgers independent and applies live configurable limits without erasing usage", async () => {
+  let limit = 10;
+  const sound = createScanAllowance({
+    getIdentity: () => identity,
+    readLegacyUsage: async () => 0,
+    namespace: "sound",
+    getLimit: () => limit,
+  });
+  const wizard = createScanAllowance({
+    getIdentity: () => identity,
+    readLegacyUsage: async () => 0,
+    namespace: "step",
+    getLimit: () => 10,
+  });
+  for (let i = 0; i < 10; i++) {
+    const start = await sound.begin(`sound-${i}`, false);
+    if (start.status !== "ready") throw Error(start.status);
+    await sound.complete(start.attempt, "success");
+  }
+  expect((await sound.begin("blocked", false)).status).toBe("blocked");
+  expect((await wizard.get()).remaining).toBe(10);
+  expect((await quota.get()).remaining).toBe(30);
+  limit = 20;
+  expect((await sound.get()).remaining).toBe(10);
+  limit = 5;
+  expect(await sound.get()).toMatchObject({ used: 10, remaining: 0 });
+  limit = 30;
+  expect((await sound.get()).remaining).toBe(20);
+});

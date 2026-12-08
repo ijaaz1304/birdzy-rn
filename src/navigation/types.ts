@@ -205,8 +205,9 @@ export type CameraStackParamList = {
     spectrogramColumns?: number[][];
     /** Library re-crop / Unknown re-identify — results Back returns here. */
     returnTo?: OtherPossibleMatchesReturnTo;
-    /** True when opened from Bird Sound Library (compulsory crop before analyze). */
+    /** True when opened from Bird Sound Library. */
     fromLibrary?: boolean;
+    previewOnly?: boolean;
   };
   IdentifyHub: undefined;
   OtherPossibleMatches: OtherPossibleMatchesScreenParams;
@@ -464,7 +465,11 @@ export type ExploreStackParamList = {
     | undefined;
   /** Filtered nearby birds; filters and location come from the Explore store. */
   ExploreFilterResults: undefined;
-  BirdDetails: { birdId?: string; /** @deprecated Prefer birdId */ mushroomId?: string; source: "explore" };
+  BirdDetails: {
+    birdId?: string;
+    /** @deprecated Prefer birdId */ mushroomId?: string;
+    source: "explore";
+  };
   BirdSounds: BirdSoundsScreenParams;
 };
 

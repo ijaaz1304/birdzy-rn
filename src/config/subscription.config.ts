@@ -136,7 +136,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "identification",
     title: "Get unlimited identifications - Go pro+",
     description:
-      "Free users get 30 photo and sound scans in total. Go Pro+ for unlimited identification.",
+      "You’ve reached your free photo identification limit. Go Pro+ for unlimited identification.",
     imageLight: "subscriptionPopupIconIdentification",
     imageDark: "subscriptionPopupIconIdentificationDark",
   },
@@ -190,7 +190,16 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
     iconKey: "soundIdentification",
     title: "Get unlimited sound identifications - Go pro+",
     description:
-      "Photo and sound identification share 30 free scans in total. Go Pro+ for unlimited identification.",
+      "You’ve reached your free sound identification limit. Go Pro+ for unlimited identification.",
+    imageLight: "subscriptionPopupIconSoundIdentification",
+    imageDark: "subscriptionPopupIconSoundIdentificationDark",
+  },
+  {
+    id: "stepByStep",
+    iconKey: "stepByStep",
+    title: "Get unlimited step-by-step identifications - Go pro+",
+    description:
+      "You’ve reached your free step-by-step identification limit. Go Pro+ for unlimited identification.",
     imageLight: "subscriptionPopupIconSoundIdentification",
     imageDark: "subscriptionPopupIconSoundIdentificationDark",
   },
@@ -198,6 +207,7 @@ export const SUBSCRIPTION_CAROUSEL_ITEMS = [
 
 export type LimitType =
   | "identification"
+  | "stepByStep"
   | "soundIdentification"
   | "collection"
   | "collectionAlt"

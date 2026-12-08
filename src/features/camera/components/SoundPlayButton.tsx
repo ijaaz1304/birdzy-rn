@@ -1,3 +1,5 @@
+import VolumeOff from "../../../assets/identification/figma/volume-off-light.svg";
+import VolumeHigh from "../../../assets/identification/figma/volume-high-light.svg";
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { SoundLibraryPlayIcon } from "../../../assets";
@@ -6,6 +8,7 @@ import { useTheme } from "../../../hooks/useTheme";
 
 type Props = {
   isPlaying: boolean;
+  volumeToggle?: boolean;
   onPress: () => void;
   size?: number;
   accessibilityLabel?: string;
@@ -13,6 +16,7 @@ type Props = {
 
 export function SoundPlayButton({
   isPlaying,
+  volumeToggle = false,
   onPress,
   size = 40,
   accessibilityLabel,
@@ -22,7 +26,10 @@ export function SoundPlayButton({
 
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={(event) => {
+        event?.stopPropagation();
+        onPress();
+      }}
       activeOpacity={0.85}
       hitSlop={HIT_SLOP.SMALL}
       style={[
@@ -31,7 +38,7 @@ export function SoundPlayButton({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: theme.colors.primaryCTA,
+          backgroundColor: volumeToggle ? "#FFFFFF" : theme.colors.primaryCTA,
           overflow: "hidden",
         },
       ]}
@@ -40,10 +47,20 @@ export function SoundPlayButton({
         accessibilityLabel ?? (isPlaying ? "Pause sound" : "Play sound")
       }
     >
-      {isPlaying ? (
+      {volumeToggle ? (
+        isPlaying ? (
+          <VolumeHigh />
+        ) : (
+          <VolumeOff />
+        )
+      ) : isPlaying ? (
         <View style={styles.pauseGlyph}>
-          <View style={[styles.pauseBar, { height: Math.round(size * 0.35) }]} />
-          <View style={[styles.pauseBar, { height: Math.round(size * 0.35) }]} />
+          <View
+            style={[styles.pauseBar, { height: Math.round(size * 0.35) }]}
+          />
+          <View
+            style={[styles.pauseBar, { height: Math.round(size * 0.35) }]}
+          />
         </View>
       ) : (
         <SoundLibraryPlayIcon

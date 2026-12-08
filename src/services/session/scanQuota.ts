@@ -1,3 +1,4 @@
+import { getRemoteConfig } from "../remoteConfig";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuthStore } from "../../features/auth/auth.store";
 import {
@@ -11,7 +12,7 @@ import {
   type ScanOutcome,
 } from "./scanAllowance";
 
-export const scanQuota = createScanAllowance({
+const identityOptions = {
   getIdentity: () => {
     const state = useAuthStore.getState();
     const user = state.user as {
@@ -35,18 +36,51 @@ export const scanQuota = createScanAllowance({
         !state.isAuthenticated,
     };
   },
+};
+
+export const scanQuota = createScanAllowance({
+  ...identityOptions,
+  getLimit: () => getRemoteConfig().freeUserDailyPhotoScanLimit,
   readLegacyUsage: async () => {
-    const [legacy, photo, sound] = await Promise.all([
+    const [legacy, photo] = await Promise.all([
       AsyncStorage.getItem("identificationUsageCount"),
       AsyncStorage.getItem("photoIdentificationUsageCount"),
-      AsyncStorage.getItem("soundIdentificationUsageCount"),
     ]);
     const count = (value: string | null) => Math.max(0, Number(value) || 0);
     // Legacy count mirrors photo usage; never charge it twice.
-    return Math.max(count(legacy), count(photo)) + count(sound);
+    return Math.max(count(legacy), count(photo));
   },
   chargeSuccessfulScans: true,
 });
+export const soundScanQuota = createScanAllowance({
+  ...identityOptions,
+  namespace: "sound",
+  getLimit: () => getRemoteConfig().freeUserDailySoundScanLimit,
+  readLegacyUsage: async () =>
+    Math.max(
+      0,
+      Number(await AsyncStorage.getItem("soundIdentificationUsageCount")) || 0
+    ),
+});
+export const stepScanQuota = createScanAllowance({
+  ...identityOptions,
+  namespace: "step",
+  getLimit: () => getRemoteConfig().freeUserStepByStepLimit,
+  readLegacyUsage: async () => 0,
+});
+export const beginSoundScanAttempt = (id = newScanAttemptId()) =>
+  soundScanQuota.begin(id, () =>
+    selectIsPremium(useSubscriptionStore.getState())
+  );
+export const completeSoundScanAttempt = (
+  attempt: ScanAttempt,
+  outcome: ScanOutcome
+) =>
+  soundScanQuota.complete(attempt, outcome, () =>
+    selectIsPremium(useSubscriptionStore.getState())
+  );
+export const cancelSoundScanAttempt = (attempt: ScanAttempt) =>
+  soundScanQuota.cancel(attempt);
 export const beginFreeScanAttempt = (id = newScanAttemptId()) =>
   scanQuota.begin(id, () => selectIsPremium(useSubscriptionStore.getState()));
 export const completeFreeScanAttempt = async (

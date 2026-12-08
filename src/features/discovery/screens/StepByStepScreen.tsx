@@ -133,6 +133,17 @@ export const StepByStepScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
+      if (route.params?.startFresh) {
+        useStepByStepStore.getState().resetAnswers();
+        setPhase("question");
+        setQuestionIndex(0);
+        setLocationSource(null);
+        navigation.setParams({
+          startFresh: undefined,
+          editQuestion: undefined,
+        });
+        return;
+      }
       const edit =
         route.params?.editQuestion ??
         useStepByStepStore.getState().editQuestion;
@@ -147,16 +158,6 @@ export const StepByStepScreen: React.FC = () => {
           navigation.setParams({ editQuestion: undefined });
         }
         return;
-      }
-      if (route.params?.startFresh) {
-        useStepByStepStore.getState().resetAnswers();
-        setPhase("intro");
-        setQuestionIndex(0);
-        setLocationSource(null);
-        navigation.setParams({
-          startFresh: undefined,
-          editQuestion: undefined,
-        });
       }
     }, [navigation, route.params?.editQuestion, route.params?.startFresh])
   );
@@ -224,13 +225,7 @@ export const StepByStepScreen: React.FC = () => {
       return;
     }
     setQuestionIndex((index) => index - 1);
-  }, [
-    cancelEditSession,
-    isEditSession,
-    navigation,
-    phase,
-    questionIndex,
-  ]);
+  }, [cancelEditSession, isEditSession, navigation, phase, questionIndex]);
 
   useBackHandler({
     onBackPress: () => {
@@ -493,8 +488,6 @@ export const StepByStepScreen: React.FC = () => {
             <WizardProgressHeader
               questionIndex={questionIndex}
               onBack={goBack}
-              onSkip={goNext}
-              skipLabel={strings.skip}
             />
             <ScrollView
               style={styles.scroll}

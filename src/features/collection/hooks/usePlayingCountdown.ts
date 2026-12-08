@@ -82,8 +82,10 @@ export function usePlaybackPlayhead(
     const unsubscribe = soundRecordingService.subscribePlayback((progress) => {
       if (!progress || progress.durationSec <= 0) return;
       if (uri && progress.uri !== uri) return;
-      position = progress.positionSec;
-      duration = progress.durationSec;
+      // Ignore delayed native ticks behind the locally interpolated playhead.
+      position = Math.max(position, progress.positionSec);
+      duration =
+        durationSec && durationSec > 0 ? durationSec : progress.durationSec;
       lastTick = Date.now();
       publish();
     });

@@ -1,12 +1,11 @@
 import { useUnsuccessfulScanPopup } from "../../../hooks/useUnsuccessfulScanPopup";
 import { newScanAttemptId } from "../../../services/session/scanAllowance";
 import {
-  beginFreeScanAttempt,
-  completeFreeScanAttempt,
-  cancelFreeScanAttempt,
+  beginSoundScanAttempt as beginFreeScanAttempt,
+  completeSoundScanAttempt as completeFreeScanAttempt,
+  cancelSoundScanAttempt as cancelFreeScanAttempt,
 } from "../../../services/session/scanQuota";
 import type { ScanAttempt } from "../../../services/session/scanAllowance";
-import { requestFreeScanLimitPrompt } from "../../../services/freeScanLimitPrompt";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { aiService } from "../../../services";
@@ -71,7 +70,12 @@ export function useSoundIdentificationFlow(
   const activeAttempt = useRef<ScanAttempt | null>(null);
   const failedAttemptId = useRef(newScanAttemptId());
   const lastInputRef = useRef<SoundIdentificationInput | null>(null);
-  useUnsuccessfulScanPopup(soundError !== null, failedAttemptId.current);
+  useUnsuccessfulScanPopup(
+    soundError !== null,
+    failedAttemptId.current,
+    undefined,
+    "sound"
+  );
   const startingRef = useRef(false);
   useEffect(
     () => () => {
@@ -177,17 +181,17 @@ export function useSoundIdentificationFlow(
             await stopIdentificationTrace("limit");
             if (!isStale()) {
               setIsAnalyzing(false);
-              requestFreeScanLimitPrompt();
+              setShowUpgradeSheet(true);
             }
             return;
           }
         }
 
         try {
-          const start = await beginFreeScanAttempt();
+          const start = await beginFreeScanAttempt(failedAttemptId.current);
           if (start.status !== "ready") {
             setIsAnalyzing(false);
-            if (start.status === "blocked") requestFreeScanLimitPrompt();
+            if (start.status === "blocked") setShowUpgradeSheet(true);
             return;
           }
           activeAttempt.current = start.attempt;

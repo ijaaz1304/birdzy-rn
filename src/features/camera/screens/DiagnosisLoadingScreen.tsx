@@ -1,3 +1,7 @@
+import {
+  soundScanQuota,
+  stepScanQuota,
+} from "../../../services/session/scanQuota";
 import { useUnsuccessfulScanPopup } from "../../../hooks/useUnsuccessfulScanPopup";
 import {
   beginFreeScanAttempt,
@@ -126,6 +130,11 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   } = route.params || ({} as CameraStackParamList["DiagnosisLoading"]);
   const isSoundMode = identifyMode === "sound" || !!audioUri;
   const isStepByStepMode = identifyMode === "stepByStep";
+  const modeQuota = isStepByStepMode
+    ? stepScanQuota
+    : isSoundMode
+    ? soundScanQuota
+    : null;
   const uploadImages =
     images?.length && images[0]?.uri ? images : image?.uri ? [image] : [];
   const previewImage = displayImage?.uri
@@ -148,7 +157,12 @@ export const DiagnosisLoadingScreen: React.FC = () => {
   const isMountedRef = useRef(true);
   /** Shared cancel flag: unmount, blur, Go Back, and limit/error exits. */
   const cancelledRef = useRef(false);
-  useUnsuccessfulScanPopup(showErrorModal || soundError !== null, route.key);
+  useUnsuccessfulScanPopup(
+    showErrorModal || soundError !== null,
+    route.key,
+    undefined,
+    isStepByStepMode ? "stepByStep" : isSoundMode ? "sound" : "photo"
+  );
 
   const cancelInFlightDiagnosis = useCallback(() => {
     cancelledRef.current = true;
@@ -185,7 +199,10 @@ export const DiagnosisLoadingScreen: React.FC = () => {
     setErrorModalMessage(undefined);
     if (isStepByStepMode) {
       cancelInFlightDiagnosis();
-      navigation.getParent()?.navigate("Home", { screen: "StepByStep" });
+      navigation.getParent()?.navigate("Home", {
+        screen: "StepByStep",
+        params: { startFresh: true },
+      });
       return;
     }
     leaveDiagnosis(isStepByStepMode);
@@ -293,7 +310,22 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         let navigated = false;
         let failureMessage: string | undefined;
         try {
+          const allowance = await stepScanQuota.begin(route.key, isPremium);
+          if (allowance.status !== "ready") {
+            if (allowance.status === "blocked") {
+              setShowUpgradeSheet(true);
+              navigated = true;
+            }
+            return;
+          }
+          scanAttempt = allowance.attempt;
           const possibleMatches = await fetchStepByStepMatches();
+          if (!isCancelled())
+            await stepScanQuota.complete(
+              scanAttempt,
+              possibleMatches.length ? "success" : "failure",
+              isPremium
+            );
           if (isCancelled()) return;
 
           if (possibleMatches.length === 0) {
@@ -320,8 +352,7 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         } catch (error) {
           console.error("Step-by-step diagnosis error:", error);
           void stopIdentificationTrace("failure");
-          failureMessage =
-            error instanceof Error ? error.message : undefined;
+          failureMessage = error instanceof Error ? error.message : undefined;
         } finally {
           if (!navigated && !isCancelled()) {
             showStepByStepFailure(failureMessage);
@@ -365,7 +396,9 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         }
       }
       try {
-        const start = await beginFreeScanAttempt(route.key);
+        const start = await (modeQuota
+          ? modeQuota.begin(route.key, isPremium)
+          : beginFreeScanAttempt(route.key));
         if (start.status !== "ready") {
           leaveDiagnosis(false);
           return;
@@ -422,15 +455,15 @@ export const DiagnosisLoadingScreen: React.FC = () => {
             result: "fail",
           });
           await stopIdentificationTrace("failure");
-          await completeFreeScanAttempt(scanAttempt, "failure");
+          await (modeQuota
+            ? modeQuota.complete(scanAttempt, "failure", isPremium)
+            : completeFreeScanAttempt(scanAttempt, "failure"));
           if (isCancelled()) return;
           if (isSoundMode && audioUri) {
-            useIdentificationResultsStore
-              .getState()
-              .setResults([], undefined, {
-                uploadedSoundUrls,
-                uploadedImageUrls,
-              });
+            useIdentificationResultsStore.getState().setResults([], undefined, {
+              uploadedSoundUrls,
+              uploadedImageUrls,
+            });
             resetCameraStackToResults(navigation, "SoundNoMatch", {
               returnTo: route.params?.returnTo,
               audioUri,
@@ -464,7 +497,9 @@ export const DiagnosisLoadingScreen: React.FC = () => {
 
         if (isCancelled()) return;
 
-        await completeFreeScanAttempt(scanAttempt, "success");
+        await (modeQuota
+          ? modeQuota.complete(scanAttempt, "success", isPremium)
+          : completeFreeScanAttempt(scanAttempt, "success"));
         if (isCancelled()) return;
         navigateToPossibleMatches(
           possibleMatches,
@@ -500,11 +535,13 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         if (!isCancelled()) showIdentifyFailure(error);
       })
       .finally(() => {
-        if (scanAttempt) cancelFreeScanAttempt(scanAttempt);
+        if (scanAttempt)
+          (modeQuota ?? { cancel: cancelFreeScanAttempt }).cancel(scanAttempt);
       });
     return () => {
       cancelledRef.current = true;
-      if (scanAttempt) cancelFreeScanAttempt(scanAttempt);
+      if (scanAttempt)
+        (modeQuota ?? { cancel: cancelFreeScanAttempt }).cancel(scanAttempt);
       isMountedRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per diagnosis entry
@@ -623,7 +660,13 @@ export const DiagnosisLoadingScreen: React.FC = () => {
           setShowUpgradeSheet(false);
           navigateToSubscriptionMain();
         }}
-        limitType={isSoundMode ? "soundIdentification" : "identification"}
+        limitType={
+          isStepByStepMode
+            ? "stepByStep"
+            : isSoundMode
+            ? "soundIdentification"
+            : "identification"
+        }
       />
 
       <NoBirdDetectedModal

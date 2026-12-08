@@ -147,7 +147,7 @@ export const CAMERA_STRINGS = {
     enableLocation: "Improve results by enabling location.",
     noLocation: "No location",
     cropBody:
-      "Crop your recording to 9s, 18s, or 27s so we can focus on the bird sound. The selected clip is required before identification.",
+      "Your recording is ready. If needed, crop the recording to focus on the bird sound and improve identification accuracy.",
     crop9s: "9s",
     crop18s: "18s",
     crop27s: "27s",

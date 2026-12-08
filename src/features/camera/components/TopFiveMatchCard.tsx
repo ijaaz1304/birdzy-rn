@@ -13,6 +13,7 @@ import StarDark from "../../../assets/identification/figma/star-dark.svg";
 
 type Props = {
   accessory?: React.ReactNode;
+  soundControl?: React.ReactNode;
   autoplayPaused?: boolean;
   name: string;
   scientificName?: string;
@@ -23,6 +24,7 @@ type Props = {
 };
 export function TopFiveMatchCard({
   accessory,
+  soundControl,
   autoplayPaused,
   name,
   scientificName,
@@ -45,12 +47,17 @@ export function TopFiveMatchCard({
         { backgroundColor: colors.surfacePrimary, borderColor: colors.border0 },
       ]}
     >
-      <TopMatchImageCarousel
-        imageUrls={imageUrls}
-        autoplayPaused={autoplayPaused}
-        name={name}
-        onPress={onPress}
-      />
+      <View>
+        <TopMatchImageCarousel
+          imageUrls={imageUrls}
+          autoplayPaused={autoplayPaused}
+          name={name}
+          onPress={onPress}
+        />
+        {soundControl ? (
+          <View style={styles.soundControl}>{soundControl}</View>
+        ) : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.names}>
           <Text style={[styles.name, { color: colors.textPrimary }]}>
@@ -68,7 +75,10 @@ export function TopFiveMatchCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`View details for ${name}`}
-          onPress={onPress}
+          onPress={(event) => {
+            event?.stopPropagation();
+            onPress();
+          }}
           style={[
             styles.details,
             { backgroundColor: isDark ? "#16B6B4" : "#785284" },
@@ -90,7 +100,7 @@ export function TopFiveMatchCard({
       </View>
       <Pressable
         onPress={(event) => {
-          event.stopPropagation();
+          event?.stopPropagation();
           onWishlistPress();
         }}
         accessibilityRole="button"
@@ -115,6 +125,7 @@ export function TopFiveMatchCard({
   );
 }
 const styles = StyleSheet.create({
+  soundControl: { position: "absolute", top: 4, left: 4 },
   card: {
     minHeight: 124,
     borderRadius: 12,

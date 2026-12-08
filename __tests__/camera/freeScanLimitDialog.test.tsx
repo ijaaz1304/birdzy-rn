@@ -87,7 +87,7 @@ it("shows the Figma copy and can reopen after Okay", async () => {
       .some(
         (node) =>
           node.props.children ===
-          "You’ve used all 30 free scans. For unlimited scans, Go Premium"
+          "You’ve used all 30 free photo identifications. For unlimited scans, Go Premium"
       )
   ).toBe(true);
   expect(

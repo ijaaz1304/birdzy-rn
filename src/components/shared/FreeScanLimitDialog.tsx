@@ -1,3 +1,4 @@
+import { getRemoteConfig } from "../../services/remoteConfig";
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import {
   InteractionManager,
@@ -109,8 +110,12 @@ export function FreeScanLimitDialog({ active, isPremium, onUpgrade }: Props) {
             <Text style={styles.title}>Free scan limit</Text>
             <Text style={styles.description}>
               {introduction
-                ? "Free users get 30 scans in total. For unlimited scans, Go Premium"
-                : "You’ve used all 30 free scans. For unlimited scans, Go Premium"}
+                ? `Free users get ${
+                    getRemoteConfig().freeUserDailyPhotoScanLimit
+                  } photo identifications in total. For unlimited scans, Go Premium`
+                : `You’ve used all ${
+                    getRemoteConfig().freeUserDailyPhotoScanLimit
+                  } free photo identifications. For unlimited scans, Go Premium`}
             </Text>
           </View>
           <Pressable

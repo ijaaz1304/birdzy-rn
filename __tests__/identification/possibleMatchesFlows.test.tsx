@@ -131,7 +131,7 @@ jest.mock("../../src/utils/shareUtils", () => ({ shareBird: jest.fn() }));
 jest.mock("react-native-vector-icons/MaterialIcons", () => "MaterialIcons");
 let tree: ReactTestRenderer;
 const navigate = jest.fn();
-const matches = Array.from({ length: 7 }, (_, index) => ({
+const matches = Array.from({ length: 17 }, (_, index) => ({
   id: `bird-${index}`,
   commonName: `Bird ${index}`,
   scientificName: `Scientific ${index}`,
@@ -176,6 +176,7 @@ it("photo Top 5 shows five new cards and opens details with a light CameraStack 
   )?.[1] as Record<string, unknown>;
   // Match list stays in the identification store; omit it from nav state.
   expect(params.otherMatches).toBeUndefined();
+  expect(params.initialMushroomData).toBeUndefined();
   expect(useIdentificationResultsStore.getState().matches).toHaveLength(
     matches.length
   );
@@ -186,23 +187,29 @@ it("photo Top 5 shows five new cards and opens details with a light CameraStack 
     0
   );
 });
-it("wizard Possible Matches uses new cards without truncating results or removing its not-found actions", async () => {
+it("wizard Possible Matches retains the full list and its actions", async () => {
   await mount({ fromStepByStep: true });
-  expect(tree.root.findByType(FlatList).props.data).toHaveLength(7);
+  expect(tree.root.findByType(FlatList).props.data).toHaveLength(matches.length);
   expect(tree.root.findAllByType(TopFiveMatchCard).length).toBeGreaterThan(0);
   const footer = tree.root.findByType("WizardAnswersFooter" as never);
   expect(footer.props.onReport).toEqual(expect.any(Function));
   expect(footer.props.onAddManually).toBeUndefined();
 });
-it("sound Possible Matches keeps save/report actions and omits per-card play under View Details", async () => {
+it("sound Possible Matches retains the full list, save/report actions, and photo sound toggles", async () => {
   await mount({ fromSound: true, audioUri: "file:///recording.m4a" });
-  expect(tree.root.findByType(FlatList).props.data).toHaveLength(7);
+  expect(tree.root.findByType(FlatList).props.data).toHaveLength(matches.length);
   expect(tree.root.findAllByType(TopFiveMatchCard).length).toBeGreaterThan(0);
   const footer = tree.root.findByType("SoundMatchesFooter" as never);
   expect(footer.props.onSave).toEqual(expect.any(Function));
   expect(footer.props.onReport).toEqual(expect.any(Function));
-  // Match cards no longer show a play control below View Details.
-  expect(tree.root.findAllByType("SoundPlayButton" as never)).toHaveLength(0);
+  // Sound controls sit on photos and preserve the details action.
+  expect(tree.root.findAllByType("SoundPlayButton" as never)).toHaveLength(5);
+  await act(async () =>
+    tree.root.findAllByType("SoundPlayButton" as never)[0].props.onPress()
+  );
+  expect(mockToggleSound).toHaveBeenCalledWith("bird-0", [
+    "https://example.com/0.mp3",
+  ]);
 });
 it.each([{ fromStepByStep: true }, { fromSound: true }])(
   "retains the existing pinned not-found section for short results %j",
@@ -266,8 +273,16 @@ it.each([
   [{}, false],
   [{ fromSound: true }, true],
   [{ fromStepByStep: true }, true],
-])("only photo Top 5 skips wishlist confirmation for route %j", async (params, expected) => {
-  await mount(params as object);
-  const { RemoveFromWishlistConfirmation } = require("../../src/components/RemoveFromWishlistConfirmation");
-  expect(tree.root.findByType(RemoveFromWishlistConfirmation).props.confirmationRequired).toBe(expected);
-});
+])(
+  "only photo Top 5 skips wishlist confirmation for route %j",
+  async (params, expected) => {
+    await mount(params as object);
+    const {
+      RemoveFromWishlistConfirmation,
+    } = require("../../src/components/RemoveFromWishlistConfirmation");
+    expect(
+      tree.root.findByType(RemoveFromWishlistConfirmation).props
+        .confirmationRequired
+    ).toBe(expected);
+  }
+);

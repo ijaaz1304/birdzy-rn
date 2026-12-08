@@ -59,9 +59,9 @@ Simulator/emulator mic behavior is not sufficient.
 
 - [ ] **60 s** recording — spectrogram smooth, no crash, stop works
 - [ ] **60 s** auto-stop or manual stop at cap — no crash, valid file
-- [ ] Crop required: Identify disabled / blocked without 9/18/27s chip; max identify window 27s
+- [ ] Crop editor: valid selected preset required; 9/18/27s presets retained; max identify window 27s; legacy 9s clips remain supported
 - [ ] During crop analyze: Back cancels analyze and stays on crop (does not jump to entry/results)
-- [ ] Library Unknown open / Crop: duration probe; block under 9s; open SoundCrop; re-crop of a 9s saved clip only offers 9s
+- [ ] Library Unknown opens preview without crop options; Try again opens method chooser and Sound opens crop. Crop menu opens editor directly. Duration probe blocks under 9s; a saved 9s clip retains a 9s preset.
 
 ### Environments
 

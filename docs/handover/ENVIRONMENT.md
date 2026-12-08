@@ -239,3 +239,12 @@ The Podfile post-install hook raises pod deployment targets below React Native's
 ## eMudhra native SDK pin — 2026-11-04
 
 The iOS Podfile selects the compatible Firebase 12.19 base and explicitly pins Firestore 12.19.3. This adds no environment variable or credential. See [the remediation guide](../firebase-emudhra.md) for the component-version distinction and native installation checks.
+
+## Identification Remote Config — 8 December 2026
+
+The existing Firebase loader/default registration now includes these numeric parameters (no environment variables or secrets were added):
+- `freeUserDailyPhotoScanLimit`: 30; lifetime photo quota despite the legacy daily name.
+- `freeUserDailySoundScanLimit`: 10; separate lifetime sound quota.
+- `freeUserStepByStepLimit`: 10; separate lifetime wizard quota.
+
+Defaults and the deployable `remoteconfig.template.json` are updated locally. Getters merge new defaults with existing cached values so a cache from an earlier version retains the new wizard default. No Firebase template was deployed. Existing combined v2 usage is conservatively retained against photo allowance; the sound ledger imports the legacy sound counter when available. New sound and wizard ledgers have separate storage namespaces and retain guest-to-account transfer behavior. Previously combined v2 usage cannot be reliably split by mode. Changing limits does not erase used counts. Cross-device/reinstall enforcement still requires an authoritative backend ledger.

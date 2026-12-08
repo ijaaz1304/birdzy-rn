@@ -55,3 +55,16 @@ Implementation reference: [src/features/explore/screens/ExploreMapScreen.tsx](..
 ## Definition of a product change being ready
 
 The expected user behavior, entry point, error/empty states, permission/premium rules, analytics impact and acceptance checks are written down. QA has evidence for the changed flow, and any open limitation has an owner and a follow-up date. A Figma frame alone is not a complete behavior specification.
+
+## Identification and recording updates — 8 December 2026
+
+Implemented source behavior (device acceptance remains open):
+- Top 5 cards have independent sound on/off controls over the photo and retain synchronized photo scrolling. Details taps stop event propagation and navigate with the species ID, without the nested match payload; the details screen fetches the species data.
+- Wizard/sound Possible Matches retain their complete fetched lists. The provisional 5 → 10 → 15 See more change is deferred at the user’s request.
+- Step-by-step has no Skip beside the progress bar, including editing. Try again from a failed wizard starts at question one with fresh answers.
+- Recording copy follows the supplied crop design. Unselected spectrogram regions are darkened; playback progress ignores delayed backwards player ticks. Crop presets remain 9/18/27 seconds, with a 27-second maximum, as requested.
+- Sound library membership uses a linked collection specimen ID: linked recordings are Identified; the rest are Unknown. Opening Unknown shows a recording preview without crop controls and a Try again CTA. Try again opens Choose a Method; Sound reveals the crop editor for that recording. The separate Crop menu still opens the editor directly.
+- Two native microphone denials (or native blocked status) select the existing Manage Settings recovery popup. Granting permission clears the persisted denial count.
+- Free lifetime allowances are separate: photo 30, sound 10, step-by-step 10 by default; Premium remains unlimited. Existing five-failure grace is retained independently per mode. Limit sheets retain their existing chrome with mode-specific copy. The existing Pro gates begin after the free Overview/Family content; no earlier gate was added.
+
+Design references: [Top 5](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=9976-62770), [recording crop](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10253-41495), [provisional possible matches](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10416-23847), [sound flow](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=8890-176470).

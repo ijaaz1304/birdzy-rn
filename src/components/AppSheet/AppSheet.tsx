@@ -387,6 +387,7 @@ const LIMIT_REACHED_HEIGHT_BY_TYPE: Record<LimitType, string> = {
   collectionAlt: "74%",
   identification: "60%",
   soundIdentification: "60%",
+  stepByStep: "60%",
   feed: "64%",
   birdOfDay: "70%",
   soundGallery: "64%",
@@ -578,6 +579,7 @@ function usesCompactLimitTitleStyle(limitType: LimitType): boolean {
     isCollectionLimitType(limitType) ||
     limitType === "identification" ||
     limitType === "soundIdentification" ||
+    limitType === "stepByStep" ||
     limitType === "birdOfDay"
   );
 }

@@ -3,8 +3,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export const FREE_SCAN_LIMIT = 30;
 export const FREE_FAILURE_GRACE = 5;
 export const SCAN_ALLOWANCE_STORAGE_PREFIX = "@scan-allowance:v2:";
-const LAST_IDENTITY_KEY = `${SCAN_ALLOWANCE_STORAGE_PREFIX}last-identity`;
-const LEGACY_OWNER_KEY = `${SCAN_ALLOWANCE_STORAGE_PREFIX}legacy-owner`;
 
 type Identity = {
   accountId?: string | null;
@@ -52,7 +50,20 @@ export function createScanAllowance(options: {
   readLegacyUsage: () => Promise<number>;
   /** Successful identifications cost one scan by default. */
   chargeSuccessfulScans?: boolean;
+  getLimit?: () => number;
+  namespace?: string;
 }) {
+  const limit = () => {
+    const value = options.getLimit?.() ?? FREE_SCAN_LIMIT;
+    return Number.isFinite(value)
+      ? Math.max(0, Math.floor(value))
+      : FREE_SCAN_LIMIT;
+  };
+  const storagePrefix = options.namespace
+    ? `${SCAN_ALLOWANCE_STORAGE_PREFIX}${options.namespace}:`
+    : SCAN_ALLOWANCE_STORAGE_PREFIX;
+  const lastIdentityKey = `${storagePrefix}last-identity`;
+  const legacyOwnerKey = `${storagePrefix}legacy-owner`;
   let queue: Promise<unknown> = Promise.resolve();
   const active = new Map<string, ScanAttempt>();
   const listeners = new Set<() => void>();
@@ -62,8 +73,7 @@ export function createScanAllowance(options: {
       return `account:${identity.accountId}`;
     return `guest:${identity.guestId || identity.accountId || "device"}`;
   };
-  const key = (scope: string) =>
-    `${SCAN_ALLOWANCE_STORAGE_PREFIX}${encodeURIComponent(scope)}`;
+  const key = (scope: string) => `${storagePrefix}${encodeURIComponent(scope)}`;
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const result = queue.then(work, work);
     queue = result.then(
@@ -95,7 +105,7 @@ export function createScanAllowance(options: {
       )
         throw new Error("Cannot read scan allowance. Please try again.");
       return {
-        used: Math.min(FREE_SCAN_LIMIT, count(parsed.used)),
+        used: count(parsed.used),
         failures: count(parsed.failures),
         completed: parsed.completed.filter(
           (id): id is string => typeof id === "string"
@@ -107,15 +117,12 @@ export function createScanAllowance(options: {
       };
     }
     const ledger = empty();
-    const owner = await AsyncStorage.getItem(LEGACY_OWNER_KEY);
+    const owner = await AsyncStorage.getItem(legacyOwnerKey);
     if (!owner || owner === scope) {
-      const legacy = Math.min(
-        FREE_SCAN_LIMIT,
-        count(await options.readLegacyUsage())
-      );
+      const legacy = count(await options.readLegacyUsage());
       if (legacy > 0) {
         // The legacy device counter has no account metadata: assign it once, never to every account.
-        await AsyncStorage.setItem(LEGACY_OWNER_KEY, scope);
+        await AsyncStorage.setItem(legacyOwnerKey, scope);
         ledger.used = legacy;
       }
     }
@@ -124,7 +131,7 @@ export function createScanAllowance(options: {
   };
   const resolve = async (): Promise<{ scope: string; identity: string }> => {
     const scope = scopeNow();
-    const previous = await AsyncStorage.getItem(LAST_IDENTITY_KEY);
+    const previous = await AsyncStorage.getItem(lastIdentityKey);
     if (
       scope.startsWith("account:") &&
       previous?.startsWith("guest:") &&
@@ -141,10 +148,7 @@ export function createScanAllowance(options: {
           Math.max(0, account.failures - FREE_FAILURE_GRACE);
         const marker = `guest-transfer:${previous}`;
         if (!account.completed.includes(marker)) {
-          account.used = Math.min(
-            FREE_SCAN_LIMIT,
-            account.used + guest.used + extraFailures
-          );
+          account.used = account.used + guest.used + extraFailures;
           account.failures += guest.failures;
           account.completed = [
             ...new Set([...account.completed, ...guest.completed, marker]),
@@ -160,7 +164,7 @@ export function createScanAllowance(options: {
     if (scopeNow() !== scope) return resolve();
     const identity = options.getIdentity();
     if (identity.accountId || identity.guestId)
-      await AsyncStorage.setItem(LAST_IDENTITY_KEY, scope);
+      await AsyncStorage.setItem(lastIdentityKey, scope);
     const ledger = await read(scope);
     // A promoted guest cannot evade that account's limit by re-entering the same guest identity.
     if (scopeNow() !== scope) return resolve();
@@ -176,7 +180,7 @@ export function createScanAllowance(options: {
     scope,
     used: ledger.used,
     failures: ledger.failures,
-    remaining: Math.max(0, FREE_SCAN_LIMIT - ledger.used),
+    remaining: Math.max(0, limit() - ledger.used),
   });
   const currentLedger = async (): Promise<{
     scope: string;
@@ -211,8 +215,7 @@ export function createScanAllowance(options: {
       serial(async () => {
         const { scope, identity, ledger } = await currentLedger();
         const isPremium = premiumValue(premium);
-        if (!isPremium && ledger.used >= FREE_SCAN_LIMIT)
-          return { status: "blocked" };
+        if (!isPremium && ledger.used >= limit()) return { status: "blocked" };
         if (active.has(scope) || ledger.completed.includes(id))
           return { status: "busy" };
         const attempt = { id, scope, identity, premium: isPremium };
@@ -233,14 +236,14 @@ export function createScanAllowance(options: {
             attempt.premium ||
             premiumValue(premiumNow) ||
             ledger.completed.includes(attempt.id) ||
-            ledger.used >= FREE_SCAN_LIMIT
+            ledger.used >= limit()
           )
             return display(attempt.scope, ledger);
           if (outcome === "success" && options.chargeSuccessfulScans === false)
             return display(attempt.scope, ledger);
           if (outcome === "failure") ledger.failures += 1;
           if (outcome === "success" || ledger.failures > FREE_FAILURE_GRACE)
-            ledger.used = Math.min(FREE_SCAN_LIMIT, ledger.used + 1);
+            ledger.used = Math.min(limit(), ledger.used + 1);
           ledger.completed.push(attempt.id);
           await write(attempt.scope, ledger);
           notify();
@@ -262,7 +265,7 @@ export function createScanAllowance(options: {
           identity !== expectedIdentity ||
           premiumValue(premiumNow) ||
           ledger.completed.includes(id) ||
-          ledger.used >= FREE_SCAN_LIMIT
+          ledger.used >= limit()
         ) {
           return display(scope, ledger);
         }

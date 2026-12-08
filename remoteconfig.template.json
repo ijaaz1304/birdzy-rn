@@ -375,6 +375,27 @@
         "value": "1"
       },
       "valueType": "NUMBER"
+    },
+    "freeUserDailyPhotoScanLimit": {
+      "defaultValue": {
+        "value": "30"
+      },
+      "valueType": "NUMBER",
+      "description": "Lifetime free identification allowance; premium is unlimited."
+    },
+    "freeUserDailySoundScanLimit": {
+      "defaultValue": {
+        "value": "10"
+      },
+      "valueType": "NUMBER",
+      "description": "Lifetime free identification allowance; premium is unlimited."
+    },
+    "freeUserStepByStepLimit": {
+      "defaultValue": {
+        "value": "10"
+      },
+      "valueType": "NUMBER",
+      "description": "Lifetime free identification allowance; premium is unlimited."
     }
   }
 }

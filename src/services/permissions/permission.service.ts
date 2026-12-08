@@ -1,3 +1,5 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+const MIC_DENIAL_KEY = "@microphone-permission-denials";
 /**
  * Permission Service
  * Unified permission handling for Camera, Location, Notifications, and Storage
@@ -428,11 +430,16 @@ export const checkLocationPermission = async (): Promise<PermissionResult> => {
 };
 
 const LOCATION_PERMISSION_SETTLE_ATTEMPTS = Platform.OS === "android" ? 8 : 4;
-const LOCATION_PERMISSION_SETTLE_DELAY_MS = Platform.OS === "android" ? 250 : 150;
+const LOCATION_PERMISSION_SETTLE_DELAY_MS =
+  Platform.OS === "android" ? 250 : 150;
 
 /** Android can briefly report "denied" right after the native allow dialog closes. */
 export const waitForLocationPermissionGranted = async (): Promise<boolean> => {
-  for (let attempt = 0; attempt < LOCATION_PERMISSION_SETTLE_ATTEMPTS; attempt++) {
+  for (
+    let attempt = 0;
+    attempt < LOCATION_PERMISSION_SETTLE_ATTEMPTS;
+    attempt++
+  ) {
     const permission = await checkLocationPermission();
     if (permission.granted) return true;
     if (attempt < LOCATION_PERMISSION_SETTLE_ATTEMPTS - 1) {
@@ -573,11 +580,10 @@ export const requestLocationPermission =
       return locationPermissionRequestInFlight;
     }
 
-    locationPermissionRequestInFlight = performLocationPermissionRequest().finally(
-      () => {
+    locationPermissionRequestInFlight =
+      performLocationPermissionRequest().finally(() => {
         locationPermissionRequestInFlight = null;
-      }
-    );
+      });
 
     return locationPermissionRequestInFlight;
   };
@@ -672,79 +678,91 @@ export const requestStoragePermission = async (): Promise<PermissionResult> => {
 /**
  * Check microphone permission status (sound identification).
  */
-export const checkMicrophonePermission = async (): Promise<PermissionResult> => {
-  try {
-    const permission = getPermissionConstant("microphone");
-    if (!permission || !check || !RESULTS) {
+export const checkMicrophonePermission =
+  async (): Promise<PermissionResult> => {
+    try {
+      const permission = getPermissionConstant("microphone");
+      if (!permission || !check || !RESULTS) {
+        return {
+          granted: false,
+          status: "not-determined",
+          canRequestAgain: true,
+          blocked: false,
+        };
+      }
+      const r = await check(permission);
+      const statusStr = String(r);
+      const granted =
+        statusStr === RESULTS.GRANTED ||
+        statusStr === RESULTS.LIMITED ||
+        statusStr === "granted" ||
+        statusStr === "limited";
+      const denials = Number(await AsyncStorage.getItem(MIC_DENIAL_KEY)) || 0;
+      if (granted) await AsyncStorage.removeItem(MIC_DENIAL_KEY);
+      const blocked =
+        !granted &&
+        (statusStr === RESULTS.BLOCKED ||
+          statusStr === "blocked" ||
+          denials >= 2);
+      return {
+        granted,
+        status: statusStr as PermissionStatus,
+        canRequestAgain: !blocked && !granted,
+        blocked,
+      };
+    } catch (error) {
+      console.error("Error checking microphone permission:", error);
       return {
         granted: false,
-        status: "not-determined",
-        canRequestAgain: true,
-        blocked: false,
+        status: "denied",
+        canRequestAgain: false,
+        blocked: true,
       };
     }
-    const r = await check(permission);
-    const statusStr = String(r);
-    const granted =
-      statusStr === RESULTS.GRANTED ||
-      statusStr === RESULTS.LIMITED ||
-      statusStr === "granted" ||
-      statusStr === "limited";
-    const blocked = statusStr === RESULTS.BLOCKED || statusStr === "blocked";
-    return {
-      granted,
-      status: statusStr as PermissionStatus,
-      canRequestAgain:
-        statusStr === RESULTS.DENIED ||
-        statusStr === RESULTS.UNAVAILABLE ||
-        statusStr === "denied",
-      blocked,
-    };
-  } catch (error) {
-    console.error("Error checking microphone permission:", error);
-    return {
-      granted: false,
-      status: "denied",
-      canRequestAgain: false,
-      blocked: true,
-    };
-  }
-};
+  };
 
 /**
  * Request microphone permission.
  */
-export const requestMicrophonePermission = async (): Promise<PermissionResult> => {
-  try {
-    const permission = getPermissionConstant("microphone");
-    if (!permission || !request || !RESULTS) {
-      return checkMicrophonePermission();
+export const requestMicrophonePermission =
+  async (): Promise<PermissionResult> => {
+    try {
+      const permission = getPermissionConstant("microphone");
+      if (!permission || !request || !RESULTS) {
+        return checkMicrophonePermission();
+      }
+      const r = await request(permission);
+      const statusStr = String(r);
+      const granted =
+        statusStr === RESULTS.GRANTED ||
+        statusStr === RESULTS.LIMITED ||
+        statusStr === "granted" ||
+        statusStr === "limited";
+      const denials = granted
+        ? 0
+        : (Number(await AsyncStorage.getItem(MIC_DENIAL_KEY)) || 0) + 1;
+      await AsyncStorage.setItem(MIC_DENIAL_KEY, String(denials));
+      const blocked =
+        !granted &&
+        (statusStr === RESULTS.BLOCKED ||
+          statusStr === "blocked" ||
+          denials >= 2);
+      return {
+        granted,
+        status: statusStr as PermissionStatus,
+        canRequestAgain: !blocked && !granted,
+        blocked,
+      };
+    } catch (error) {
+      console.error("Error requesting microphone permission:", error);
+      return {
+        granted: false,
+        status: "denied",
+        canRequestAgain: false,
+        blocked: true,
+      };
     }
-    const r = await request(permission);
-    const statusStr = String(r);
-    const granted =
-      statusStr === RESULTS.GRANTED ||
-      statusStr === RESULTS.LIMITED ||
-      statusStr === "granted" ||
-      statusStr === "limited";
-    const blocked = statusStr === RESULTS.BLOCKED || statusStr === "blocked";
-    return {
-      granted,
-      status: statusStr as PermissionStatus,
-      canRequestAgain:
-        statusStr === RESULTS.DENIED || statusStr === "denied",
-      blocked,
-    };
-  } catch (error) {
-    console.error("Error requesting microphone permission:", error);
-    return {
-      granted: false,
-      status: "denied",
-      canRequestAgain: false,
-      blocked: true,
-    };
-  }
-};
+  };
 
 /**
  * Unified permission check function

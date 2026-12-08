@@ -25,6 +25,7 @@ import { Discount50BottomSheet } from "../../../molecules/DiscountBottomSheet/Di
 const LIMITS: Record<LimitType, string> = {
   identification: "Photo identification",
   soundIdentification: "Sound identification",
+  stepByStep: "Step-by-step identification",
   collection: "Collection limit",
   collectionAlt: "Alternate collection limit",
   details: "Bird details",

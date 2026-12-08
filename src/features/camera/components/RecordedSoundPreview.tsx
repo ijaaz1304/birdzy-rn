@@ -17,15 +17,17 @@ import { FONTS } from "../../../common/typography";
 import { CAMERA_STRINGS } from "../../../config/strings/camera.strings";
 import { useIsDark, useTheme } from "../../../hooks/useTheme";
 import { formatSoundMmSs } from "../utils/soundCrop";
+import { LiveSpectrogramCropOverlay } from "./LiveSpectrogramCropOverlay";
 import { LiveSpectrogramView } from "./LiveSpectrogramView";
 import { SoundPlayButton } from "./SoundPlayButton";
 import { usePlaybackPlayhead } from "../../collection/hooks/usePlayingCountdown";
 
 const HANDLE_COLOR = "#F2546A";
-const TRACK_HEIGHT = 112;
+const TRACK_HEIGHT = 100;
 
 type Props = {
   columns: number[][];
+  selectionEnabled?: boolean;
   durationSec: number;
   windowSec: number;
   selectionStartSec: number;
@@ -40,6 +42,7 @@ const copy = CAMERA_STRINGS.sound;
 
 export function RecordedSoundPreview({
   columns,
+  selectionEnabled = true,
   durationSec,
   windowSec,
   selectionStartSec,
@@ -90,7 +93,7 @@ export function RecordedSoundPreview({
   ]);
 
   const pan = Gesture.Pan()
-    .enabled(!disabled && durationSec > windowSec + 0.05)
+    .enabled(selectionEnabled && !disabled && durationSec > windowSec + 0.05)
     .activeOffsetX([-12, 12])
     .onStart(() => {
       dragging.value = true;
@@ -154,24 +157,9 @@ export function RecordedSoundPreview({
   const showStartLabel = startLabelRatio > 0.12;
   const showEndLabel =
     endLabelRatio < 0.88 && endLabelRatio - startLabelRatio > 0.1;
-  const selectedLabel = copy.selectedWindow.replace(
-    "{seconds}",
-    String(Math.max(1, Math.round(windowSec)))
-  );
 
   return (
     <View style={[styles.block, isDark && styles.darkBlock]}>
-      {!isDark && (
-        <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-            {copy.recordedSound}
-          </Text>
-          <Text style={[styles.headerMeta, { color: colors.textSecondary }]}>
-            {selectedLabel}
-          </Text>
-        </View>
-      )}
-
       <View>
         <GestureDetector gesture={isDark ? Gesture.Race(pan, tap) : pan}>
           <View
@@ -214,6 +202,12 @@ export function RecordedSoundPreview({
               height={renderedTrackHeight}
               playheadCenter={false}
             />
+            {selectionEnabled && (
+              <LiveSpectrogramCropOverlay
+                startRatio={startRatio}
+                endRatio={endRatio}
+              />
+            )}
             {isPlaying && (
               <View
                 pointerEvents="none"
@@ -231,25 +225,7 @@ export function RecordedSoundPreview({
               </Animated.View>
             </Animated.View>
             */}
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.handle,
-                leftHandleStyle,
-                styles.leftHandle,
-                isDark && styles.darkLeftHandle,
-              ]}
-            />
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.handle,
-                rightHandleStyle,
-                styles.rightHandle,
-                isDark && styles.darkRightHandle,
-              ]}
-            />
-            {isDark && (
+            {isDark && selectionEnabled && (
               <>
                 <Animated.View
                   pointerEvents="none"

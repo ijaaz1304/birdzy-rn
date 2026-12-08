@@ -1,6 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   scanQuota,
+  soundScanQuota,
+  beginSoundScanAttempt,
+  completeSoundScanAttempt,
   beginFreeScanAttempt,
   completeFreeScanAttempt,
 } from "../src/services/session/scanQuota";
@@ -84,16 +87,22 @@ it("migrates photo and sound usage without counting the legacy photo mirror twic
   await AsyncStorage.setItem("identificationUsageCount", "4");
   await AsyncStorage.setItem("photoIdentificationUsageCount", "4");
   await AsyncStorage.setItem("soundIdentificationUsageCount", "3");
-  expect((await scanQuota.get()).used).toBe(7);
+  expect((await scanQuota.get()).used).toBe(4);
+  expect((await soundScanQuota.get()).used).toBe(3);
 });
 
-it("charges one attempt for a two-photo identification and shares the allowance with sound", async () => {
+it("charges one attempt for a two-photo identification and keeps sound separate", async () => {
   const first = await beginFreeScanAttempt("two-photo-request");
   if (first.status !== "ready") throw Error(first.status);
   await completeFreeScanAttempt(first.attempt, "success");
   await completeFreeScanAttempt(first.attempt, "success");
   expect((await scanQuota.get()).remaining).toBe(29);
-  expect((await success("sound-request")).remaining).toBe(28);
+  const sound = await beginSoundScanAttempt("sound-request");
+  if (sound.status !== "ready") throw Error(sound.status);
+  expect(
+    (await completeSoundScanAttempt(sound.attempt, "success")).remaining
+  ).toBe(9);
+  expect((await scanQuota.get()).remaining).toBe(29);
 });
 
 it("rechecks Premium when scan completion reads persisted usage", async () => {

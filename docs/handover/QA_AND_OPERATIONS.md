@@ -259,7 +259,7 @@ Open Identify by Sound from Home and the Identify chooser in Dark. Check the nig
 
 Record a clip longer than 27 seconds and inspect both the in-place crop phase and standalone SoundCrop route in Dark: whole recording initially selected, all available duration chips, 100-point spectrogram, red frame/grips, teal endpoint labels, real timestamp/location and sticky Identify CTA. Select 9/18/27 seconds; drag the fixed window to both ends and confirm bounds/labels. Tap the selected chip to restore full. Tap the spectrogram to preview/pause; verify taps do not move selection and drags do not accidentally trigger playback. Check screen-reader play/pause action, analyzing/disabled states and long/short clips with fewer available chips.
 
-Verify Identify always sends selected crop start/duration (9/18/27s, never omit crop / never >27s), and still handles no-bird/noise/limit states. Confirm real PCM spectrogram content for up to 60s recordings, safe areas and short/tablet layouts. Confirm both themes require a crop chip before Identify. Automated crop/finalization/timer tests do not establish physical-device gesture/audio acceptance.
+Verify Identify always sends selected crop start/duration (configured presets, never omit crop / never >27s), and still handles no-bird/noise/limit states. Confirm real PCM spectrogram content for up to 60s recordings, safe areas and short/tablet layouts. Confirm both themes require a crop chip before Identify. Automated crop/finalization/timer tests do not establish physical-device gesture/audio acceptance.
 
 
 ### Dark crop location-card follow-up — 20 November 2026
@@ -372,3 +372,9 @@ Actual automated validation is recorded in CHANGELOG. No Android device was atta
 ## 2026-12-07 — Explore V1 acceptance still open
 
 Verify both Home/Catalogue entries; custom location and loading; tap/tap-again/new-cluster selection; pan/zoom/split without grid changes; tab changes retaining the geographical area; new location clearing selection; clustering through 16/max zoom 18 and orange highlights in both themes. Check partial seasonal data and coincident points without assuming unique-species cluster numbers. Plant radius/filter decisions are app-specific. No apps were launched or native builds performed. Scoped checks are recorded in CHANGELOG; live/device/performance owner remains unassigned.
+
+## 8 December identification regression acceptance
+
+Physical-device checks still required: open details repeatedly from all Top 5 cards with large captures; confirm one navigation per tap and no native crash; toggle sounds without opening details or moving scroll position; confirm the full Possible Matches list; verify both themes, crop discarded-area darkness, handle geometry and continuous playhead; deny microphone twice, reopen and use Settings, then grant and return; exercise Unknown preview and all method choices; exhaust each free mode independently and verify Premium bypass. Test Remote Config limits and unchanged 9/18/27 presets in both environments after an approved deployment. Pro gating after Family is retained in source and requires device acceptance. No native build/device or visual comparison was run for this change.
+
+Automated validation for this update: 12 focused Jest suites / 75 tests passed; changed-source ESLint completed with no errors (warnings remain). Handover link/example validation and `git diff --check` passed. Final TypeScript result is recorded in CHANGELOG.

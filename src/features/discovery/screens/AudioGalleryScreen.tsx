@@ -120,8 +120,15 @@ export const AudioGalleryScreen: React.FC = () => {
     try {
       const data = await archetypeService.getGalleryAudio();
       if (requestId !== galleryRequestId.current) return;
-      setIdentified(data.identified.files ?? []);
-      setUnknown(data.unknown.files ?? []);
+      const files = [
+        ...new Map(
+          [...(data.identified.files ?? []), ...(data.unknown.files ?? [])].map(
+            (file) => [file.fileId, file]
+          )
+        ).values(),
+      ];
+      setIdentified(files.filter((file) => !!file.specimen?.specimenId));
+      setUnknown(files.filter((file) => !file.specimen?.specimenId));
     } catch (e) {
       if (requestId !== galleryRequestId.current) return;
       setError(e instanceof Error ? e.message : strings.loadError);
@@ -166,7 +173,7 @@ export const AudioGalleryScreen: React.FC = () => {
   };
 
   const openLibraryCrop = useCallback(
-    async (file: BirdGalleryAudioFile) => {
+    async (file: BirdGalleryAudioFile, previewOnly = false) => {
       if (!file.url?.trim() || cropping) return;
       setCardMenu(null);
       if (playingId === file.fileId) {
@@ -197,6 +204,7 @@ export const AudioGalleryScreen: React.FC = () => {
               durationSec: probed.durationSec,
               recordedAt,
               fromLibrary: true,
+              previewOnly,
               returnTo: { tab: "Home", screen: "AudioGallery" },
             },
           });
@@ -218,7 +226,7 @@ export const AudioGalleryScreen: React.FC = () => {
       return;
     }
     // Unknown: compulsory 9/18/27s crop before analyze (including re-crop of saved clips).
-    void openLibraryCrop(file);
+    void openLibraryCrop(file, true);
   };
 
   const editUnknown = (file: BirdGalleryAudioFile) => {

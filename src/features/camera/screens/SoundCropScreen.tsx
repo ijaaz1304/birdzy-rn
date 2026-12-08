@@ -34,6 +34,7 @@ export const SoundCropScreen: React.FC = () => {
     spectrogramColumns,
     returnTo,
     fromLibrary,
+    previewOnly,
   } = useRoute<ScreenRoute>().params;
 
   useEffect(() => {
@@ -85,6 +86,7 @@ export const SoundCropScreen: React.FC = () => {
       <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
         <SoundRecordingCropContent
           session={session}
+          previewOnly={previewOnly}
           navigation={navigation}
           onBack={handleBack}
           returnTo={returnTo}

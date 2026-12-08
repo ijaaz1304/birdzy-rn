@@ -1,3 +1,4 @@
+import { ChooseMethodPopup } from "../../../molecules/Modal/ChooseMethodPopup";
 import { useIsFocused } from "@react-navigation/native";
 import { useFreeScanPromptSurface } from "../../../hooks/useFreeScanPromptSurface";
 /**
@@ -40,8 +41,8 @@ import { useBackHandler } from "../../../utils/backHandler";
 import type { OtherPossibleMatchesReturnTo } from "../../../navigation/types";
 import {
   SOUND_CROP_DURATIONS,
-  clampSoundCropStart,
   defaultSoundCropChip,
+  clampSoundCropStart,
   formatSoundCropActionLabel,
   formatSoundStamp,
   isSoundCropChipAvailable,
@@ -59,6 +60,7 @@ type Nav = NativeStackNavigationProp<CameraStackParamList>;
 
 type Props = {
   session: SoundCropSession;
+  previewOnly?: boolean;
   navigation: Nav;
   onBack: () => void;
   onRetrySound?: () => void;
@@ -70,11 +72,14 @@ const copy = CAMERA_STRINGS.sound;
 
 export function SoundRecordingCropContent({
   session,
+  previewOnly = false,
   navigation,
   onBack,
   onRetrySound,
   returnTo,
 }: Props) {
+  const [showMethods, setShowMethods] = useState(false);
+  const [cropEnabled, setCropEnabled] = useState(!previewOnly);
   soundPerfRender("SoundRecordingCropContent");
   const { audioUri, durationSec, recordedAt } = session;
   useFreeScanPromptSurface(useIsFocused());
@@ -121,9 +126,7 @@ export function SoundRecordingCropContent({
     },
   });
 
-  const [chip, setChip] = useState<SoundCropDuration | null>(() =>
-    defaultSoundCropChip(durationSec)
-  );
+  const [chip, setChip] = useState<SoundCropDuration | null>(() => defaultSoundCropChip(durationSec));
   const [startSec, setStartSec] = useState(0);
 
   const windowSec = useMemo(() => {
@@ -204,11 +207,13 @@ export function SoundRecordingCropContent({
       void soundRecordingService.stopPlayback();
       return;
     }
-    const endSec = Math.min(durationSec, clampedStart + windowSec);
+    const endSec = cropEnabled
+      ? Math.min(durationSec, clampedStart + windowSec)
+      : durationSec;
     setPreviewing(true);
     void soundRecordingService
       .play(audioUri, {
-        startSec: clampedStart,
+        startSec: cropEnabled ? clampedStart : 0,
         endSec,
         onEnd: () => setPreviewing(false),
       })
@@ -247,62 +252,61 @@ export function SoundRecordingCropContent({
               {copy.recordedSound}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {copy.cropBody}
+              {cropEnabled
+                ? copy.cropBody
+                : "Listen to your recording. Try again to choose an identification method."}
             </Text>
-            {!isDark && (
-              <Text
-                style={[styles.noPhotoNote, { color: colors.textTertiary }]}
-              >
-                {copy.noPhotoRequired}
-              </Text>
-            )}
           </View>
 
-          <View style={styles.chips}>
-            {SOUND_CROP_DURATIONS.filter((item) =>
-              isSoundCropChipAvailable(item, durationSec)
-            ).map((item) => {
-              const selected = chip === item;
-              return (
-                <TouchableOpacity
-                  key={item}
-                  onPress={() => selectChip(item)}
-                  disabled={isAnalyzing}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: selected
-                        ? colors.primaryCTA
-                        : isDark
-                        ? "#B0B0B0"
-                        : colors.border0,
-                      backgroundColor: selected
-                        ? colors.primaryCTA
-                        : "transparent",
-                      opacity: isAnalyzing ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipLabel,
-                      {
-                        color: selected ? colors.onPrimary : colors.textPrimary,
-                      },
-                    ]}
-                  >
-                    {item}s
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
+          {cropEnabled && (
+            <View style={styles.chips}>
+              {SOUND_CROP_DURATIONS
+                .filter((item) => isSoundCropChipAvailable(item, durationSec))
+                .map((item) => {
+                  const selected = chip === item;
+                  return (
+                    <TouchableOpacity
+                      key={item}
+                      onPress={() => selectChip(item)}
+                      disabled={isAnalyzing}
+                      style={[
+                        styles.chip,
+                        {
+                          borderColor: selected
+                            ? colors.primaryCTA
+                            : isDark
+                            ? "#B0B0B0"
+                            : colors.border0,
+                          backgroundColor: selected
+                            ? colors.primaryCTA
+                            : "transparent",
+                          opacity: isAnalyzing ? 0.4 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipLabel,
+                          {
+                            color: selected
+                              ? colors.onPrimary
+                              : colors.textPrimary,
+                          },
+                        ]}
+                      >
+                        {item}s
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+            </View>
+          )}
           <RecordedSoundPreview
+            selectionEnabled={cropEnabled}
             audioUri={audioUri}
             columns={spectrogramColumns}
             durationSec={durationSec}
-            windowSec={windowSec}
+            windowSec={cropEnabled ? windowSec : durationSec}
             selectionStartSec={clampedStart}
             isPlaying={previewing}
             disabled={isAnalyzing}
@@ -382,22 +386,41 @@ export function SoundRecordingCropContent({
                 { backgroundColor: colors.primaryCTA },
                 !canIdentify && styles.ctaDisabled,
               ]}
-              onPress={goIdentify}
-              disabled={!canIdentify}
+              onPress={cropEnabled ? goIdentify : () => setShowMethods(true)}
+              disabled={cropEnabled && !canIdentify}
               activeOpacity={0.85}
             >
               <Text style={[styles.ctaLabel, { color: colors.onPrimary }]}>
-                {copy.identifyBird}
+                {cropEnabled ? copy.identifyBird : "Try again"}
               </Text>
             </TouchableOpacity>
           )}
-          {!isAnalyzing ? (
+          {!isAnalyzing && cropEnabled ? (
             <Text style={[styles.subCta, { color: colors.textSecondary }]}>
               {actionLabel}
             </Text>
           ) : null}
         </View>
       </ScrollView>
+      <ChooseMethodPopup
+        visible={showMethods}
+        onClose={() => setShowMethods(false)}
+        onSelectSound={() => {
+          setShowMethods(false);
+          setCropEnabled(true);
+        }}
+        onSelectPhoto={() => {
+          setShowMethods(false);
+          navigation.navigate("CameraMain");
+        }}
+        onSelectStepByStep={() => {
+          setShowMethods(false);
+          navigation.getParent()?.navigate("Home", {
+            screen: "StepByStep",
+            params: { startFresh: true },
+          });
+        }}
+      />
       <LimitReachedBottomSheet
         visible={showUpgradeSheet}
         onClose={closeUpgradeSheet}

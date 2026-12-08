@@ -108,6 +108,7 @@ const LIST_HORIZONTAL_PADDING = 20;
 
 function getMatchArchetypeId(item: any): string | null {
   const id =
+    item?.archetypeId ??
     item?.id ??
     item?._id ??
     item?.match?._id ??
@@ -347,8 +348,15 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
   });
 
   const navigateToMatchDetails = useCallback(
-    (item: any, index: number) => {
-      const id = item.id ?? item._id;
+    (item: any, _index: number) => {
+      const id = getMatchArchetypeId(item);
+      if (!id) {
+        showToast(
+          "Bird details are unavailable. Please try another match.",
+          "warning"
+        );
+        return;
+      }
       const acc =
         item.accuracy ??
         (item.similarityScore != null
@@ -360,8 +368,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           : undefined);
       // Prefer the flattened card payload; nested `.match` duplicates the same
       // species blob and inflates navigation state on open.
-      const initialMushroomData =
-        item?.match && typeof item.match === "object" ? item.match : item;
 
       if (returnTo?.tab === "Catalogue") {
         navigation.getParent()?.navigate("MainTabs", {
@@ -391,7 +397,6 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
         birdId: String(id),
         mushroomId: String(id),
         source: "identification",
-        initialMushroomData,
         fromOtherPossibleMatches: true,
         otherPossibleMatchesTitle: screenTitle,
         identificationAccuracy: acc,
@@ -417,6 +422,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       uploadedSoundUrls,
       audioUri,
       recordedAt,
+      showToast,
     ]
   );
 
@@ -658,6 +664,22 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       const archetypeId = getMatchArchetypeId(item);
       return (
         <TopFiveMatchCard
+          soundControl={
+            <SoundPlayButton
+              volumeToggle
+              size={32}
+              isPlaying={playingId === String(itemKey)}
+              accessibilityLabel={`${
+                playingId === String(itemKey) ? "Mute" : "Play"
+              } ${displayName} sound`}
+              onPress={() => {
+                void toggleSound(
+                  String(itemKey),
+                  item?.soundUrls ?? item?.match?.soundUrls ?? []
+                );
+              }}
+            />
+          }
           autoplayPaused={autoplayPaused}
           name={displayName}
           scientificName={scientific}
@@ -782,6 +804,22 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
       });
       return (
         <TopFiveMatchCard
+          soundControl={
+            <SoundPlayButton
+              volumeToggle
+              size={32}
+              isPlaying={playingId === String(itemKey)}
+              accessibilityLabel={`${
+                playingId === String(itemKey) ? "Mute" : "Play"
+              } ${displayName} sound`}
+              onPress={() => {
+                void toggleSound(
+                  String(itemKey),
+                  item?.soundUrls ?? item?.match?.soundUrls ?? []
+                );
+              }}
+            />
+          }
           autoplayPaused={autoplayPaused}
           name={displayName}
           scientificName={scientificName}
@@ -1067,7 +1105,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                 if (Math.abs(event.nativeEvent.velocity?.y ?? 0) < 0.1)
                   setAutoplayPaused(false);
               }}
-              initialNumToRender={isPhotoTopFive ? 5 : 4}
+              initialNumToRender={useNewMatchCards ? 5 : 4}
               maxToRenderPerBatch={3}
               windowSize={5}
               removeClippedSubviews={false}
@@ -1144,6 +1182,7 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
               ListFooterComponent={
                 fromStepByStep ? (
                   <>
+
                     <WizardSectionDivider />
                     <WizardAnswersFooter
                       rows={wizardAnswerRows}
@@ -1159,13 +1198,16 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
                     />
                   </>
                 ) : fromSound ? (
-                  <SoundMatchesFooter
-                    onSave={() => {
-                      void handleSaveRecording();
-                    }}
-                    onReport={() => setShowReportModal(true)}
-                    hideCantFind={pinCantFindFooter}
-                  />
+                  <>
+
+                    <SoundMatchesFooter
+                      onSave={() => {
+                        void handleSaveRecording();
+                      }}
+                      onReport={() => setShowReportModal(true)}
+                      hideCantFind={pinCantFindFooter}
+                    />
+                  </>
                 ) : isPhotoTopFive && matches.length > 0 ? (
                   <NoMatchFeedback
                     names={matches.slice(0, 5).map(getMatchDisplayName)}

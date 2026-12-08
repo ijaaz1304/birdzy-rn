@@ -1,5 +1,17 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Identification sound, permission, recovery and quota fixes
+
+- Added Figma sound on/off toggles over Top 5/match photos with independent touch handling. Details navigation validates species IDs, stops nested detail taps propagating, and omits match blobs; existing capture decode protection remains in place. Native crash reproduction/confirmation is still open.
+- Updated recorded-sound copy, removed the redundant light preview heading/no-photo note, darkened discarded crop audio, and prevented delayed playback ticks moving the travel line backwards. **Crop presets remain 9/18/27 seconds.**
+- Removed Skip from wizard progress in both new/edit sessions. Error Try again resets to question one, including when an edit flag was retained.
+- Sound library classifies collection-linked specimen recordings as Identified and the rest Unknown. Unknown opens a preview with no crop controls; Try again opens the method chooser and Sound reveals crop. Existing direct Crop action remains.
+- Two denied native microphone requests persist the Settings recovery state; granting access clears it. Separate configurable lifetime free allowances now default to photo 30, sound 10, wizard 10. Mode-specific limit copy uses existing sheet chrome. New config defaults merge with older cached config. No Firebase deployment performed.
+- **Possible Matches retains the full fetched list without See more**, per the final user instruction. The provisional five-at-a-time design is deferred. Existing Pro gates remain after Overview/Family.
+- Updated PRODUCT, FLOWS, ENVIRONMENT, API_AND_DATA, QA_AND_OPERATIONS, HANDOVER_60_DAYS, and the specialist sound device QA checklist; Figma references are in PRODUCT/FLOWS.
+- Validation: focused Jest **12 suites / 75 tests passed**, including full-list retention, photo sound controls/details payload, mode quota isolation/config changes, crop behavior, and two-denial microphone recovery. TypeScript `tsc --noEmit` passed. ESLint completed with zero errors (warnings remain). Handover checker passed (14 pages / 352 local links); `git diff --check` passed.
+- Not performed: native build, physical-device playback/visual comparison, reported crash walkthrough, backend collection-link acceptance, or Firebase publication. Product/design, QA, Firebase and backend acceptance owners remain unassigned in HANDOVER_60_DAYS.
+
 ## 2026-12-08 — Top 5 → Bird Details open no longer double-decodes the capture
 
 - Opening Bird Details from photo Top 5 could kill the process (looks like the app “closing”) when Top 5 stayed mounted under a heavy details tree and the hero carousel decoded the full local capture twice (sharp + blurRadius).

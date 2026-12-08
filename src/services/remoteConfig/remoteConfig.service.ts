@@ -64,10 +64,11 @@ interface RemoteConfigValues {
 
   // Limits
   freeUserDailyScanLimit: number;
-  /** Free user: max photo identifications per day. Falls back to freeUserDailyScanLimit. */
+  /** Lifetime free photo allowance. Legacy daily key retained for compatibility. */
   freeUserDailyPhotoScanLimit: number;
-  /** Free user: max sound identifications per day. Falls back to freeUserDailyScanLimit. */
+  /** Lifetime free sound allowance. Legacy daily key retained for compatibility. */
   freeUserDailySoundScanLimit: number;
+  freeUserStepByStepLimit: number;
   /** Free user: max feed posts per day. Default 1. */
   freeUserDailyFeedPostLimit: number;
 
@@ -189,9 +190,10 @@ const DEFAULT_CONFIG: RemoteConfigValues = {
   discountPopupCooldownHours: 24,
   versionCheckCooldownHours: 24,
   versionCheckSessionInterval: 5,
-  freeUserDailyScanLimit: 2,
-  freeUserDailyPhotoScanLimit: 2,
-  freeUserDailySoundScanLimit: 2,
+  freeUserDailyScanLimit: 30,
+  freeUserDailyPhotoScanLimit: 30,
+  freeUserDailySoundScanLimit: 10,
+  freeUserStepByStepLimit: 10,
   freeUserDailyFeedPostLimit: 1,
   purchaseValidationMaxAttempts: 5,
   purchaseValidationDelayMs: 3000,
@@ -377,6 +379,7 @@ export const initializeRemoteConfig = async (
       freeUserDailyScanLimit: DEFAULT_CONFIG.freeUserDailyScanLimit,
       freeUserDailyPhotoScanLimit: DEFAULT_CONFIG.freeUserDailyPhotoScanLimit,
       freeUserDailySoundScanLimit: DEFAULT_CONFIG.freeUserDailySoundScanLimit,
+      freeUserStepByStepLimit: DEFAULT_CONFIG.freeUserStepByStepLimit,
       freeUserDailyFeedPostLimit: DEFAULT_CONFIG.freeUserDailyFeedPostLimit,
       darkModeEnabled: DEFAULT_CONFIG.darkModeEnabled,
       theme_default: DEFAULT_CONFIG.theme_default,
@@ -710,6 +713,10 @@ const loadAndCacheConfig = async (): Promise<void> => {
         all.freeUserDailySoundScanLimit,
         DEFAULT_CONFIG.freeUserDailySoundScanLimit
       ),
+      freeUserStepByStepLimit: getNumberValue(
+        all.freeUserStepByStepLimit,
+        DEFAULT_CONFIG.freeUserStepByStepLimit
+      ),
       freeUserDailyFeedPostLimit: getNumberValue(
         all.freeUserDailyFeedPostLimit,
         DEFAULT_CONFIG.freeUserDailyFeedPostLimit
@@ -978,7 +985,7 @@ export const getRemoteConfig = (): RemoteConfigValues => {
     return { ...DEFAULT_CONFIG };
   }
 
-  return cachedConfig || { ...DEFAULT_CONFIG };
+  return { ...DEFAULT_CONFIG, ...cachedConfig };
 };
 
 /**

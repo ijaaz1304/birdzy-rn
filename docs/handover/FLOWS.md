@@ -77,7 +77,7 @@ From Home, tap Identify by sound. The microphone permission popup stays on the c
 
 **Identify back / cancel (2026-12-03):** DiagnosisLoading cancels in-flight analyze on blur, Android Back, and Go Back (no late replace onto results after leaving). Possible Matches and Sound No Match close the ⋯ menu on Android Back before navigating (same as Audio Library). Camera stack starts on `CameraMain` (legacy Gate no longer races Identify entry). Tab bar stays hidden on SoundNoMatch / Camera BirdDetails / crop / gate routes. Photo/sound/wizard results **reset** the Camera stack to a single results (or SoundNoMatch) route so Back leaves identify cleanly instead of reopening a stale camera.
 
-**Sound ID + library crop (2026-12-03 product decisions):** Live record window is **60s**; crop chips **9 / 18 / 27s** are compulsory before identify (max clip metadata **27s**). Back: entry leaves; recording → entry; crop → entry; **while analyzing, Back cancels analyze and stays on crop**. Library Unknown open and Crop menu probe duration, block under 9s, then open SoundCrop (re-crop of an already-cropped saved clip cannot go below 9s). Possible Matches / step-by-step “show more” UI still pending design.
+**Sound ID + library crop:** The 8 December implementation below supersedes the earlier compulsory 9/18/27-second crop and pending show-more notes.
 
 **Post-auth / tabs (2026-12-03):** Login/guest/sign-up for users who already finished post-auth slides land on MainTabs. Android Back on MainTabs uses tab history before exit; Explore map and Settings main dismiss their root overlay stacks. Complete Profile Continue saves optional profile fields before post-auth.
 
@@ -278,3 +278,16 @@ Tapping the selected group deselects it; a different group replaces it. Tab chan
 ## 2026-12-08 — Explore map UI polish
 
 Header refresh “?” removed. Cluster counts restored; selected marker solid orange with count. Selected Current Location value uses reverse-geocoded place name. Search focus shows ✕ instead of auto-clearing; ✕ dismisses. Grid cards keep equal column width with few results. Partial “tab species resolved” line removed. Device acceptance remains open.
+
+## Identification and recording updates — 8 December 2026
+
+Implemented source behavior (device acceptance remains open):
+- Top 5 cards have independent sound on/off controls over the photo and retain synchronized photo scrolling. Details taps stop event propagation and navigate with the species ID, without the nested match payload; the details screen fetches the species data.
+- Wizard/sound Possible Matches retain their complete fetched lists. The provisional 5 → 10 → 15 See more change is deferred at the user’s request.
+- Step-by-step has no Skip beside the progress bar, including editing. Try again from a failed wizard starts at question one with fresh answers.
+- Recording copy follows the supplied crop design. Unselected spectrogram regions are darkened; playback progress ignores delayed backwards player ticks. Crop presets remain 9/18/27 seconds, with a 27-second maximum, as requested.
+- Sound library membership uses a linked collection specimen ID: linked recordings are Identified; the rest are Unknown. Opening Unknown shows a recording preview without crop controls and a Try again CTA. Try again opens Choose a Method; Sound reveals the crop editor for that recording. The separate Crop menu still opens the editor directly.
+- Two native microphone denials (or native blocked status) select the existing Manage Settings recovery popup. Granting permission clears the persisted denial count.
+- Free lifetime allowances are separate: photo 30, sound 10, step-by-step 10 by default; Premium remains unlimited. Existing five-failure grace is retained independently per mode. Limit sheets retain their existing chrome with mode-specific copy. The existing Pro gates begin after the free Overview/Family content; no earlier gate was added.
+
+Design references: [Top 5](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=9976-62770), [recording crop](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10253-41495), [provisional possible matches](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10416-23847), [sound flow](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=8890-176470).
