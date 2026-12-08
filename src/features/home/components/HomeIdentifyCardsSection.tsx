@@ -1,4 +1,3 @@
-import { getResponsiveGridColumns } from "@/utils/responsiveLayout";
 import { AppImage } from "@/components/AppImage";
 import React from "react";
 import {
@@ -45,12 +44,11 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
   /** Figma 9375:212475 dark: surface-brand-1-accent #072C38 */
   const cardBg = isDark ? APP_COLORS.homeCardDark : "#EBE4EE";
   const titleColor = theme.colors.textPrimary;
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  const stacked = getResponsiveGridColumns(windowWidth, fontScale) === 1;
+  const { width: windowWidth } = useWindowDimensions();
   const isCompact = windowWidth < COMPACT_BREAKPOINT;
 
   return (
-    <View style={[styles.row, stacked && { flexDirection: "column" }]}>
+    <View style={styles.row}>
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={onSoundPress}
@@ -65,6 +63,7 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
           <AppText
             allowFontScaling={false}
             variant="body14"
+            numberOfLines={1}
             style={[styles.soundTitle, isCompact && styles.titleCompact]}
           >
             {strings.soundIdentify.title}
@@ -97,6 +96,7 @@ export const HomeIdentifyCardsSection: React.FC<Props> = ({
           <AppText
             allowFontScaling={false}
             variant="body14"
+            numberOfLines={1}
             style={[
               styles.cardTitle,
               isCompact && styles.titleCompact,
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   soundPanel: {
-    minHeight: 72,
+    height: 72,
     width: "100%",
     borderRadius: 8,
     overflow: "hidden",

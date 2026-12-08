@@ -1,5 +1,11 @@
 # Birdzy — handover change history
 
+## 2026-12-08 — Sync org and personal-mirror main
+
+- Merged `personal-mirror/main` into local `main` after the remotes diverged. Kept org Explore map behavior (auto-pagination, orange geographic selection, cluster count labels, search label-on-focus with ✕ clear, adaptive result grid). Took personal-mirror Home layout restores (identify/discovery/corner/wizard/tool cards, Other Apps grid, Explore Near You banner fixed height / no font scaling).
+- Docs: CHANGELOG, FLOWS (org Explore), DEVELOPMENT (Home layout). Reverted personal-only Explore Near Me doc claims that conflicted with org map behavior.
+- Validation: `python3 docs/handover/check_docs.py` OK; `npm test -- __tests__/explore __tests__/home/HomeExploreNearYouSection.test.tsx --runInBand` passed after restoring org Explore tests (25 explore suites + Home banner). Device acceptance not run; owner unassigned.
+
 ## 2026-12-08 — Explore auto-load next page on scroll end
 
 - Removed the manual “Load more results for this selection” footer. Explore result lists (including a selected map group) call `loadMore` automatically via FlatList `onEndReached` when the user scrolls near the end; a footer spinner still shows while the next page loads.
@@ -22,6 +28,18 @@
 - Bird Sound Library Unknown open/Crop menu now opens **SoundCrop** after duration probe (blocks &lt;9s). Results/No Match carry `returnTo: AudioGallery`.
 - Possible Matches / step-by-step “show more” UI left pending design (not implemented).
 - Docs: FLOWS, sound-recording-device-qa, KNOWN_GAPS, QA. Validation: focused Jest sound crop + library probe; `tsc --noEmit`. Device mic/library walkthrough not run; owner unassigned.
+
+## 2026-12-08 — Restore Home screen layout from explore-near-optimization
+
+- Restored the Home UI from `codex/explore-near-optimization`: identify cards, discovery cards, bird corner, wizard banner, tool cards, the Home greeting and Other Apps heading, and the Other Apps grid. Rows stay side by side at a fixed height, titles do not follow the system font scale, and Other Apps stays two columns.
+- Kept the later Home behavior on `main`: published apps still load once per session after interactions, and Bird of the Day still opens with `birdId` / `birdName` / `birdImage`. The removed “Add bird manually” string was not brought back.
+- Updated DEVELOPMENT. Validation: no Home layout unit tests exist; lints on the restored files were clean and the handover doc checker passed. Device visual check of Home was not run. Owner unassigned.
+
+## 2026-12-08 — Restore Explore Near You home banner layout
+
+- Restored `src/features/explore/components/HomeExploreNearYouSection.tsx` from `codex/explore-near-optimization` (`25db390`). Home and Catalogue still use this component. The banner is a fixed design height again, copy is absolutely centered, title/button/row text does not follow the system font scale, and the map art stays visible at large font scales. Entry points, button labels, and Explore map/location code on `main` are unchanged.
+- No flow, API, or environment change. FLOWS still describes the same banner copy and taps.
+- Validation: Jest `__tests__/home/HomeExploreNearYouSection.test.tsx` passed (4 tests). Device visual check of the Home and Catalogue banners was not run. Owner unassigned.
 
 ## 2026-12-03 — Flow audit follow-through (stack, perf, post-auth, profile)
 
