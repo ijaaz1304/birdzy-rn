@@ -68,8 +68,7 @@ const CLUSTER_CIRCLE = {
     40,
   ] as unknown as number,
   circleColor: EXPLORE_COLORS.sightingsFill,
-  // Opaque enough for white point-count labels to read on the fill.
-  circleOpacity: 0.85,
+  circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
@@ -84,20 +83,18 @@ const CLUSTER_TEXT = {
 const POINT_CIRCLE = {
   circleRadius: 10,
   circleColor: EXPLORE_COLORS.sightingsFill,
-  circleOpacity: 0.85,
+  circleOpacity: EXPLORE_COLORS.sightingsOpacity,
   circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.sightingsStroke,
 };
 /**
- * Solid orange selected marker drawn above the green cluster so the tapped
- * group reads as orange only (not a translucent orange halo with green inside).
- * Radius covers the largest cluster step used above.
+ * Selected cluster marker: fill rgba(114, 84, 129, 0.20), 1px #785284 stroke.
  */
 const SELECTED_CIRCLE = {
   circleRadius: 42,
   circleColor: EXPLORE_COLORS.selectedFill,
-  circleOpacity: 1,
-  circleStrokeWidth: 2,
+  circleOpacity: EXPLORE_COLORS.selectedOpacity,
+  circleStrokeWidth: 1,
   circleStrokeColor: EXPLORE_COLORS.selectedStroke,
 };
 const SELECTED_TEXT = {
@@ -216,6 +213,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
     pointCount: number;
   } | null>(null);
   const selectedKey = useRef<string | null>(null);
+  const selectedZoomRef = useRef<number | null>(null);
   const selectionGeneration = useRef(0);
   const selectionCallback = useRef(onSelectionChange);
   selectionCallback.current = onSelectionChange;
@@ -286,6 +284,7 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
         return;
       }
       selectedKey.current = key;
+      selectedZoomRef.current = savedCamera.current.zoomLevel;
       const coordinates: number[][] = [];
       const generation = ++selectionGeneration.current;
       const tappedSource = source.current;
@@ -373,7 +372,15 @@ export const ExploreMapView: React.FC<ExploreMapViewProps> = ({
           onCameraChanged={saveCamera}
           onMapIdle={(state) => {
             saveCamera(state);
-            setZoom(state.properties.zoom);
+            const nextZoom = state.properties.zoom;
+            setZoom(nextZoom);
+            if (
+              selectedZoomRef.current != null &&
+              Math.abs(nextZoom - selectedZoomRef.current) >= 0.75
+            ) {
+              selectedZoomRef.current = null;
+              clearSelection();
+            }
           }}
         >
           <Camera

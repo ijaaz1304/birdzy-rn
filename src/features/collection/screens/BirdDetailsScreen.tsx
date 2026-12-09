@@ -191,7 +191,11 @@ import { Radius } from "../../../design";
 import { spacing } from "../../../design-system/spacing";
 
 import { APP_COLORS } from "../../../config/colors";
-import { FIGMA_TOKENS } from "../../../design-system/colors/figmaTokens";
+import {
+  FIGMA_TOKENS,
+  SEMANTIC_DARK,
+  SEMANTIC_LIGHT,
+} from "../../../design-system/colors/figmaTokens";
 
 /** Figma: Surface-brand 2 Accent — rgba(199, 99, 12, 0.16); radius/m 12px */
 const RATE_MATCH_CARD_BG = FIGMA_TOKENS.surface.brand2Accent;
@@ -1982,7 +1986,9 @@ export const BirdDetailsScreen: React.FC = () => {
             styles.rateMatchSection,
             {
               borderRadius: RATE_MATCH_CARD_RADIUS,
-              backgroundColor: colors.surfaceSecondary,
+              backgroundColor: isDark
+                ? SEMANTIC_DARK.surface.brand1Accent
+                : SEMANTIC_LIGHT.surface.brand1Accent,
               width: RATE_MATCH_CARD_WIDTH,
               alignSelf: "stretch",
             },

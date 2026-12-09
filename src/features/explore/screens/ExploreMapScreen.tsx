@@ -160,7 +160,9 @@ export const ExploreMapScreen: React.FC = () => {
     searchedLocation?.lng === location.longitude;
   const selection = useMemo(
     () =>
-      selectedArea
+      selectedBirdsLifeIds
+        ? new Set(selectedBirdsLifeIds)
+        : selectedArea
         ? new Set(
             geoJSON.features
               .filter((feature) =>
@@ -169,7 +171,7 @@ export const ExploreMapScreen: React.FC = () => {
               .map((feature) => feature.properties.birdsLifeId)
           )
         : null,
-    [geoJSON, selectedArea]
+    [geoJSON, selectedArea, selectedBirdsLifeIds]
   );
   const displayedData = useMemo(
     () => (!queryMatchesLocation ? [] : cardsForMapSelection(data, selection)),
@@ -418,13 +420,13 @@ export const ExploreMapScreen: React.FC = () => {
             </Text>
           </View>
         )}
-        {queryMatchesLocation && isMapDataLoading && (
+        {queryMatchesLocation && isMapDataLoading && data.length === 0 && (
           <ActivityIndicator
             accessibilityLabel={EXPLORE_COPY.loadingActivity}
             color={theme.colors.primary}
           />
         )}
-        {queryMatchesLocation && mapDataError && (
+        {queryMatchesLocation && mapDataError && data.length === 0 && (
           <View style={styles.mapDataError}>
             <Text accessibilityRole="alert" color="error">
               {mapDataError}

@@ -41,6 +41,7 @@ type Props = {
   onBack: () => void;
   onRemove: (index: number) => void;
   onAddAnother: () => void;
+  onRetake?: () => void;
   onIdentify: () => void;
 };
 
@@ -52,6 +53,7 @@ export function CapturePhotoReview({
   onBack,
   onRemove,
   onAddAnother,
+  onRetake,
   onIdentify,
 }: Props) {
   const dark = useIsDark();
@@ -215,9 +217,9 @@ export function CapturePhotoReview({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add Another Photo"
+            accessibilityLabel={twoUp ? "Retake photos" : "Add Another Photo"}
             disabled={busy}
-            onPress={onAddAnother}
+            onPress={twoUp ? (onRetake ?? onBack) : onAddAnother}
             style={[
               styles.action,
               {
@@ -227,10 +229,8 @@ export function CapturePhotoReview({
               },
             ]}
           >
-            <Text
-              style={[styles.label, { color: dark ? "#FFFFFF" : "#111111" }]}
-            >
-              Add Another Photo
+            <Text style={[styles.label, { color: "#111111" }]}>
+              {twoUp ? "Retake photos" : "Add Another Photo"}
             </Text>
           </Pressable>
           <Pressable

@@ -6,6 +6,26 @@
 - Validation: focused crop host, geometry and request suites passed: 3 suites / 25 tests, including a measured iOS stage and native export-bounds regression. Targeted component ESLint completed with no errors (existing inline-style warnings). Native simulator/device visual acceptance and signed builds were not run.
 - Updated flow, QA and handover acceptance notes. Physical-device acceptance owner remains unassigned.
 
+## 2026-12-09 — Fix Camera 2-photo review/back loop, mic button, 30-scans badge, release ProGuard audio rules, Rate this Match color, and Explore Map cluster/sound/loader issues
+
+- **Camera & 2-photo review (`CapturePhotoReview.tsx`, `CameraScreen.tsx`):**
+  - Show `"Retake photos"` instead of `"Add Another Photo"` when 2 photos are selected (`twoUp`), clearing selected photos and returning to Camera; fixed white-on-white button text in dark mode.
+  - Fixed Back navigation infinite loop between 2-photo review and Camera by clearing `selectedImages` and `isAddingAnotherPhoto` on `CapturePhotoReview`'s `onBack`.
+  - Removed the top-right microphone icon button from `CameraScreen`.
+  - Always show `CameraScanCountBadge` (30 scans circle) for free users (`!isPremium`) on the camera screen.
+- **Release Android audio playback (`android/app/proguard-rules.pro`):**
+  - Added ProGuard/R8 `-keep` rules for `com.margelo.nitro.**` and `com.imxiqi.rnliveaudiostream.**` so `react-native-audio-recorder-player` and live PCM capture are not stripped in release builds.
+- **Bird Details (`BirdDetailsScreen.tsx`):**
+  - Updated Rate this Match card background to `SEMANTIC_LIGHT.surface.brand1Accent` / `SEMANTIC_DARK.surface.brand1Accent`.
+- **Explore Map (`explore.colors.ts`, `ExploreResultList.tsx`, `ExploreMapView.nativeMap.tsx`, `ExploreMapScreen.tsx`):**
+  - Updated selected cluster & map outline colors from orange (`#C7630C`/`#F7B23A`) to Birdzy brand colors (`#785284` light / `#16B6B4` dark).
+  - Wired `useCatalogueCardSound` into `ExploreResultList` / `ExploreResultCard` so Sound on/off icons appear and play on Spotted Now and Year-round cards.
+  - Cleared stale cluster selection when map zoom level changes by >= 0.75 so zoomed-in clusters do not keep showing an outdated count (`30` → `1`).
+  - Hid redundant `isMapDataLoading` spinner and `mapDataError` ("No internet connection") banner once bird data has already loaded (`data.length > 0`).
+  - Used `selectedBirdsLifeIds` (exact cluster leaves) when filtering `displayedData` for Spotted Now / Year-round after selecting a cluster.
+- Docs: Updated this changelog.
+- Validation: `npx tsc --noEmit` and `python3 docs/handover/check_docs.py` run. Physical-device release build verification not run; owner unassigned.
+
 ## 2026-12-09 — Fix Step-by-Step location/reset/Update CTA, remote audio playback, Bird Details meatball menu, Rate this Match card, and Sound back navigation
 
 - **Step-by-Step (`StepByStepScreen.tsx`, `home.strings.ts`):**

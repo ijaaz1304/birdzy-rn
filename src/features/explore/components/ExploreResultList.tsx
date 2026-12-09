@@ -17,6 +17,7 @@ import { useTheme } from "../../../hooks/useTheme";
 import { ExploreFastPhoto } from "./ExploreFastPhoto";
 import { prefetchExplorePhotos } from "../services/exploreImages";
 import { useExploreWishlist } from "../useExploreWishlist";
+import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
 
 export const EXPLORE_LIST_WINDOW = {
   initialNumToRender: 3,
@@ -43,14 +44,21 @@ export const ExploreResultCard = React.memo(function ExploreResultCard({
   item,
   onPress,
   cardWidth,
+  soundPlaying = false,
+  onSoundPress,
 }: {
   item: ExploreArchetypeCard;
   onPress: (id: string) => void;
   /** Fixed grid width so a lone last-row card does not stretch full width. */
   cardWidth?: number;
+  soundPlaying?: boolean;
+  onSoundPress?: () => void;
 }) {
   const { starred, pending, pendingRef, toggle } = useExploreWishlist(item);
   const commonName = item.commonName?.trim();
+  const hasSound = Boolean(
+    item.soundUrls?.some((u) => typeof u === "string" && u.trim().length > 0)
+  );
   return (
     <AppCard
       imageUrls={item.defaultImageUrl ? [item.defaultImageUrl] : item.imageUrls}
@@ -68,7 +76,9 @@ export const ExploreResultCard = React.memo(function ExploreResultCard({
       enableImageCarousel={false}
       starred={starred}
       starDisabled={pending}
-      hasSound={false}
+      hasSound={hasSound}
+      soundPlaying={soundPlaying}
+      onSoundPress={hasSound ? onSoundPress : undefined}
       onStarPress={toggle}
       onPress={() => {
         if (!pendingRef.current) onPress(item.archetypeId);
@@ -110,20 +120,29 @@ export const ExploreResultList: React.FC<Props> = ({
       );
     }
   ).current;
+  const { playingId, toggleSound } = useCatalogueCardSound();
   const renderCard = useCallback(
     ({ item, index }: { item: ExploreArchetypeCard; index: number }) => (
       <>
-        <ExploreResultCard item={item} onPress={onCardPress} />
+        <ExploreResultCard
+          item={item}
+          onPress={onCardPress}
+          soundPlaying={playingId === item.archetypeId}
+          onSoundPress={() =>
+            void toggleSound(item.archetypeId, item.soundUrls)
+          }
+        />
         {index === data.length - 1 && data.length % 2 === 1 ? (
           <View style={styles.cellFiller} />
         ) : null}
       </>
     ),
-    [data.length, onCardPress]
+    [data.length, onCardPress, playingId, toggleSound]
   );
   return (
     <FlatList
       data={data}
+      extraData={playingId}
       onViewableItemsChanged={onViewableItemsChanged}
       keyExtractor={(item) => item.archetypeId}
       numColumns={2}

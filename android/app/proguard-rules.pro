@@ -26,3 +26,8 @@
 -keep class com.reactnativegooglesignin.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn com.google.android.gms.**
+
+# Nitro Modules & Audio Recorder/Player (required for release audio playback)
+-keep class com.margelo.nitro.** { *; }
+-keep class com.imxiqi.rnliveaudiostream.** { *; }
+-dontwarn com.margelo.nitro.**

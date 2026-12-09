@@ -1016,9 +1016,15 @@ export const CameraScreen: React.FC = () => {
         images={selectedImages}
         onRemove={removePhoto}
         onAddAnother={handleAddAnotherPhoto}
+        onRetake={() => {
+          setSelectedImages([]);
+          setIsAddingAnotherPhoto(false);
+          restoreCameraSession();
+        }}
         onIdentify={() => void submit()}
         onBack={() => {
-          setIsAddingAnotherPhoto(true);
+          setSelectedImages([]);
+          setIsAddingAnotherPhoto(false);
           restoreCameraSession();
         }}
       />
@@ -1401,37 +1407,6 @@ export const CameraScreen: React.FC = () => {
                 </View>
               )}
 
-            {/* Top-right: sound identify */}
-            {!showIdentifyReview && !isCameraPermissionGateActive && (
-              <TouchableOpacity
-                onPress={() => {
-                  const startSound =
-                    useIdentificationEntryStore.getState()
-                      .startSoundEntryHandler;
-                  if (startSound) {
-                    startSound();
-                    return;
-                  }
-                  navigation.navigate("SoundIdentify");
-                }}
-                style={[
-                  styles.topNavButton,
-                  styles.topNavButtonRight,
-                  styles.topNavButtonBack,
-                  {
-                    top: insets.top + 12,
-                    right: device?.hasTorch ? 80 : 28,
-                  },
-                ]}
-                activeOpacity={0.8}
-                hitSlop={HIT_SLOP.CLOSE}
-                accessibilityRole="button"
-                accessibilityLabel="Identify by sound"
-              >
-                <MaterialIcons name="mic" size={26} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
-
             {/* Top-right: flash (torch) — same 44px circle + 26px icon in both states */}
             {!showIdentifyReview &&
               !isCameraPermissionGateActive &&
@@ -1704,9 +1679,7 @@ export const CameraScreen: React.FC = () => {
                     </View>
                   </TouchableOpacity>
 
-                  {isAddingAnotherPhoto || selectedImages.length > 0 ? (
-                    <View style={styles.sideBtn} />
-                  ) : !isPremium ? (
+                  {!isPremium ? (
                     <CameraScanCountBadge
                       remaining={photoLimit.remaining}
                       onPress={() => {
@@ -1717,6 +1690,8 @@ export const CameraScreen: React.FC = () => {
                         navigateToSubscriptionMain();
                       }}
                     />
+                  ) : isAddingAnotherPhoto || selectedImages.length > 0 ? (
+                    <View style={styles.sideBtn} />
                   ) : (
                     <TouchableOpacity
                       onPress={() => setShowTipsModal(true)}

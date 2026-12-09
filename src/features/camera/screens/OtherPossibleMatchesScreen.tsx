@@ -305,12 +305,9 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
 
   const handleBack = useCallback(() => {
     if (returnTo) {
-      navigation.getParent()?.navigate("MainTabs", {
-        screen: returnTo.tab,
-        params: {
-          screen: returnTo.screen,
-          params: returnTo.params,
-        },
+      (navigation.getParent() as any)?.navigate(returnTo.tab, {
+        screen: returnTo.screen,
+        params: returnTo.params,
       });
       return;
     }
