@@ -388,10 +388,6 @@ export const BirdDetailsScreen: React.FC = () => {
       );
     }
   }, [otherMatches]);
-  /** Edit only for: identified via scan (identification) or identified from collection (Identified tab) */
-  const canEdit =
-    source === "identification" ||
-    (source === "collection" && collectionName === "Identified");
   const favorites = useBirdsStore((s) => s.favorites);
   const suppressedWishlistIds = useBirdsStore((s) => s.suppressedWishlistIds);
   const isDark = useIsDark();
@@ -564,18 +560,19 @@ export const BirdDetailsScreen: React.FC = () => {
     (addedToCollectionInSession &&
       !!lastAddedCollectionId &&
       looksLikeMongoCollectionId(lastAddedCollectionId));
-  const canMoveToCollection = canAddToAnotherCollection;
+  const canMoveToCollection = false;
+  const isViewingFromCollectionList =
+    source === "collection" &&
+    !!collectionName &&
+    collectionName !== "Wishlist";
   const isInCollectionFromDetails =
-    mushroomData?.isIdentified === true || addedToCollectionInSession;
+    addedToCollectionInSession || isViewingFromCollectionList;
   const canAddToCollectionFromCatalogue =
     (source === "catalogue" || source === "explore") &&
     collectionName !== "Wishlist" &&
     !isInCollectionFromDetails;
   const canRemoveFromCollectionFromDetails =
-    collectionName !== "Wishlist" &&
-    (source === "collection" ||
-      source === "identification" ||
-      isInCollectionFromDetails);
+    collectionName !== "Wishlist" && isInCollectionFromDetails;
   const excludeFromAnotherCollection = React.useMemo(() => {
     const ids: string[] = [];
     if (routeCollectionId && looksLikeMongoCollectionId(routeCollectionId)) {
@@ -606,6 +603,11 @@ export const BirdDetailsScreen: React.FC = () => {
   const { showToast } = useToast();
   const strings = useStrings();
   const isPremium = useSubscriptionStore(selectIsPremium);
+  /** Edit only for premium users: identified via scan (identification) or identified from collection (Identified tab) */
+  const canEdit =
+    isPremium &&
+    (source === "identification" ||
+      (source === "collection" && collectionName === "Identified"));
   const insets = useSafeAreaInsets();
   /** Resolved coords from country name(s) when API has no gpsLocation (premium map). Predefined or one-time cached geocode. */
   const [countryMapCoords, setCountryMapCoords] = useState<{
@@ -1968,7 +1970,7 @@ export const BirdDetailsScreen: React.FC = () => {
       ? SUBSCRIPTION_COLORS.CTA_PRIMARY_DARK
       : SUBSCRIPTION_COLORS.CTA_PRIMARY_LIGHT;
     const sectionWrapperStyle = {
-      marginBottom: 0,
+      marginBottom: showStickyAddToCollection ? 0 : spacing[4],
       width: "100%" as const,
       paddingHorizontal: LAYOUT_MARGIN,
       marginTop: 16,
@@ -1980,7 +1982,7 @@ export const BirdDetailsScreen: React.FC = () => {
             styles.rateMatchSection,
             {
               borderRadius: RATE_MATCH_CARD_RADIUS,
-              backgroundColor: RATE_MATCH_CARD_BG,
+              backgroundColor: colors.surfaceSecondary,
               width: RATE_MATCH_CARD_WIDTH,
               alignSelf: "stretch",
             },
@@ -2445,10 +2447,15 @@ export const BirdDetailsScreen: React.FC = () => {
               )}
 
               {/*
-                Wishlist list context + already wishlisted: only the dedicated "Remove from Wishlist"
-                row below (with confirmation). Omit star row here to avoid two identical removes.
+                Add to Wishlist for browse / identification contexts; hide for Identified and user collections.
               */}
-              {!isFromIdentification && (
+              {!(
+                (source === "collection" && collectionName !== "Wishlist") ||
+                (mushroomData?.isIdentified === true &&
+                  source !== "catalogue" &&
+                  source !== "explore" &&
+                  source !== "birdOfTheDay")
+              ) && (
                 <>
                   {/* Add to Wishlist / Remove from Wishlist */}
                   <TouchableOpacity

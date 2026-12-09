@@ -1,4 +1,5 @@
 import EntryMicrophoneDark from "../../../assets/dark/figma/sound_entry_microphone.svg";
+import { useIdentificationEntryStore } from "../identificationEntry.store";
 /**
  * Identify by sound — dark entry (Figma 9380:170994), light entry (8890:125339), then live recording (8890:125340 / 8890:125341).
  */
@@ -246,6 +247,22 @@ export const SoundIdentifyScreen: React.FC = () => {
     if (phase === "recording") {
       setPhase("entry");
       return;
+    }
+    const returnToPreviousTab =
+      useIdentificationEntryStore.getState().soundReturnToPreviousTab;
+    if (returnToPreviousTab) {
+      useIdentificationEntryStore.getState().setSoundReturnToPreviousTab(false);
+      const routes = navigation.getState().routes;
+      const prevRoute = routes[routes.length - 2];
+      if (prevRoute?.name === "BirdDetails") {
+        navigation.goBack();
+        return;
+      }
+      const parent = navigation.getParent();
+      if (parent?.canGoBack()) {
+        parent.goBack();
+        return;
+      }
     }
     navigation.goBack();
   };

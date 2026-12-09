@@ -12,6 +12,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { InfoRow, Text } from "../../../atoms";
 import { StaticMap } from "../../../molecules/StaticMap/StaticMap";
 import { navigateToSoundIdentify } from "../../../utils/navigation";
+import { useIdentificationEntryStore } from "../../camera/identificationEntry.store";
 import { COLLECTION_STRINGS } from "../../../config/strings/collection.strings";
 import { soundRecordingService } from "../../../services/audio/soundRecording.service";
 import type { BirdRangeDetails } from "../../../services/api/features/bird.api.types";
@@ -1001,7 +1002,12 @@ export function BirdRecordSoundCtaNav({
     <BirdRecordSoundCta
       textPrimary={textPrimary}
       surfaceSecondary={surfaceSecondary}
-      onPress={() => navigateToSoundIdentify(navigation)}
+      onPress={() => {
+        useIdentificationEntryStore
+          .getState()
+          .setSoundReturnToPreviousTab(true);
+        navigateToSoundIdentify(navigation);
+      }}
     />
   );
 }

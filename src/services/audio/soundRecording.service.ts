@@ -18,6 +18,28 @@ function isLocalAudioUri(uri: string): boolean {
   return uri.startsWith("file://") || uri.startsWith("/");
 }
 
+function isRemoteAudioUri(uri: string): boolean {
+  return /^https?:\/\//i.test(uri);
+}
+
+function hashString(input: string): string {
+  let hash = 5381;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = ((hash << 5) + hash + input.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+function inferAudioExtension(uri: string): string {
+  const clean = uri.split("?")[0]?.split("#")[0] ?? "";
+  const match = clean.match(/\.([a-z0-9]{2,5})$/i);
+  const ext = match?.[1]?.toLowerCase();
+  if (ext && ["mp3", "m4a", "wav", "aac", "ogg", "mp4", "caf"].includes(ext)) {
+    return ext;
+  }
+  return "mp3";
+}
+
 function mediaSeconds(raw: number, asMilliseconds: boolean): number {
   if (!Number.isFinite(raw) || raw < 0) return 0;
   return asMilliseconds ? raw / 1000 : raw;
@@ -171,6 +193,33 @@ class SoundRecordingService {
     };
   }
 
+  private async resolvePlayableUri(uri: string): Promise<string> {
+    const trimmed = uri.trim();
+    if (!isRemoteAudioUri(trimmed)) return trimmed;
+
+    const ext = inferAudioExtension(trimmed);
+    const localPath = `${RNFS.CachesDirectoryPath}/bird-audio-${hashString(trimmed)}.${ext}`;
+    try {
+      if (await RNFS.exists(localPath)) {
+        const stat = await RNFS.stat(localPath);
+        if (Number(stat.size) > 0) {
+          return Platform.OS === "ios" ? `file://${localPath}` : localPath;
+        }
+      }
+      const res = await RNFS.downloadFile({
+        fromUrl: trimmed,
+        toFile: localPath,
+      }).promise;
+      if (res.statusCode >= 200 && res.statusCode < 300 && (await RNFS.exists(localPath))) {
+        return Platform.OS === "ios" ? `file://${localPath}` : localPath;
+      }
+      await RNFS.unlink(localPath).catch(() => undefined);
+    } catch {
+      await RNFS.unlink(localPath).catch(() => undefined);
+    }
+    return trimmed;
+  }
+
   async play(
     uri: string,
     options?: { onEnd?: () => void; startSec?: number; endSec?: number }
@@ -186,18 +235,20 @@ class SoundRecordingService {
     this.rangeSeekAttempts = 0;
     this.rangeSeekInFlight = false;
     this.rangeStopIssued = false;
-    try {
-      await AudioRecorderPlayer.setVolume(1);
-    } catch {
-      // native volume restore is best-effort
-    }
     if (this.playerHeld) {
       await this.releasePlayer();
     }
     if (session !== this.playbackSession) return;
+    const playableUri = await this.resolvePlayableUri(uri);
+    if (session !== this.playbackSession) return;
     this.playerHeld = true;
     try {
-      await AudioRecorderPlayer.startPlayer(uri);
+      await AudioRecorderPlayer.startPlayer(playableUri);
+      try {
+        await AudioRecorderPlayer.setVolume(1);
+      } catch {
+        // native volume restore is best-effort
+      }
       try {
         AudioRecorderPlayer.setSubscriptionDuration(0.1);
       } catch {

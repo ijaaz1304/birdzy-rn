@@ -73,3 +73,124 @@ export async function writePcmChunksToWavFile(
 
   return Platform.OS === "ios" ? path : `file://${path}`;
 }
+
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  if (typeof globalThis.atob !== "function") {
+    throw new Error("atob is unavailable — cannot inspect WAV file.");
+  }
+  const binary = globalThis.atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+function readFourCC(view: DataView, offset: number): string {
+  return String.fromCharCode(
+    view.getUint8(offset),
+    view.getUint8(offset + 1),
+    view.getUint8(offset + 2),
+    view.getUint8(offset + 3)
+  );
+}
+
+/**
+ * Ensures a local WAV file is standard 16-bit signed PCM (audioFormat = 1, bitsPerSample = 16).
+ * If it is already 16-bit PCM, returns the original URI unchanged.
+ * If it is 8-bit PCM, 24-bit PCM, 32-bit int PCM, or 32-bit IEEE float WAV, converts it to
+ * 16-bit PCM WAV in the cache directory and returns the new file URI.
+ */
+export async function ensurePcm16WavFile(localUri: string): Promise<string> {
+  const fsPath = localUri.startsWith("file://")
+    ? localUri.slice(7)
+    : localUri;
+  const base64 = await RNFS.readFile(fsPath, "base64");
+  const buffer = base64ToArrayBuffer(base64);
+  if (buffer.byteLength < 44) return localUri;
+
+  const view = new DataView(buffer);
+  if (readFourCC(view, 0) !== "RIFF" || readFourCC(view, 8) !== "WAVE") {
+    return localUri;
+  }
+
+  let audioFormat = 0;
+  let channels = 1;
+  let sampleRate = 22050;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  let dataSize = 0;
+
+  let offset = 12;
+  while (offset + 8 <= buffer.byteLength) {
+    const chunkId = readFourCC(view, offset);
+    const chunkSize = view.getUint32(offset + 4, true);
+    const bodyStart = offset + 8;
+    if (chunkId === "fmt " && bodyStart + 16 <= buffer.byteLength) {
+      audioFormat = view.getUint16(bodyStart, true);
+      channels = view.getUint16(bodyStart + 2, true);
+      sampleRate = view.getUint32(bodyStart + 4, true);
+      bitsPerSample = view.getUint16(bodyStart + 14, true);
+    } else if (chunkId === "data") {
+      dataOffset = bodyStart;
+      dataSize = Math.min(chunkSize, buffer.byteLength - bodyStart);
+      break;
+    }
+    offset = bodyStart + chunkSize + (chunkSize % 2);
+  }
+
+  // Already 16-bit PCM — nothing to convert.
+  if (audioFormat === 1 && bitsPerSample === 16) {
+    return localUri;
+  }
+
+  if (dataOffset < 0 || dataSize <= 0 || channels < 1 || sampleRate <= 0) {
+    return localUri;
+  }
+
+  let pcm16: Int16Array | null = null;
+  if (audioFormat === 3 && bitsPerSample === 32) {
+    // 32-bit IEEE float WAV -> 16-bit signed PCM
+    const sampleCount = Math.floor(dataSize / 4);
+    pcm16 = new Int16Array(sampleCount);
+    for (let i = 0; i < sampleCount; i += 1) {
+      const f = view.getFloat32(dataOffset + i * 4, true);
+      const clamped = Math.max(-1, Math.min(1, Number.isFinite(f) ? f : 0));
+      pcm16[i] = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+    }
+  } else if (audioFormat === 1 && bitsPerSample === 24) {
+    // 24-bit signed little-endian PCM -> 16-bit signed PCM
+    const sampleCount = Math.floor(dataSize / 3);
+    pcm16 = new Int16Array(sampleCount);
+    for (let i = 0; i < sampleCount; i += 1) {
+      const b1 = view.getUint8(dataOffset + i * 3 + 1);
+      const b2 = view.getInt8(dataOffset + i * 3 + 2);
+      pcm16[i] = (b2 << 8) | b1;
+    }
+  } else if (audioFormat === 1 && bitsPerSample === 32) {
+    // 32-bit signed int PCM -> 16-bit signed PCM
+    const sampleCount = Math.floor(dataSize / 4);
+    pcm16 = new Int16Array(sampleCount);
+    for (let i = 0; i < sampleCount; i += 1) {
+      pcm16[i] = view.getInt32(dataOffset + i * 4, true) >> 16;
+    }
+  } else if (audioFormat === 1 && bitsPerSample === 8) {
+    // 8-bit unsigned PCM -> 16-bit signed PCM
+    pcm16 = new Int16Array(dataSize);
+    for (let i = 0; i < dataSize; i += 1) {
+      pcm16[i] = (view.getUint8(dataOffset + i) - 128) << 8;
+    }
+  }
+
+  if (!pcm16) return localUri;
+
+  const convertedPath = await writePcmChunksToWavFile(
+    [pcm16],
+    sampleRate,
+    channels,
+    `bird-sound-pcm16-${Date.now()}.wav`
+  );
+  return convertedPath.startsWith("file://")
+    ? convertedPath
+    : `file://${convertedPath}`;
+}

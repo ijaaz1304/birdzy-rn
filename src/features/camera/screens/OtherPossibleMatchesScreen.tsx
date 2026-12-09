@@ -662,23 +662,26 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
 
     if (useNewMatchCards) {
       const archetypeId = getMatchArchetypeId(item);
+      const cardSoundUrls = [
+        ...(Array.isArray(item?.soundUrls) ? item.soundUrls : []),
+        ...(Array.isArray(item?.match?.soundUrls) ? item.match.soundUrls : []),
+      ].filter((u): u is string => typeof u === "string" && u.trim().length > 0);
       return (
         <TopFiveMatchCard
           soundControl={
-            <SoundPlayButton
-              volumeToggle
-              size={32}
-              isPlaying={playingId === String(itemKey)}
-              accessibilityLabel={`${
-                playingId === String(itemKey) ? "Mute" : "Play"
-              } ${displayName} sound`}
-              onPress={() => {
-                void toggleSound(
-                  String(itemKey),
-                  item?.soundUrls ?? item?.match?.soundUrls ?? []
-                );
-              }}
-            />
+            cardSoundUrls.length > 0 ? (
+              <SoundPlayButton
+                volumeToggle
+                size={32}
+                isPlaying={playingId === String(itemKey)}
+                accessibilityLabel={`${
+                  playingId === String(itemKey) ? "Mute" : "Play"
+                } ${displayName} sound`}
+                onPress={() => {
+                  void toggleSound(String(itemKey), cardSoundUrls);
+                }}
+              />
+            ) : undefined
           }
           autoplayPaused={autoplayPaused}
           name={displayName}
@@ -802,23 +805,26 @@ export const OtherPossibleMatchesScreen: React.FC = () => {
           nested.scientificName ??
           nested.verbatimScientificName,
       });
+      const cardSoundUrls = [
+        ...(Array.isArray(item?.soundUrls) ? item.soundUrls : []),
+        ...(Array.isArray(item?.match?.soundUrls) ? item.match.soundUrls : []),
+      ].filter((u): u is string => typeof u === "string" && u.trim().length > 0);
       return (
         <TopFiveMatchCard
           soundControl={
-            <SoundPlayButton
-              volumeToggle
-              size={32}
-              isPlaying={playingId === String(itemKey)}
-              accessibilityLabel={`${
-                playingId === String(itemKey) ? "Mute" : "Play"
-              } ${displayName} sound`}
-              onPress={() => {
-                void toggleSound(
-                  String(itemKey),
-                  item?.soundUrls ?? item?.match?.soundUrls ?? []
-                );
-              }}
-            />
+            cardSoundUrls.length > 0 ? (
+              <SoundPlayButton
+                volumeToggle
+                size={32}
+                isPlaying={playingId === String(itemKey)}
+                accessibilityLabel={`${
+                  playingId === String(itemKey) ? "Mute" : "Play"
+                } ${displayName} sound`}
+                onPress={() => {
+                  void toggleSound(String(itemKey), cardSoundUrls);
+                }}
+              />
+            ) : undefined
           }
           autoplayPaused={autoplayPaused}
           name={displayName}

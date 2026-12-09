@@ -5,7 +5,7 @@
  */
 
 import { AppImage } from "@/components/AppImage";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -43,6 +43,10 @@ import { useBackHandler } from "../../../utils/backHandler";
 import { useTheme } from "../../../hooks/useTheme";
 import { HomeStackParamList } from "../../../navigation/types";
 import { getCurrentLocation } from "../../../utils/locationService";
+import {
+  checkLocationPermission,
+  requestLocationPermission,
+} from "../../../services/permissions";
 import { resolveLocationAddress } from "../../camera/resolveLocationAddress";
 import { useStepByStepStore } from "../stepByStep.store";
 import { WIZARD_QUESTIONS } from "../stepByStep.types";
@@ -100,6 +104,7 @@ export const StepByStepScreen: React.FC = () => {
   const [locationSource, setLocationSource] = useState<
     "search" | "current" | "recent" | null
   >(null);
+  const startedFreshRef = useRef(false);
   const [wizardHydrated, setWizardHydrated] = useState(
     useStepByStepStore.persist.hasHydrated()
   );
@@ -122,6 +127,7 @@ export const StepByStepScreen: React.FC = () => {
 
   useEffect(() => {
     if (!wizardHydrated) return;
+    if (startedFreshRef.current) return;
     if (phase !== "question" || question !== "location") return;
     const state = useStepByStepStore.getState();
     if (state.answers.location) return;
@@ -134,6 +140,7 @@ export const StepByStepScreen: React.FC = () => {
   useFocusEffect(
     useCallback(() => {
       if (route.params?.startFresh) {
+        startedFreshRef.current = true;
         useStepByStepStore.getState().resetAnswers();
         setPhase("question");
         setQuestionIndex(0);
@@ -243,7 +250,31 @@ export const StepByStepScreen: React.FC = () => {
     if (locating) return;
     setLocating(true);
     try {
-      const loc = await getCurrentLocation({ timeout: 12000 });
+      const perm = await checkLocationPermission();
+      const granted = perm.granted
+        ? true
+        : (await requestLocationPermission()).granted;
+      if (!granted) {
+        Alert.alert(
+          "Location unavailable",
+          "Allow location access or enter a location manually."
+        );
+        return;
+      }
+      let loc = null;
+      try {
+        loc = await getCurrentLocation({
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 10000,
+        });
+      } catch {
+        loc = await getCurrentLocation({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 120000,
+        });
+      }
       if (loc?.latitude == null || loc?.longitude == null) {
         Alert.alert(
           "Location unavailable",
@@ -276,9 +307,7 @@ export const StepByStepScreen: React.FC = () => {
   const customFieldLabel =
     locationSource === "current"
       ? latestCustomSearch?.label ?? strings.enterLocation
-      : answers.location?.label ??
-        latestCustomSearch?.label ??
-        strings.enterLocation;
+      : answers.location?.label ?? strings.enterLocation;
   const customFieldFilled =
     customFieldLabel !== strings.enterLocation &&
     customFieldLabel.trim().length > 0;
@@ -529,7 +558,7 @@ export const StepByStepScreen: React.FC = () => {
                     },
                   ]}
                 >
-                  {strings.next}
+                  {isEditSession ? strings.update : strings.next}
                 </Text>
               </TouchableOpacity>
             </View>

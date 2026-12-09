@@ -20,6 +20,8 @@ type IdentificationEntryStore = {
   setExternalCameraReturnTarget: (
     target: ExternalCameraReturnTarget | null
   ) => void;
+  soundReturnToPreviousTab: boolean;
+  setSoundReturnToPreviousTab: (value: boolean) => void;
 };
 
 export const useIdentificationEntryStore = create<IdentificationEntryStore>(
@@ -44,5 +46,8 @@ export const useIdentificationEntryStore = create<IdentificationEntryStore>(
     externalCameraReturnTarget: null,
     setExternalCameraReturnTarget: (target) =>
       set({ externalCameraReturnTarget: target }),
+    soundReturnToPreviousTab: false,
+    setSoundReturnToPreviousTab: (value) =>
+      set({ soundReturnToPreviousTab: value }),
   })
 );

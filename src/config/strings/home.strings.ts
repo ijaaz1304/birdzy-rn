@@ -105,6 +105,7 @@ export const HOME_STRINGS = {
       closeA11y: "Close",
       skip: "Skip",
       next: "Continue",
+      update: "Update",
       resetToday: "Reset to Today",
       customLocation: "Custom Location",
       enterLocation: "Enter location",

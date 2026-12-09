@@ -8,6 +8,7 @@ import { coreApi } from "../api/features/core.api";
 import type { BirdIdentifyResponse } from "../api/features/bird.api.types";
 import { ApiException, normalizeError } from "../api/errors";
 import RNFS from "react-native-fs";
+import { ensurePcm16WavFile } from "../../features/camera/utils/writePcmWav";
 import {
   processImage,
   DEFAULT_CONFIG,
@@ -223,10 +224,17 @@ class AIService {
     matchesFoundCount: number;
   }> {
     try {
-      const localUri = await ensureLocalAudioUri(audioUri);
+      let localUri = await ensureLocalAudioUri(audioUri);
       const cleanPath = localUri.split("?")[0]?.split("#")[0] ?? localUri;
       const name = cleanPath.split("/").pop() || "recording.m4a";
       const ext = name.split(".").pop()?.toLowerCase();
+      if (ext === "wav") {
+        try {
+          localUri = await ensurePcm16WavFile(localUri);
+        } catch {
+          // Best-effort conversion; fall back to original file if unreadable
+        }
+      }
       const type =
         ext === "wav"
           ? "audio/wav"

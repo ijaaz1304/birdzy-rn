@@ -1,5 +1,26 @@
 # Birdzy — handover change history
 
+## 2026-12-09 — Fix Step-by-Step location/reset/Update CTA, remote audio playback, Bird Details meatball menu, Rate this Match card, and Sound back navigation
+
+- **Step-by-Step (`StepByStepScreen.tsx`, `home.strings.ts`):**
+  - Request location permission and fall back to low-accuracy GPS in `handleCurrentLocation` so tapping Current Location no longer fails immediately as unavailable.
+  - Prevent `recentLocations[0]` auto-fill and fallback label after `startFresh` ("Try again") so fields stay empty.
+  - Show `"Update"` instead of `"Continue"` on the primary CTA when editing a questionnaire answer (`isEditSession`).
+- **Audio playback (`soundRecording.service.ts`, `OtherPossibleMatchesScreen.tsx`):**
+  - Download remote `http(s)` bird audio URLs to `RNFS.CachesDirectoryPath` with inferred file extensions before passing to `AudioRecorderPlayer.startPlayer`, and set volume after starting playback, bypassing `AudioRecorderPlayer.swift`'s broken remote `Data(contentsOf:)` / background-thread timer path on real devices.
+  - Combine `item?.soundUrls` and `item?.match?.soundUrls` on `TopFiveMatchCard` and only render `SoundPlayButton` when at least one valid sound URL exists.
+- **WAV 16-bit PCM normalization (`writePcmWav.ts`, `ai.service.ts`):**
+  - Verified live-recorded WAVs (`writePcmChunksToWavFile` on iOS and `RNLiveAudioStreamModule.finalizeWav` on Android) already output 16-bit signed PCM WAV (`audioFormat = 1`, `bitsPerSample = 16`).
+  - Added `ensurePcm16WavFile` in `writePcmWav.ts` and wired it into `aiService.identifyBirdSound` for `.wav` files so any non-16-bit-PCM WAV (32-bit float, 24-bit PCM, 32-bit int PCM, or 8-bit PCM) is automatically converted to 16-bit signed PCM WAV before upload.
+- **Bird Details (`BirdDetailsScreen.tsx`, `BirdDetailSections.tsx`, `SoundIdentifyScreen.tsx`, `identificationEntry.store.ts`):**
+  - Hide `Edit` in the meatball menu for free users (`isPremium` required).
+  - Align meatball menu visibility with sibling apps (`Shroom-Ai`): only show `Remove from Collection` when the bird is actually in a collection (`addedToCollectionInSession || isViewingFromCollectionList`), not on unsaved identification results; align Wishlist toggle and hide Move/Add-to-another transfer rows.
+  - Fix Rate this Match card background color (`colors.surfaceSecondary`) and add bottom spacing when the sticky Add to Collection CTA is absent.
+  - Return directly to `BirdDetails` when navigating back from `SoundIdentify` after tapping "Record this bird's call" from Details.
+- Docs: Updated this changelog.
+- Validation: `npx tsc --noEmit` and `python3 docs/handover/check_docs.py` run (see results). Physical-device verification not run; owner unassigned.
+- Follow-up: Verify real-device audio playback, identification crash reproduction (if still occurring on device), and "Record this bird's call" UX expectation with QA.
+
 ## 2026-12-09 — Stop sending startTime/duration on sound identification
 
 - Problem: `POST /core/ai/identify-sound` was receiving `startTime` and `duration` from the crop selection. The reported `422` debug payload showed these fields, and the requester asked that they not be sent. The crop selection was never applied to the uploaded file, so the fields only described a window the backend could not rely on.
