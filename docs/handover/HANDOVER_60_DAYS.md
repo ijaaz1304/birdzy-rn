@@ -322,3 +322,7 @@ Validation: Five focused Jest suites passed (26 tests), including existing match
 - [ ] Product/design owner (unassigned): finalize the deferred Possible Matches See more design. Crop presets stay 9/18/27 seconds.
 - [ ] Firebase owner (unassigned): review/publish the new Remote Config parameters in each intended environment; no deployment performed.
 - [ ] Backend owner (unassigned): confirm gallery specimen links represent collection membership and plan authoritative per-mode quotas; local ledgers do not enforce limits across reinstall/devices.
+
+## iOS cropper parity acceptance — 9 December 2026
+
+Implementation and focused automated crop regression checks completed. Incoming owner and physical-iPhone visual acceptance are unassigned/open; follow the iOS cropper parity checklist in QA_AND_OPERATIONS.md before a store release.

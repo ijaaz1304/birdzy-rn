@@ -291,3 +291,7 @@ Implemented source behavior (device acceptance remains open):
 - Free lifetime allowances are separate: photo 30, sound 10, step-by-step 10 by default; Premium remains unlimited. Existing five-failure grace is retained independently per mode. Limit sheets retain their existing chrome with mode-specific copy. The existing Pro gates begin after the free Overview/Family content; no earlier gate was added.
 
 Design references: [Top 5](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=9976-62770), [recording crop](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10253-41495), [provisional possible matches](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=10416-23847), [sound flow](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/Bird-Identifier-App?node-id=8890-176470).
+
+## Full-stage iOS cropper — 9 December 2026
+
+iOS camera identification uses Plantzy’s full-width photo viewport, measured between the safe-area-aware title bar and bottom controls. The photo initially covers the stage without distortion. Pinch, move, corner resize, Confirm and Retake retain their existing contracts. Existing Android frame sizing is retained for Birdzy, Rockzy and Insecto; Shroomzy includes the pending Plantzy port.

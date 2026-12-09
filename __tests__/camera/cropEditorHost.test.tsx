@@ -58,7 +58,9 @@ it("hides Rotate, exports the unrotated crop and resolves after native modal dis
       quality: 0.92,
     });
   });
-  expect(tree.root.findAllByProps({ accessibilityLabel: 'Rotate photo clockwise' })).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({ accessibilityLabel: "Rotate photo clockwise" })
+  ).toHaveLength(0);
   await act(async () =>
     tree.root
       .findByProps({ accessibilityLabel: "Confirm crop" })
@@ -124,4 +126,57 @@ it("keeps a failed export recoverable without completing the crop", async () => 
   );
   await act(async () => tree.root.findByType(Modal).props.onDismiss());
   await expect(result!).resolves.toBeNull();
+});
+
+// Regression: iOS must use the measured full-width stage, not the inset frame.
+import * as RN from "react-native";
+it("fills the measured iOS stage and exports a valid crop after layout changes", async () => {
+  const originalOS = Object.getOwnPropertyDescriptor(RN.Platform, "OS")!;
+  Object.defineProperty(RN.Platform, "OS", {
+    configurable: true,
+    value: "ios",
+  });
+  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({
+    width: 390,
+    height: 844,
+    scale: 3,
+    fontScale: 1,
+  });
+  try {
+    await act(async () => {
+      tree = create(<CropEditorHost />);
+    });
+    await act(async () => {
+      void requestCropEditor("file:///source.jpg");
+    });
+    const stage = tree.root.findAll(
+      (node) => typeof node.props.onLayout === "function"
+    )[0];
+    await act(async () =>
+      stage.props.onLayout({
+        nativeEvent: { layout: { width: 390, height: 552 } },
+      })
+    );
+    expect(
+      tree.root.findAll((node) => {
+        const style = RN.StyleSheet.flatten(node.props.style);
+        return style?.width === 390 && style?.height === 552;
+      }).length
+    ).toBeGreaterThan(0);
+    await act(async () =>
+      tree.root
+        .findByProps({ accessibilityLabel: "Confirm crop" })
+        .props.onPress()
+    );
+    const rect = RN.NativeModules.BirdCrop.exportEditedCrop.mock.calls[0][1];
+    expect(rect.width).toBeGreaterThan(0);
+    expect(rect.height).toBeGreaterThan(0);
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(1200);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(4096);
+    await act(async () => tree.root.findByType(Modal).props.onDismiss());
+  } finally {
+    Object.defineProperty(RN.Platform, "OS", originalOS);
+  }
 });

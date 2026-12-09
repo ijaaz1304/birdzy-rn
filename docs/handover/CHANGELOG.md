@@ -1,5 +1,11 @@
 # Birdzy — handover change history
 
+## 2026-12-09 — Match Plantzy’s full-stage iOS cropper
+
+- The iOS photo cropper uses the full screen width and measured space between the 68pt header and 104pt toolbar. Initial zoom covers the stage without stretching; selection and export coordinates follow layout changes. App-specific export modules, quality settings and dismissal handling are retained.
+- Validation: focused crop host, geometry and request suites passed: 3 suites / 25 tests, including a measured iOS stage and native export-bounds regression. Targeted component ESLint completed with no errors (existing inline-style warnings). Native simulator/device visual acceptance and signed builds were not run.
+- Updated flow, QA and handover acceptance notes. Physical-device acceptance owner remains unassigned.
+
 ## 2026-12-09 — Fix Step-by-Step location/reset/Update CTA, remote audio playback, Bird Details meatball menu, Rate this Match card, and Sound back navigation
 
 - **Step-by-Step (`StepByStepScreen.tsx`, `home.strings.ts`):**

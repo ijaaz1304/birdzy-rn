@@ -378,3 +378,9 @@ Verify both Home/Catalogue entries; custom location and loading; tap/tap-again/n
 Physical-device checks still required: open details repeatedly from all Top 5 cards with large captures; confirm one navigation per tap and no native crash; toggle sounds without opening details or moving scroll position; confirm the full Possible Matches list; verify both themes, crop discarded-area darkness, handle geometry and continuous playhead; deny microphone twice, reopen and use Settings, then grant and return; exercise Unknown preview and all method choices; exhaust each free mode independently and verify Premium bypass. Test Remote Config limits and unchanged 9/18/27 presets in both environments after an approved deployment. Pro gating after Family is retained in source and requires device acceptance. No native build/device or visual comparison was run for this change.
 
 Automated validation for this update: 12 focused Jest suites / 75 tests passed; changed-source ESLint completed with no errors (warnings remain). Handover link/example validation and `git diff --check` passed. Final TypeScript result is recorded in CHANGELOG.
+
+## iOS cropper parity — 9 December 2026
+
+Automated: crop host, geometry and request suites passed (25 tests). Check covers full-width sizing after measured stage layout and positive in-bounds native export coordinates. Targeted component ESLint completed with no errors (existing inline-style warnings).
+
+Device acceptance remains open: compare camera and gallery crop entry with Plantzy on a small iPhone, notched iPhone and landscape; use portrait and landscape photos; verify safe areas, pinch/pan, corner resize, Confirm, Retake and dismissal. Repeat Feed camera entry where available and smoke-check Android. No native build or device result is claimed.

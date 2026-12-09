@@ -100,15 +100,22 @@ export function CropEditorHost() {
     | null
   >(null);
   // 335pt crop at the 375pt reference width; keep controls clear on short/landscape screens.
-  const frame = Math.max(
-    80,
-    Math.min(
-      width - 40,
-      (height - insets.top - insets.bottom - 180) / VIEWPORT_RATIO,
-      520
-    )
-  );
-  const viewportHeight = frame * VIEWPORT_RATIO;
+  const [stageHeight, setStageHeight] = useState(0);
+  const frame =
+    Platform.OS === "ios"
+      ? width
+      : Math.max(
+          80,
+          Math.min(
+            width - 40,
+            (height - insets.top - insets.bottom - 180) / VIEWPORT_RATIO,
+            520
+          )
+        );
+  const viewportHeight =
+    Platform.OS === "ios"
+      ? stageHeight || Math.max(80, height - insets.top - insets.bottom - 172)
+      : frame * VIEWPORT_RATIO;
   const [box, setBoxState] = useState<CropBox>(() => initialCropBox(frame));
   const boxRef = useRef(box);
   const setBox = useCallback((next: CropBox) => {
@@ -132,6 +139,8 @@ export function CropEditorHost() {
   );
   const frameRef = useRef(frame);
   frameRef.current = frame;
+  const viewportHeightRef = useRef(viewportHeight);
+  viewportHeightRef.current = viewportHeight;
 
   useEffect(() => {
     setSize(null);
@@ -147,15 +156,30 @@ export function CropEditorHost() {
       request.uri,
       (w, h) => {
         if (!active) return;
-        // Start with the complete photo selected.
-        setBox(
-          fullImageBox(
-            { width: w, height: h },
-            frameRef.current,
-            frameRef.current * VIEWPORT_RATIO,
-            0
-          )
-        );
+        const imageSize = { width: w, height: h };
+        const fw = frameRef.current;
+        const vh = viewportHeightRef.current;
+        // iOS uses the whole stage; enlarge without distorting the photo.
+        if (Platform.OS === "ios") {
+          const selection = {
+            left: -fw / 2,
+            right: fw / 2,
+            top: -vh / 2,
+            bottom: vh / 2,
+          };
+          const initial = cropGeometry(
+            imageSize,
+            fw,
+            INITIAL_CROP,
+            selection,
+            vh
+          ).transform;
+          setBox(selection);
+          current.current = initial;
+          setTransform(initial);
+        } else {
+          setBox(fullImageBox(imageSize, fw, vh, 0));
+        }
         setSize({ width: w, height: h });
       },
       () => {
@@ -168,25 +192,28 @@ export function CropEditorHost() {
   }, [request, setBox]);
 
   const previousFrame = useRef(frame);
+  const previousHeight = useRef(viewportHeight);
   useEffect(() => {
     const ratio = frame / previousFrame.current;
     previousFrame.current = frame;
-    if (ratio !== 1) {
+    const heightRatio = viewportHeight / previousHeight.current;
+    previousHeight.current = viewportHeight;
+    if (ratio !== 1 || heightRatio !== 1) {
       const b = boxRef.current;
       setBox({
         left: b.left * ratio,
-        top: b.top * ratio,
+        top: b.top * heightRatio,
         right: b.right * ratio,
-        bottom: b.bottom * ratio,
+        bottom: b.bottom * heightRatio,
       });
     }
     if (size)
       apply({
         ...current.current,
         x: current.current.x * ratio,
-        y: current.current.y * ratio,
+        y: current.current.y * heightRatio,
       });
-  }, [frame, size, apply, setBox]);
+  }, [frame, viewportHeight, size, apply, setBox]);
 
   const cornerResponders = useMemo(() => {
     const make = (corner: CropCorner) => {
@@ -400,7 +427,10 @@ export function CropEditorHost() {
           </Pressable>
           <Text style={styles.title}>Crop or Zoom</Text>
         </View>
-        <View style={styles.stage}>
+        <View
+          style={styles.stage}
+          onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
+        >
           <View
             style={{
               width: frame,
@@ -408,7 +438,7 @@ export function CropEditorHost() {
               transform: [
                 {
                   translateY:
-                    (isDark ? -1 : 1) *
+                    (Platform.OS === "ios" ? 0 : isDark ? -1 : 1) *
                     Math.min(
                       isDark ? 4 : 16,
                       Math.max(
