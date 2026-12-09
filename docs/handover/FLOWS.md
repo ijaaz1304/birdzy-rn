@@ -199,7 +199,7 @@ Birdzy’s inline location suggestions occupy layout space beneath the input, ke
 
 ## 2026-12-02 — Sound recording window, compulsory crop, mute icons
 
-Sound identification allows up to **60 seconds** of recording. After stop, users must pick a **9 / 18 / 27s** crop (both themes default to the shortest available chip; clearing the chip is disabled). Identify always sends crop `startTime` + `duration` (max 27s); the full file may still be longer. Wizard Possible Matches no longer offers **Add bird manually**. Catalogue/search and Bird Details speaker controls start muted; tapping one unmutes it and mutes any other sound icon on that screen.
+Sound identification allows up to **60 seconds** of recording. After stop, users must pick a **9 / 18 / 27s** crop (both themes default to the shortest available chip; clearing the chip is disabled). As of 2026-12-09 identify **does not send** `startTime` / `duration`; it uploads the full recorded WAV plus `userLocation`, so the chosen crop does not limit the audio the backend analyses (see [known gaps](KNOWN_GAPS.md)). Wizard Possible Matches no longer offers **Add bird manually**. Catalogue/search and Bird Details speaker controls start muted; tapping one unmutes it and mutes any other sound icon on that screen.
 
 ## 2026-12-01 — Sound recording maximum and crop markers
 

@@ -202,12 +202,11 @@ export const coreApi = {
   },
 
   /** POST /core/ai/identify-sound */
+  /** Sends only the audio file and optional userLocation; startTime/duration are never sent. */
   identifySound: async (file: {
     uri: string;
     type?: string;
     name?: string;
-    startTime?: number;
-    duration?: number;
     userLocation?: [number, number];
   }): Promise<BirdIdentifyResponse> => {
     const formData = new FormData();
@@ -216,20 +215,6 @@ export const coreApi = {
       type: file.type,
       name: file.name,
     } as unknown as Blob);
-    const startSec =
-      file.startTime != null && Number.isFinite(file.startTime)
-        ? Math.max(0, Math.round(file.startTime * 100) / 100)
-        : undefined;
-    if (startSec != null) {
-      formData.append("startTime", String(startSec));
-    }
-    const durationSec =
-      file.duration != null && Number.isFinite(file.duration)
-        ? Math.max(1, Math.round(file.duration * 100) / 100)
-        : undefined;
-    if (durationSec != null) {
-      formData.append("duration", String(durationSec));
-    }
     if (file.userLocation?.length === 2) {
       formData.append("userLocation", JSON.stringify(file.userLocation));
     }
@@ -237,8 +222,6 @@ export const coreApi = {
       console.log("[identify-sound] URL:", buildApiUrl(API_ENDPOINTS.CORE.IDENTIFY_SOUND));
       console.log("[identify-sound] REQUEST:", JSON.stringify({
         file: { uri: file.uri, type: file.type, name: file.name },
-        startTime: startSec,
-        duration: durationSec,
         userLocation: file.userLocation,
       }));
     }

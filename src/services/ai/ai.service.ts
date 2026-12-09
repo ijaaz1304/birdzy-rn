@@ -215,7 +215,6 @@ class AIService {
    */
   async identifyBirdSound(
     audioUri: string,
-    crop?: { startSec: number; durationSec: number },
     userLocation?: [number, number]
   ): Promise<{
     imageUrls: string[];
@@ -242,8 +241,6 @@ class AIService {
         uri: localUri,
         type,
         name,
-        startTime: crop?.startSec,
-        duration: crop?.durationSec,
         userLocation,
       });
 

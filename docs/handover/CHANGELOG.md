@@ -1,5 +1,13 @@
 # Birdzy — handover change history
 
+## 2026-12-09 — Stop sending startTime/duration on sound identification
+
+- Problem: `POST /core/ai/identify-sound` was receiving `startTime` and `duration` from the crop selection. The reported `422` debug payload showed these fields, and the requester asked that they not be sent. The crop selection was never applied to the uploaded file, so the fields only described a window the backend could not rely on.
+- Fix: `coreApi.identifySound` (`src/services/api/features/core.api.ts`) now sends only the `files` part and optional `userLocation`. `aiService.identifyBirdSound` (`src/services/ai/ai.service.ts`) dropped its `crop` argument; callers in `useSoundIdentificationFlow.ts` and `DiagnosisLoadingScreen.tsx` no longer compute or pass it and their unused `MAX_SOUND_IDENTIFY_SECONDS` imports were removed.
+- Docs: `FLOWS.md`, `DEVELOPMENT.md`, and `KNOWN_GAPS.md` updated. Behaviour change: the crop no longer limits the audio analysed.
+- Validation: `npx tsc --noEmit` passed; `npx jest __tests__/api/coreContract.test.ts` passed (33 tests, contract test updated to assert the request without timing fields); `python3 docs/handover/check_docs.py` run. Device identify test not run; owner unassigned.
+- Follow-up: decide on on-device WAV trimming vs. full-clip identification (see KNOWN_GAPS).
+
 ## 2026-12-09 — Audit and harden sound-identify audio URI and MIME type handling
 
 - Problem: Audited backend request URL construction and sound-identify file URI handling after backend reported a corrupted URL.

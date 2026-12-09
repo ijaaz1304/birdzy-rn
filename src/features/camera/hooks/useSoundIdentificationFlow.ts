@@ -39,8 +39,6 @@ import {
 } from "../utils/classifySoundIdentifyError";
 import { resetCameraStackToResults } from "../identifyCameraNavigation";
 import type { OtherPossibleMatchesReturnTo } from "../../../navigation/types";
-import { MAX_SOUND_IDENTIFY_SECONDS } from "../constants/soundRecording.constants";
-
 const BIRD_IDENTIFICATION_TRACE = "bird_identification";
 
 export type SoundIdentificationInput = {
@@ -203,20 +201,9 @@ export function useSoundIdentificationFlow(
           let uploadedSoundUrls: string[] | undefined;
           let uploadedImageUrls: string[] | undefined;
 
-          const crop =
-            input.cropStartSec != null && input.cropDurationSec != null
-              ? {
-                  startSec: input.cropStartSec,
-                  durationSec: Math.min(
-                    input.cropDurationSec,
-                    MAX_SOUND_IDENTIFY_SECONDS
-                  ),
-                }
-              : undefined;
           const userLocation = getIdentificationUserLocationForApi();
           const soundResult = await aiService.identifyBirdSound(
             input.audioUri,
-            crop,
             userLocation
           );
 

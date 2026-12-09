@@ -274,8 +274,6 @@ test.each([
         uri: "file:///call.wav",
         type: "audio/wav",
         name: "call.wav",
-        startTime: 0,
-        duration: 5,
       }),
   ],
   ["chat", "/core/chat", () => coreApi.chat("What bird?", [image])],

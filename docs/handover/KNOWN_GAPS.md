@@ -130,7 +130,10 @@ Product decisions recorded; FE implemented what did not need new design (60s + c
 
 - Possible Matches screen final design (design team).
 - Step-by-step Possible Matches “show more” / v2 match-results UI (pending decision).
-- Physical trim/replace of a saved library file without re-identify (client has no audio trim pipeline; library crop currently re-identifies with crop metadata after SoundCrop).
+- Physical trim/replace of a saved library file without re-identify (client has no audio trim pipeline; library crop currently re-identifies after SoundCrop).
+- **Crop does not limit identification (2026-12-09):** `POST /core/ai/identify-sound` no longer receives `startTime`/`duration`, so the 9/18/27s crop is a UI selection only and the backend analyses the full uploaded WAV (up to 60s). Owner unassigned: decide whether to trim the WAV on-device before upload (needs an audio trim pipeline) or accept full-clip identification, and confirm the backend's expected clip length.
+- **identify-sound `422` on recorded WAV (2026-12-09):** backend returns `422` `Generated embedding dimension mismatch. Expected 1024, got 0.` for app recordings. A separate curl test with a `Lovebirds.mp3` file (no `startTime`/`duration`, with `userLocation`) returned `200`; the app's WAV path has not been retested with a loud bird call. Backend fix/owner unassigned.
+- **Save Recording after no-match (2026-12-09):** no-match and 422 responses return no `soundUrls`/`imageUrls`, and the app has no hosted placeholder image, so Save cannot upload or create a specimen. Needs backend response change or audio upload endpoint; owner unassigned.
 
 ## 2026-12-03 — End-to-end flow audit (remaining)
 
