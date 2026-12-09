@@ -66,6 +66,7 @@ export function useIdentificationLocation() {
   );
   const resolvingRef = useRef(false);
   const geocodingRef = useRef(false);
+  const lastGeocodedCoordsRef = useRef<string | null>(null);
   const gpsRetryCountRef = useRef(0);
   const MAX_GPS_FETCH_RETRIES = 3;
   const GPS_FETCH_RETRY_DELAY_MS = 1500;
@@ -74,6 +75,7 @@ export function useIdentificationLocation() {
     async (latitude: number, longitude: number) => {
       if (geocodingRef.current) return;
       geocodingRef.current = true;
+      lastGeocodedCoordsRef.current = `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
       try {
         const address = await resolveLocationAddress(latitude, longitude);
         setLocation({ latitude, longitude, address });
@@ -93,6 +95,8 @@ export function useIdentificationLocation() {
   const geocodeExistingCoords = useCallback(async () => {
     const current = useIdentificationLocationStore.getState().location;
     if (!needsBackgroundGeocode(current) || !current) return;
+    const key = `${current.latitude.toFixed(4)},${current.longitude.toFixed(4)}`;
+    if (lastGeocodedCoordsRef.current === key) return;
     await resolveAddressInBackground(current.latitude, current.longitude);
   }, [resolveAddressInBackground]);
 
@@ -123,7 +127,7 @@ export function useIdentificationLocation() {
       setLocation({
         latitude: coords.latitude,
         longitude: coords.longitude,
-        address: formatCoords(coords.latitude, coords.longitude),
+        address: CAMERA_STRINGS.location.detectingLocation,
       });
       gpsRetryCountRef.current = 0;
       void resolveAddressInBackground(coords.latitude, coords.longitude);

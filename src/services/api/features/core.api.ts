@@ -216,20 +216,57 @@ export const coreApi = {
       type: file.type,
       name: file.name,
     } as unknown as Blob);
-    if (file.startTime != null) {
-      formData.append("startTime", String(file.startTime));
+    const startSec =
+      file.startTime != null && Number.isFinite(file.startTime)
+        ? Math.max(0, Math.round(file.startTime * 100) / 100)
+        : undefined;
+    if (startSec != null) {
+      formData.append("startTime", String(startSec));
     }
-    if (file.duration != null) {
-      formData.append("duration", String(file.duration));
+    const durationSec =
+      file.duration != null && Number.isFinite(file.duration)
+        ? Math.max(1, Math.round(file.duration * 100) / 100)
+        : undefined;
+    if (durationSec != null) {
+      formData.append("duration", String(durationSec));
     }
     if (file.userLocation?.length === 2) {
       formData.append("userLocation", JSON.stringify(file.userLocation));
     }
-    return postFormData<BirdIdentifyResponse>(
-      API_ENDPOINTS.CORE.IDENTIFY_SOUND,
-      formData,
-      { timeoutMs: IDENTIFY_API_TIMEOUT_MS }
-    );
+    if (__DEV__) {
+      console.log("[identify-sound] URL:", buildApiUrl(API_ENDPOINTS.CORE.IDENTIFY_SOUND));
+      console.log("[identify-sound] REQUEST:", JSON.stringify({
+        file: { uri: file.uri, type: file.type, name: file.name },
+        startTime: startSec,
+        duration: durationSec,
+        userLocation: file.userLocation,
+      }));
+    }
+    try {
+      const response = await postFormData<BirdIdentifyResponse>(
+        API_ENDPOINTS.CORE.IDENTIFY_SOUND,
+        formData,
+        { timeoutMs: IDENTIFY_API_TIMEOUT_MS }
+      );
+      if (__DEV__) {
+        console.log("[identify-sound] RESPONSE:", JSON.stringify(response));
+      }
+      return response;
+    } catch (error) {
+      if (__DEV__) {
+        const err = error as {
+          status?: number;
+          code?: string;
+          message?: string;
+          data?: unknown;
+        };
+        console.log("[identify-sound] ERROR status:", err?.status);
+        console.log("[identify-sound] ERROR code:", err?.code);
+        console.log("[identify-sound] ERROR message:", err?.message ?? String(error));
+        console.log("[identify-sound] ERROR data:", JSON.stringify(err?.data));
+      }
+      throw error;
+    }
   },
 
   /** POST /got-bitten */

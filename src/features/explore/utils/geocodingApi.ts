@@ -251,12 +251,26 @@ export async function reverseGeocodeAddress(
       formatGeocodingLabel(result?.address, result?.display_name) ||
       result?.display_name?.trim() ||
       "";
-    logLocation("reverseGeocode: response", { label: label || "(empty)" });
-    return label;
+    if (label) {
+      logLocation("reverseGeocode: response", { label });
+      return label;
+    }
   } catch (error) {
     logLocationError("reverseGeocode: failed", error);
-    return "";
   }
+
+  if (MAPBOX_ACCESS_TOKEN?.trim()) {
+    try {
+      const fallback = await reverseMapboxCity(latitude, longitude);
+      logLocation("reverseGeocode (mapbox fallback): response", {
+        label: fallback || "(empty)",
+      });
+      return fallback;
+    } catch (error) {
+      logLocationError("reverseGeocode (mapbox fallback): failed", error);
+    }
+  }
+  return "";
 }
 
 /** Forward geocode search suggestions while typing. */

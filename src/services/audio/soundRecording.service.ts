@@ -120,7 +120,11 @@ class SoundRecordingService {
     const result = await AudioRecorderPlayer.stopRecorder();
     AudioRecorderPlayer.removeRecordBackListener();
 
-    const uri = result || this.recordingUri;
+    const validResult =
+      typeof result === "string" && isLocalAudioUri(result.trim())
+        ? result.trim()
+        : null;
+    const uri = validResult || this.recordingUri;
     this.recordingUri = null;
     this.recordingStartedAt = null;
     this.pausedAt = null;

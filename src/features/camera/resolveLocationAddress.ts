@@ -1,5 +1,5 @@
 import { CAMERA_STRINGS } from "../../config/strings/camera.strings";
-import { reverseGeocodeAddress } from "../../utils/geocodingApi";
+import { reverseGeocodeAddress } from "../explore/utils/geocodingApi";
 import { logLocation } from "../../utils/locationDebug";
 
 const COORD_LABEL_PATTERN = /^-?\d+\.\d+,\s*-?\d+\.\d+$/;

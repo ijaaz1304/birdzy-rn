@@ -7,9 +7,12 @@ import React, { useEffect } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
+  cancelAnimation,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
 import { Text } from "../../../atoms";
@@ -20,7 +23,6 @@ import { formatSoundMmSs } from "../utils/soundCrop";
 import { LiveSpectrogramCropOverlay } from "./LiveSpectrogramCropOverlay";
 import { LiveSpectrogramView } from "./LiveSpectrogramView";
 import { SoundPlayButton } from "./SoundPlayButton";
-import { usePlaybackPlayhead } from "../../collection/hooks/usePlayingCountdown";
 
 const HANDLE_COLOR = "#F2546A";
 const TRACK_HEIGHT = 100;
@@ -31,6 +33,7 @@ type Props = {
   durationSec: number;
   windowSec: number;
   selectionStartSec: number;
+  resumeFromSec?: number | null;
   isPlaying: boolean;
   audioUri?: string;
   disabled?: boolean;
@@ -46,22 +49,13 @@ export function RecordedSoundPreview({
   durationSec,
   windowSec,
   selectionStartSec,
+  resumeFromSec = null,
   isPlaying,
-  audioUri,
+  audioUri: _audioUri,
   disabled = false,
   onTogglePlay,
   onSelectionStartChange,
 }: Props) {
-  const playheadRatio = usePlaybackPlayhead(
-    isPlaying,
-    durationSec,
-    audioUri,
-    selectionStartSec
-  );
-  const playbackRatio = Math.max(
-    ratio(selectionStartSec, durationSec),
-    Math.min(ratio(selectionStartSec + windowSec, durationSec), playheadRatio)
-  );
   const theme = useTheme();
   const isDark = useIsDark();
   const colors = theme.colors;
@@ -75,9 +69,44 @@ export function RecordedSoundPreview({
   const endRatio = useSharedValue(
     ratio(selectionStartSec + windowSec, durationSec)
   );
+  const playheadRatio = useSharedValue(ratio(selectionStartSec, durationSec));
   const trackWidth = useSharedValue(1);
   const dragOrigin = useSharedValue(0);
   const dragging = useSharedValue(false);
+
+  useEffect(() => {
+    const windowEndSec = Math.min(durationSec, selectionStartSec + windowSec);
+    const startSec =
+      resumeFromSec != null &&
+      resumeFromSec >= selectionStartSec &&
+      resumeFromSec < windowEndSec
+        ? resumeFromSec
+        : selectionStartSec;
+    const start = ratio(startSec, durationSec);
+    if (!isPlaying) {
+      cancelAnimation(playheadRatio);
+      playheadRatio.value = start;
+      return;
+    }
+    const end = ratio(windowEndSec, durationSec);
+    const remainingSec = Math.max(0.05, windowEndSec - startSec);
+    cancelAnimation(playheadRatio);
+    playheadRatio.value = start;
+    playheadRatio.value = withTiming(end, {
+      duration: Math.round(remainingSec * 1000),
+      easing: Easing.linear,
+    });
+    return () => {
+      cancelAnimation(playheadRatio);
+    };
+  }, [
+    durationSec,
+    isPlaying,
+    playheadRatio,
+    resumeFromSec,
+    selectionStartSec,
+    windowSec,
+  ]);
 
   useEffect(() => {
     if (dragging.value) return;
@@ -98,6 +127,9 @@ export function RecordedSoundPreview({
     .onStart(() => {
       dragging.value = true;
       dragOrigin.value = startRatio.value * durationSec;
+      if (isPlaying) {
+        runOnJS(onTogglePlay)();
+      }
     })
     .onUpdate((event) => {
       const deltaSec =
@@ -150,13 +182,10 @@ export function RecordedSoundPreview({
   const rightHandleStyle = useAnimatedStyle(() => ({
     left: Math.max(3, clamp01(endRatio.value) * trackWidth.value),
   }));
-
-  const selectionEndSec = Math.min(durationSec, selectionStartSec + windowSec);
-  const startLabelRatio = ratio(selectionStartSec, durationSec);
-  const endLabelRatio = ratio(selectionEndSec, durationSec);
-  const showStartLabel = startLabelRatio > 0.12;
-  const showEndLabel =
-    endLabelRatio < 0.88 && endLabelRatio - startLabelRatio > 0.1;
+  const playbackLineStyle = useAnimatedStyle(() => ({
+    opacity: dragging.value ? 0 : 1,
+    transform: [{ translateX: clamp01(playheadRatio.value) * trackWidth.value }],
+  }));
 
   return (
     <View style={[styles.block, isDark && styles.darkBlock]}>
@@ -209,12 +238,9 @@ export function RecordedSoundPreview({
               />
             )}
             {isPlaying && (
-              <View
+              <Animated.View
                 pointerEvents="none"
-                style={[
-                  styles.playbackLine,
-                  { left: `${playbackRatio * 100}%` },
-                ]}
+                style={[styles.playbackLine, playbackLineStyle]}
               />
             )}
             {/* Waveform bars
@@ -251,18 +277,21 @@ export function RecordedSoundPreview({
             )}
           </View>
         </GestureDetector>
-        {!isDark && (
-          <View pointerEvents="box-none" style={styles.playOverlay}>
+        <View pointerEvents="box-none" style={styles.playOverlayTrack}>
+          <Animated.View
+            pointerEvents="box-none"
+            style={[styles.playOverlayFrame, selectionFrameStyle]}
+          >
             <SoundPlayButton
               isPlaying={isPlaying}
               onPress={onTogglePlay}
-              size={56}
+              size={32}
               accessibilityLabel={
                 isPlaying ? "Pause selected audio" : copy.tapToPreview
               }
             />
-          </View>
-        )}
+          </Animated.View>
+        </View>
       </View>
 
       <View style={styles.times}>
@@ -275,28 +304,6 @@ export function RecordedSoundPreview({
           {formatSoundMmSs(0)}
           {isDark ? "s" : ""}
         </Text>
-        {showStartLabel ? (
-          <Text
-            style={[
-              styles.time,
-              styles.timeMark,
-              { left: `${startLabelRatio * 100}%`, color: colors.primaryCTA },
-            ]}
-          >
-            {formatSoundMmSs(selectionStartSec)}
-          </Text>
-        ) : null}
-        {showEndLabel ? (
-          <Text
-            style={[
-              styles.time,
-              styles.timeMark,
-              { left: `${endLabelRatio * 100}%`, color: colors.primaryCTA },
-            ]}
-          >
-            {formatSoundMmSs(selectionEndSec)}
-          </Text>
-        ) : null}
         <Text
           style={[
             styles.time,
@@ -454,6 +461,7 @@ const styles = StyleSheet.create({
   playbackLine: {
     zIndex: 3,
     position: "absolute",
+    left: 0,
     top: 0,
     bottom: 0,
     width: 2,
@@ -462,8 +470,13 @@ const styles = StyleSheet.create({
   },
   leftHandle: { marginLeft: 0 },
   rightHandle: { marginLeft: -3 },
-  playOverlay: {
+  playOverlayTrack: {
     ...StyleSheet.absoluteFillObject,
+  },
+  playOverlayFrame: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
     alignItems: "center",
     justifyContent: "center",
   },

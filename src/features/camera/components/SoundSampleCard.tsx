@@ -14,7 +14,7 @@ import { usePlayingCountdown, usePlaybackPlayhead } from "../../collection/hooks
 type Props = {
   durationSec: number;
   stamp: string;
-  place: string;
+  place?: string;
   birdCount: number;
   isPlaying: boolean;
   onTogglePlay: () => void;
@@ -68,7 +68,7 @@ export function SoundSampleCard({
             style={[styles.meta, { color: theme.colors.textSecondary }]}
             numberOfLines={1}
           >
-            {stamp}  •  {place}  •  {birdsLabel}
+            {[stamp, place?.trim(), birdsLabel].filter(Boolean).join("  •  ")}
           </Text>
         </View>
       </View>

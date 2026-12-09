@@ -1355,17 +1355,14 @@ export const AppSheet: React.FC<AppSheetProps> = ({
       statusBarTranslucent
       presentationStyle="overFullScreen"
     >
-      {customKeyboardBottomInset <= 0 ? (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={0}
-        >
-          {modalContent}
-        </KeyboardAvoidingView>
-      ) : (
-        modalContent
-      )}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={0}
+        enabled={customKeyboardBottomInset <= 0}
+      >
+        {modalContent}
+      </KeyboardAvoidingView>
     </RNModal>
   );
 };

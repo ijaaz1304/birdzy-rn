@@ -1,6 +1,7 @@
 import { CAMERA_STRINGS } from "../../config/strings/camera.strings";
 import type { IdentificationLocation } from "./identificationLocation.store";
 import { useIdentificationLocationStore } from "./identificationLocation.store";
+import { looksLikeCoordLabel } from "./resolveLocationAddress";
 
 export type ChangeLocationSheetVariant = "add" | "custom";
 
@@ -33,7 +34,7 @@ export function needsBackgroundGeocode(
   const address = location?.address?.trim();
   if (!address) return true;
   if (address === CAMERA_STRINGS.location.detectingLocation) return true;
-  // Coord labels are a valid resolved state — avoid re-geocoding in a loop.
+  if (looksLikeCoordLabel(address)) return true;
   return false;
 }
 

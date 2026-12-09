@@ -43,10 +43,25 @@ jest.mock("../../src/assets", () => ({
   LocationPinpointIcon: () => null,
   LocationRecentIcon: () => null,
 }));
+jest.mock("../../src/features/explore/assets", () => ({
+  ExploreSearchTargetIcon: () => null,
+  ExploreSearchTargetIconDark: () => null,
+}));
+jest.mock("../../src/services/permissions", () => ({
+  checkLocationPermission: jest.fn().mockResolvedValue({ granted: true }),
+  ensurePermission: jest.fn().mockResolvedValue(true),
+}));
+jest.mock("../../src/utils/locationService", () => ({
+  getCurrentLocation: jest.fn().mockResolvedValue({
+    latitude: 12.9716,
+    longitude: 77.5946,
+  }),
+}));
 const mockSearch = jest.fn();
 jest.mock("../../src/features/explore/utils/geocodingApi", () => ({
   searchAddressSuggestions: (...args: unknown[]) => mockSearch(...args),
   geocodeAddress: jest.fn(),
+  reverseGeocodeAddress: jest.fn().mockResolvedValue("Bengaluru, Karnataka"),
 }));
 
 import { Text, TouchableOpacity } from "react-native";

@@ -61,7 +61,6 @@ import {
   AIErrorModal,
 } from "../../../molecules/Modal";
 import {
-  NoBirdDetectedModal,
   SoundIdentifyRetryableErrorModal,
   NoiseTooHighModal,
 } from "../components/BirdSoundErrorModals";
@@ -215,7 +214,20 @@ export const DiagnosisLoadingScreen: React.FC = () => {
 
   const showIdentifyFailure = (error?: unknown) => {
     if (isSoundMode) {
-      setSoundError(classifySoundIdentifyError(error));
+      const kind = classifySoundIdentifyError(error);
+      if (kind === "noBird" && audioUri) {
+        useIdentificationResultsStore.getState().setResults([], undefined, {});
+        resetCameraStackToResults(navigation, "SoundNoMatch", {
+          returnTo: route.params?.returnTo,
+          audioUri,
+          audioDurationSec: audioDurationSec ?? 0,
+          recordedAt: recordedAt ?? Date.now(),
+          cropStartSec,
+          cropDurationSec,
+        });
+        return;
+      }
+      setSoundError(kind);
       return;
     }
     if (isStepByStepMode) {
@@ -669,11 +681,6 @@ export const DiagnosisLoadingScreen: React.FC = () => {
         }
       />
 
-      <NoBirdDetectedModal
-        visible={soundError === "noBird"}
-        onClose={retrySoundIdentify}
-        onRetry={retrySoundIdentify}
-      />
       <NoiseTooHighModal
         visible={soundError === "noise"}
         onClose={retrySoundIdentify}

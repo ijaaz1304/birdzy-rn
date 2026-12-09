@@ -282,20 +282,37 @@ export function useSoundIdentificationFlow(
             }
           })();
         } catch (error) {
-          console.error("Sound identification error:", error);
+          console.warn("Sound identification error:", error);
           analyticsService.logEvent(EVENTS.identify_result_fail);
           analyticsService.logEvent(EVENTS.identification_done_failure);
           analyticsService.logEvent(EVENTS.identify_result, { result: "fail" });
           await stopIdentificationTrace("failure");
+          const kind = classifySoundIdentifyError(error);
+          if (kind === "noBird") {
+            if (activeAttempt.current) {
+              await completeFreeScanAttempt(activeAttempt.current, "failure");
+              activeAttempt.current = null;
+            }
+            if (!isStale()) {
+              setIsAnalyzing(false);
+              navigateToSoundNoMatch(input);
+            }
+            return;
+          }
           if (!isStale()) {
             setIsAnalyzing(false);
-            setSoundError(classifySoundIdentifyError(error));
+            setSoundError(kind);
           }
         }
       } catch (error) {
+        const kind = classifySoundIdentifyError(error);
         if (!isStale()) {
           setIsAnalyzing(false);
-          setSoundError(classifySoundIdentifyError(error));
+          if (kind === "noBird") {
+            navigateToSoundNoMatch(input);
+          } else {
+            setSoundError(kind);
+          }
         }
       } finally {
         startingRef.current = false;

@@ -21,7 +21,6 @@ import { HIT_SLOP } from "../../../constants/uiConstants";
 import { useTheme } from "../../../hooks/useTheme";
 import { CameraStackParamList } from "../../../navigation/types";
 import {
-  NoBirdDetectedModal,
   NoiseTooHighModal,
   SoundIdentifyRetryableErrorModal,
 } from "../components/BirdSoundErrorModals";
@@ -34,6 +33,7 @@ import {
 import { useSoundIdentificationFlow } from "../hooks/useSoundIdentificationFlow";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
+import { looksLikeCoordLabel } from "../resolveLocationAddress";
 import { useSoundRecordingSpectrogramStore } from "../soundRecordingSpectrogram.store";
 import { soundRecordingService } from "../../../services/audio/soundRecording.service";
 import { soundPerfRender } from "../utils/soundPerf";
@@ -174,14 +174,21 @@ export function SoundRecordingCropContent({
 
   const stamp = formatSoundStamp(new Date(recordedAt));
   const place =
-    locationOn && locationLabel?.trim()
+    locationOn &&
+    locationLabel?.trim() &&
+    !looksLikeCoordLabel(locationLabel)
       ? locationLabel.trim()
+      : locationOn
+      ? CAMERA_STRINGS.location.detectingLocation
       : copy.noLocation;
   // const peaks = useMemo(
   //   () => waveformPeaksFromColumns(spectrogramColumns),
   //   [spectrogramColumns]
   // );
   const [previewing, setPreviewing] = useState(false);
+  const [resumeFromSec, setResumeFromSec] = useState<number | null>(null);
+  const playStartedAtMsRef = useRef<number | null>(null);
+  const playStartedFromSecRef = useRef(0);
   const selectionKey = `${audioUri}:${clampedStart.toFixed(
     2
   )}:${windowSec.toFixed(2)}`;
@@ -197,27 +204,57 @@ export function SoundRecordingCropContent({
     if (selectionKeyRef.current === selectionKey) return;
     selectionKeyRef.current = selectionKey;
     setPreviewing(false);
+    setResumeFromSec(null);
+    playStartedAtMsRef.current = null;
     void soundRecordingService.stopPlayback();
   }, [selectionKey]);
 
   const togglePreview = () => {
     if (isAnalyzing) return;
+    const windowStart = cropEnabled ? clampedStart : 0;
+    const endSec = cropEnabled
+      ? Math.min(durationSec, clampedStart + windowSec)
+      : durationSec;
     if (previewing) {
+      const elapsed =
+        playStartedAtMsRef.current != null
+          ? (Date.now() - playStartedAtMsRef.current) / 1000
+          : 0;
+      const pausedAt = Math.min(
+        endSec,
+        Math.max(windowStart, playStartedFromSecRef.current + elapsed)
+      );
+      playStartedAtMsRef.current = null;
+      setResumeFromSec(pausedAt < endSec - 0.1 ? pausedAt : null);
       setPreviewing(false);
       void soundRecordingService.stopPlayback();
       return;
     }
-    const endSec = cropEnabled
-      ? Math.min(durationSec, clampedStart + windowSec)
-      : durationSec;
+    const startAt =
+      resumeFromSec != null &&
+      resumeFromSec >= windowStart &&
+      resumeFromSec < endSec - 0.1
+        ? resumeFromSec
+        : windowStart;
+    playStartedFromSecRef.current = startAt;
+    playStartedAtMsRef.current = Date.now();
+    setResumeFromSec(startAt);
     setPreviewing(true);
     void soundRecordingService
       .play(audioUri, {
-        startSec: cropEnabled ? clampedStart : 0,
+        startSec: startAt,
         endSec,
-        onEnd: () => setPreviewing(false),
+        onEnd: () => {
+          playStartedAtMsRef.current = null;
+          setResumeFromSec(null);
+          setPreviewing(false);
+        },
       })
-      .catch(() => setPreviewing(false));
+      .catch(() => {
+        playStartedAtMsRef.current = null;
+        setResumeFromSec(null);
+        setPreviewing(false);
+      });
   };
 
   const actionLabel = isAnalyzing
@@ -308,6 +345,7 @@ export function SoundRecordingCropContent({
             durationSec={durationSec}
             windowSec={cropEnabled ? windowSec : durationSec}
             selectionStartSec={clampedStart}
+            resumeFromSec={resumeFromSec}
             isPlaying={previewing}
             disabled={isAnalyzing}
             onTogglePlay={togglePreview}
@@ -361,9 +399,7 @@ export function SoundRecordingCropContent({
                 style={[styles.locationCopy, { color: colors.textPrimary }]}
               >
                 {copy.locationSpottedPrefix}
-                <Text style={styles.locationLink}>
-                  {isDark ? `<${place}>` : place}
-                </Text>
+                <Text style={styles.locationLink}>{place}</Text>
               </Text>
             </TouchableOpacity>
           )}
@@ -426,11 +462,6 @@ export function SoundRecordingCropContent({
         onClose={closeUpgradeSheet}
         onUpgrade={openUpgrade}
         limitType="soundIdentification"
-      />
-      <NoBirdDetectedModal
-        visible={soundError === "noBird"}
-        onClose={retryFromStart}
-        onRetry={retryFromStart}
       />
       <NoiseTooHighModal
         visible={soundError === "noise"}

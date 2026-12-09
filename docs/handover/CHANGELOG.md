@@ -1,5 +1,29 @@
 # Birdzy — handover change history
 
+## 2026-12-09 — Audit and harden sound-identify audio URI and MIME type handling
+
+- Problem: Audited backend request URL construction and sound-identify file URI handling after backend reported a corrupted URL.
+- Fix: Guarded `SoundRecordingService.stopRecording` (`src/services/audio/soundRecording.service.ts`) against non-path sentinel strings (e.g. `"Already stopped"`) so it falls back to `this.recordingUri` instead of producing `file://Already stopped`; normalized local paths in `ensureLocalAudioUri` (`src/services/ai/ai.service.ts`) to always include `file://`, stripped query/hash fragments before extracting filename/extension, and mapped `.mp4` recordings (Android) to `audio/mp4`.
+- Docs: No product/setup/flow impact; updated this changelog only.
+- Validation: `npx tsc --noEmit` passed; `python3 docs/handover/check_docs.py` passed. Device end-to-end backend test not run; owner unassigned.
+
+## 2026-12-09 — Location names, Sound ID recording lock, crop playhead/button, and Custom Location keyboard
+
+- **Location names everywhere:** Switched `src/features/camera/resolveLocationAddress.ts` to use Explore's `reverseGeocodeAddress` (with Mapbox fallback when `GEOCODING_API_KEY` is blank or Nominatim fails), updated `useIdentificationLocation` to avoid writing raw coordinates while reverse geocoding runs and to re-resolve persisted coordinate labels once per coordinate pair, hid coordinate strings in `IdentificationLocationBanner`, `SoundIdentifyScreen`, and `SoundRecordingCropContent` (also removed dark-mode `<...>` brackets around the place label), and resolved human-readable addresses in `CustomLocationInput`.
+- **Sound ID recording location lock:** `SoundIdentifyScreen` snapshots the location state when recording starts and keeps the location toggle visible but disabled (and the granted location card read-only) during `phase === "recording"` so location cannot be changed while recording.
+- **Sound crop preview & needle:** Removed the cropped start/end timestamps (`showStartLabel`/`showEndLabel`) in `RecordedSoundPreview`, placed a small (`32pt`) `SoundPlayButton` centered inside the cropped frame in both themes, and replaced the 20–30 Hz JS `usePlaybackPlayhead` state loop with a UI-thread Reanimated `withTiming` (`translateX`) animation so the playback needle moves smoothly without flickering, and pauses playback + hides the needle immediately when dragging the crop frame.
+- **Sound ID no-match routing & Figma 8890:125343/125344:** Removed `NoBirdDetectedModal` from `SoundRecordingCropContent` and `DiagnosisLoadingScreen`; `"noBird"` sound outcomes now always route to `SoundNoMatchScreen` (including on retry from `DiagnosisLoadingScreen`). Updated `SoundNoMatchScreen` and `SoundSampleCard` to match Figma `8890:125343` when location is off (omit place from the sample card meta row, bordered rounded location toggle card wired to `handleToggleOn`, and disabled `#D1D1D1`/`#B0B0B0` Try Again button) and Figma `8890:125344` when location is on (bordered location card without raw coordinates).
+- **Add Custom Location bottom sheet keyboard & current location:** Kept `<KeyboardAvoidingView>` mounted in `AppSheet` (toggling its `enabled` prop instead of conditionally unmounting/remounting `modalContent` when `customKeyboardBottomInset` changes), guarded `ChangeLocationBottomSheet`'s open effect so background `initialQuery` updates do not reset or refocus the input while open, and added the right-side target icon (`ExploreSearchTargetIcon`/`ExploreSearchTargetIconDark`) that clears suggestions/text and overrides with the resolved current device location.
+- Docs: Updated `docs/handover/FLOWS.md` and this changelog.
+- Validation: `npx tsc --noEmit` passed; Jest `__tests__/modals/changeLocationRecentlyUsed.test.tsx`, `__tests__/explore/geocodingApi.test.ts`, and `__tests__/explore/locationHooks.test.tsx` passed (3 suites / 43 tests); `python3 docs/handover/check_docs.py` passed. Physical-device visual/keyboard/playback check not run; owner unassigned.
+
+## 2026-12-09 — Fix oversized Sound Library recording-limit banner
+
+- Problem: `RecordingLimitBanner` in Sound Library (`src/features/discovery/components/RecordingLimitBanner.tsx`) rendered `AppImage` with `preferRNImage`, `width: "100%"`, and `aspectRatio: 1340 / 704` without an explicit `height`, allowing React Native `Image` to retain the bundled PNG's intrinsic `704` height and stretch the banner across most of the screen.
+- Fix: Moved `aspectRatio: 1340 / 704` onto the `TouchableOpacity` wrapper (`styles.wrap`) and gave `AppImage` explicit `width: "100%"` and `height: "100%"` so Yoga computes the banner height from the available width and aspect ratio without intrinsic image height leaking through.
+- Docs: No product/setup/flow impact; updated this changelog only.
+- Validation: Jest `__tests__/discovery/recordingLimitBanner.test.tsx` passed (1 test); `python3 docs/handover/check_docs.py` passed. Device visual check not run; owner unassigned.
+
 ## 2026-12-08 — Identification sound, permission, recovery and quota fixes
 
 - Added Figma sound on/off toggles over Top 5/match photos with independent touch handling. Details navigation validates species IDs, stops nested detail taps propagating, and omits match blobs; existing capture decode protection remains in place. Native crash reproduction/confirmation is still open.

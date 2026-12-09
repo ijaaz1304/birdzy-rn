@@ -31,6 +31,7 @@ import { RecordingNoiseStatus } from "../components/RecordingNoiseStatus";
 import { RecordingControls } from "../components/RecordingControls";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
+import { looksLikeCoordLabel } from "../resolveLocationAddress";
 import { formatSoundStamp } from "../utils/soundCrop";
 import {
   checkMicrophonePermission,
@@ -92,6 +93,10 @@ export const SoundIdentifyScreen: React.FC = () => {
   const [micLoading, setMicLoading] = useState(false);
   const [micBlocked, setMicBlocked] = useState(false);
   const [recordedAt, setRecordedAt] = useState(() => Date.now());
+  const [recordingLocationLock, setRecordingLocationLock] = useState<{
+    locationOn: boolean;
+    place: string;
+  } | null>(null);
   const spin = useRef(new Animated.Value(0)).current;
 
   const goToCrop = useCallback(
@@ -152,10 +157,20 @@ export const SoundIdentifyScreen: React.FC = () => {
     recording.isRecording,
   ]);
 
+  const livePlace =
+    locationOn &&
+    locationLabel?.trim() &&
+    !looksLikeCoordLabel(locationLabel)
+      ? locationLabel.trim()
+      : locationOn
+      ? CAMERA_STRINGS.location.detectingLocation
+      : copy.noLocation;
+
   const handleEntryRecordPress = useCallback(() => {
     setRecordedAt(Date.now());
+    setRecordingLocationLock({ locationOn, place: livePlace });
     setPhase("recording");
-  }, []);
+  }, [locationOn, livePlace]);
 
   const handleMicPopupClose = useCallback(() => {
     setShowMicPopup(false);
@@ -251,10 +266,15 @@ export const SoundIdentifyScreen: React.FC = () => {
   }, []);
 
   const stamp = formatSoundStamp(new Date(recordedAt));
+  const isRecordingPhase = phase === "recording";
+  const effectiveLocationOn =
+    isRecordingPhase && recordingLocationLock
+      ? recordingLocationLock.locationOn
+      : locationOn;
   const place =
-    locationOn && locationLabel?.trim()
-      ? locationLabel.trim()
-      : copy.noLocation;
+    isRecordingPhase && recordingLocationLock
+      ? recordingLocationLock.place
+      : livePlace;
   const rotate = spin.interpolate({
     inputRange: [0, 1],
     outputRange: ["0deg", "360deg"],
@@ -263,7 +283,7 @@ export const SoundIdentifyScreen: React.FC = () => {
     recording.minRecordingSeconds
   );
 
-  const locationCard = !locationOn ? (
+  const locationCard = !effectiveLocationOn ? (
     <View
       style={[
         styles.locationCard,
@@ -276,6 +296,7 @@ export const SoundIdentifyScreen: React.FC = () => {
       </Text>
       <Toggle
         value={false}
+        disabled={isRecordingPhase}
         trackColor={
           isDark && phase === "entry" ? { inactive: "#B0B0B0" } : undefined
         }
@@ -283,9 +304,20 @@ export const SoundIdentifyScreen: React.FC = () => {
           isDark && phase === "entry" ? { inactive: "#FFFFFF" } : undefined
         }
         onToggle={(on) => {
-          if (on) handleToggleOn();
+          if (!isRecordingPhase && on) handleToggleOn();
         }}
       />
+    </View>
+  ) : isRecordingPhase ? (
+    <View
+      style={[
+        styles.locationCard,
+        { backgroundColor: colors.surfaceSecondary },
+      ]}
+    >
+      <Text style={[styles.locationCopy, { color: colors.textPrimary }]}>
+        {`${copy.locationSpottedPrefix}${place}`}
+      </Text>
     </View>
   ) : (
     <TouchableOpacity

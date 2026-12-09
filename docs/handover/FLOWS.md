@@ -207,7 +207,7 @@ Sound identification previously used a 30-second maximum (superseded 2026-12-02 
 
 ## 2026-12-01 — Sound crop playback line
 
-The recorded-sound crop preview now uses the same player-progress hook as Top 5’s sound sample card. Pressing Play shows a red line over the recorded graph in both themes, starting at the crop start and bounded to the selected end. Player events are filtered to the current audio URI; stopping or changing the selection hides the playback line. Crop boundaries remain independent.
+The recorded-sound crop preview shows a red playback line over the recorded graph in both themes, starting at the crop start and bounded to the selected end (updated 2026-12-09 to drive the needle on the UI thread via Reanimated `withTiming` / `translateX` without JS state flickering, remove the cropped start/end timing markers, and place a small `32pt` play button inside the cropped frame). Stopping or changing the selection hides the playback line. Crop boundaries remain independent.
 
 ## Crop and Top 5 fixes — 1 December 2026
 

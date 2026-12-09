@@ -36,10 +36,11 @@ export const RecordingLimitBanner: React.FC<Props> = ({ onPress }) => (
 const styles = StyleSheet.create({
   wrap: {
     width: "100%",
+    aspectRatio: BANNER_ASPECT_RATIO,
     marginBottom: spacing[3],
   },
   image: {
     width: "100%",
-    aspectRatio: BANNER_ASPECT_RATIO,
+    height: "100%",
   },
 });

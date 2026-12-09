@@ -26,6 +26,10 @@ import { MODAL_STRINGS } from "../../config/strings/modals.strings";
 import { FONTS } from "../../common/typography";
 import { LocationPinpointIcon, LocationRecentIcon } from "../../assets";
 import {
+  ExploreSearchTargetIcon,
+  ExploreSearchTargetIconDark,
+} from "../../features/explore/assets";
+import {
   type RecentCustomLocation,
   useRecentCustomLocationsStore,
 } from "../../features/location/recentCustomLocations.store";
@@ -33,8 +37,14 @@ import {
 // older src/utils copy returned nothing in that case, so no suggestions showed.
 import {
   geocodeAddress,
+  reverseGeocodeAddress,
   searchAddressSuggestions,
 } from "../../features/explore/utils/geocodingApi";
+import {
+  checkLocationPermission,
+  ensurePermission,
+} from "../../services/permissions";
+import { getCurrentLocation } from "../../utils/locationService";
 import type { ChangeLocationSheetVariant } from "../../features/camera/locationToggle.helpers";
 import type { IdentificationLocation } from "../../features/camera/identificationLocation.store";
 import { sanitizeLocationSearchQuery } from "../../features/camera/locationQuery.helpers";
@@ -83,9 +93,13 @@ export const ChangeLocationBottomSheet: React.FC<
   const resolvedInitialQuery = sanitizeLocationSearchQuery(initialQuery);
   const inputRef = useRef<TextInput>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const prevVisibleRef = useRef(false);
+  const initialQueryRef = useRef(initialQuery);
+  initialQueryRef.current = initialQuery;
   const [query, setQuery] = useState(resolvedInitialQuery);
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
+  const [locatingCurrent, setLocatingCurrent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [inputFocused, setInputFocused] = useState(false);
@@ -132,19 +146,22 @@ export const ChangeLocationBottomSheet: React.FC<
   }, []);
 
   useEffect(() => {
+    const wasVisible = prevVisibleRef.current;
+    prevVisibleRef.current = visible;
     if (!visible) {
       setKeyboardHeight(0);
       setInputFocused(false);
       return;
     }
-    setQuery(sanitizeLocationSearchQuery(initialQuery));
+    if (wasVisible) return;
+    setQuery(sanitizeLocationSearchQuery(initialQueryRef.current));
     setSuggestions([]);
     setSearchOutcome(null);
     const focusTimer = setTimeout(() => {
       inputRef.current?.focus();
     }, 450);
     return () => clearTimeout(focusTimer);
-  }, [visible, initialQuery]);
+  }, [visible]);
 
   useEffect(() => {
     if (!visible || preview) {
@@ -260,6 +277,51 @@ export const ChangeLocationBottomSheet: React.FC<
     inputRef.current?.focus();
   }, []);
 
+  const handleUseCurrentLocation = useCallback(async () => {
+    if (preview || submitting || locatingCurrent) return;
+    setSuggestions([]);
+    setSearchOutcome(null);
+    setQuery("");
+    setLocatingCurrent(true);
+    try {
+      const currentPerm = await checkLocationPermission();
+      if (!currentPerm.granted) {
+        const granted = await ensurePermission("location", true);
+        if (!granted) return;
+      }
+      let coords;
+      try {
+        coords = await getCurrentLocation({
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 10000,
+        });
+      } catch {
+        coords = await getCurrentLocation({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 120000,
+        });
+      }
+      const label = (
+        await reverseGeocodeAddress(coords.latitude, coords.longitude)
+      ).trim();
+      if (!label) return;
+      setQuery(label);
+      Keyboard.dismiss();
+      confirm({
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        address: label,
+      });
+      onClose();
+    } catch {
+      // keep sheet open so user can retry or type manually
+    } finally {
+      setLocatingCurrent(false);
+    }
+  }, [confirm, locatingCurrent, onClose, preview, submitting]);
+
   const showSuggestions = query.trim().length > 0 && suggestions.length > 0;
   // Only for the query on screen, once its search has finished.
   const answered =
@@ -366,9 +428,23 @@ export const ChangeLocationBottomSheet: React.FC<
             blurOnSubmit={false}
             editable={!submitting}
           />
-          {loading ? (
+          {loading || locatingCurrent ? (
             <ActivityIndicator size="small" color={theme.colors.primary} />
-          ) : null}
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Use current location"
+              onPress={() => void handleUseCurrentLocation()}
+              hitSlop={8}
+              disabled={submitting}
+            >
+              {theme.mode === "dark" ? (
+                <ExploreSearchTargetIconDark width={24} height={24} />
+              ) : (
+                <ExploreSearchTargetIcon width={24} height={24} />
+              )}
+            </TouchableOpacity>
+          )}
         </Pressable>
 
         {showSuggestions ? (

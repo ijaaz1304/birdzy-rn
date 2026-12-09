@@ -142,7 +142,8 @@ export const IdentificationLocationBanner: React.FC<
   const isResolvingName =
     !trimmedLabel ||
     trimmedLabel === copy.detectingLocation ||
-    isFallbackLabel;
+    isFallbackLabel ||
+    isCoordLabel;
   const displayLabel = isResolvingName ? copy.detectingLocation : trimmedLabel;
 
   const pendingLocationStyle = [

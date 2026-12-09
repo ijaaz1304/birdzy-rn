@@ -62,7 +62,7 @@ export interface ChatMessage {
 async function ensureLocalAudioUri(uri: string): Promise<string> {
   const trimmed = uri.trim();
   if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-    return trimmed;
+    return trimmed.startsWith("file://") ? trimmed : `file://${trimmed}`;
   }
   const pathName = trimmed.split("?")[0]?.split("/").pop() || "recording.m4a";
   const safeName = pathName.replace(/[^a-zA-Z0-9._-]/g, "_") || "recording.m4a";
@@ -225,7 +225,8 @@ class AIService {
   }> {
     try {
       const localUri = await ensureLocalAudioUri(audioUri);
-      const name = localUri.split("/").pop() ?? "recording.m4a";
+      const cleanPath = localUri.split("?")[0]?.split("#")[0] ?? localUri;
+      const name = cleanPath.split("/").pop() || "recording.m4a";
       const ext = name.split(".").pop()?.toLowerCase();
       const type =
         ext === "wav"
@@ -234,6 +235,8 @@ class AIService {
           ? "audio/ogg"
           : ext === "mp3"
           ? "audio/mpeg"
+          : ext === "mp4"
+          ? "audio/mp4"
           : "audio/m4a";
       const response = await coreApi.identifySound({
         uri: localUri,

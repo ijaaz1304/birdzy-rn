@@ -40,6 +40,7 @@ import { SoundSampleCard } from "../components/SoundSampleCard";
 import { SoundRecordingNoteCard } from "../components/SoundRecordingNoteCard";
 import { useLocationToggleFlow } from "../useLocationToggleFlow";
 import { shouldShowLocationBannerAsGranted } from "../locationToggle.helpers";
+import { looksLikeCoordLabel } from "../resolveLocationAddress";
 import { useCatalogueCardSound } from "../../catalogue/hooks/useCatalogueCardSound";
 import { formatSoundStamp } from "../utils/soundCrop";
 import { saveUnknownSoundRecording } from "../utils/saveSoundRecording";
@@ -83,6 +84,7 @@ export const SoundNoMatchScreen: React.FC = () => {
     location,
     locationLabel,
     permissionGranted: locationPermissionGranted,
+    handleToggleOn,
     openCustomLocationSheet,
     syncPermission,
   } = useLocationToggleFlow();
@@ -93,9 +95,13 @@ export const SoundNoMatchScreen: React.FC = () => {
   );
   const soundStamp = formatSoundStamp(new Date(recordedAt));
   const soundPlace =
-    showLocationAsGranted && locationLabel?.trim()
+    showLocationAsGranted &&
+    locationLabel?.trim() &&
+    !looksLikeCoordLabel(locationLabel)
       ? locationLabel.trim()
-      : copy.noLocation;
+      : showLocationAsGranted
+      ? CAMERA_STRINGS.location.detectingLocation
+      : undefined;
 
   useFocusEffect(
     useCallback(() => {
@@ -336,20 +342,23 @@ export const SoundNoMatchScreen: React.FC = () => {
 
               {!showLocationAsGranted ? (
                 <IdentificationLocationBanner
-                  variant="results"
+                  variant="top-matches"
                   permissionGranted={false}
                   locationLabel={locationLabel}
                   prompt={noMatchCopy.enableLocationPrompt}
                   onToggleLocation={(enabled) => {
-                    if (enabled) openCustomLocationSheet();
+                    if (enabled) void handleToggleOn();
                   }}
-                  onPressLocation={openCustomLocationSheet}
+                  onPressLocation={() => void handleToggleOn()}
                 />
-              ) : locationLabel?.trim() ? (
+              ) : soundPlace ? (
                 <View
                   style={[
                     styles.locationCard,
-                    { backgroundColor: colors.surfaceSecondary },
+                    {
+                      backgroundColor: colors.surfaceSecondary,
+                      borderColor: colors.border0,
+                    },
                   ]}
                 >
                   <Text
@@ -360,7 +369,7 @@ export const SoundNoMatchScreen: React.FC = () => {
                       style={styles.locationLink}
                       onPress={() => openCustomLocationSheet()}
                     >
-                      {locationLabel.trim()}
+                      {soundPlace}
                     </Text>
                   </Text>
                 </View>
@@ -404,7 +413,9 @@ export const SoundNoMatchScreen: React.FC = () => {
                   {
                     backgroundColor: showLocationAsGranted
                       ? colors.primaryCTA
-                      : colors.borderSecondary,
+                      : isDark
+                      ? colors.borderSecondary
+                      : "#D1D1D1",
                   },
                 ]}
               >
@@ -414,7 +425,9 @@ export const SoundNoMatchScreen: React.FC = () => {
                     {
                       color: showLocationAsGranted
                         ? "#FFFFFF"
-                        : colors.textTertiary,
+                        : isDark
+                        ? colors.textTertiary
+                        : "#B0B0B0",
                     },
                   ]}
                 >
@@ -548,6 +561,7 @@ const styles = StyleSheet.create({
   },
   locationCard: {
     borderRadius: Radius.sm,
+    borderWidth: 1,
     padding: 12,
   },
   locationText: {

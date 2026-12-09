@@ -18,6 +18,7 @@ import {
   ensurePermission,
 } from "../../services/permissions";
 import { getCurrentLocation } from "../../utils/locationService";
+import { reverseGeocodeAddress } from "../../features/explore/utils/geocodingApi";
 import { StaticMapMarker } from "../../utils/staticMapApi";
 
 import { SCREEN_COLORS } from "../../constants/colorConstants";
@@ -150,16 +151,25 @@ export const CustomLocationInput: React.FC<CustomLocationInputProps> = ({
         longitude: currentLoc.longitude,
       });
 
+      let resolvedAddress = "";
+      try {
+        resolvedAddress = (
+          await reverseGeocodeAddress(currentLoc.latitude, currentLoc.longitude)
+        ).trim();
+      } catch {
+        // fallback below if reverse geocoding fails
+      }
+      const nextAddress = resolvedAddress || address;
+      if (nextAddress) {
+        setAddress(nextAddress);
+      }
+
       // Update parent component
       if (onLocationChange) {
         onLocationChange({
           latitude: currentLoc.latitude,
           longitude: currentLoc.longitude,
-          address:
-            address ||
-            `Lat: ${currentLoc.latitude.toFixed(
-              4
-            )}, Lng: ${currentLoc.longitude.toFixed(4)}`,
+          address: nextAddress || undefined,
         });
       }
     } catch (error) {
