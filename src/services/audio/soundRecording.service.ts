@@ -13,6 +13,20 @@ import {
 const MAX_RECORDING_SECONDS = 60;
 const STOP_PLAYER_TIMEOUT_MS = 250;
 const LOCAL_PROBE_TIMEOUT_MS = 2500;
+const START_PLAYER_TIMEOUT_MS = 12000;
+
+function soundPlaybackError(message: string): Error {
+  const error = new Error(message);
+  error.name = "SoundPlaybackError";
+  return error;
+}
+
+/** Absolute cache files must use the player's file-URI branch on both platforms. */
+function toPlayableFileUri(uri: string): string {
+  if (uri.startsWith("file://") || uri.startsWith("content://")) return uri;
+  if (uri.startsWith("/")) return `file://${uri}`;
+  return uri;
+}
 
 function isLocalAudioUri(uri: string): boolean {
   return uri.startsWith("file://") || uri.startsWith("/");
@@ -195,7 +209,7 @@ class SoundRecordingService {
 
   private async resolvePlayableUri(uri: string): Promise<string> {
     const trimmed = uri.trim();
-    if (!isRemoteAudioUri(trimmed)) return trimmed;
+    if (!isRemoteAudioUri(trimmed)) return toPlayableFileUri(trimmed);
 
     const ext = inferAudioExtension(trimmed);
     const localPath = `${RNFS.CachesDirectoryPath}/bird-audio-${hashString(trimmed)}.${ext}`;
@@ -203,7 +217,7 @@ class SoundRecordingService {
       if (await RNFS.exists(localPath)) {
         const stat = await RNFS.stat(localPath);
         if (Number(stat.size) > 0) {
-          return Platform.OS === "ios" ? `file://${localPath}` : localPath;
+          return toPlayableFileUri(localPath);
         }
       }
       const res = await RNFS.downloadFile({
@@ -211,13 +225,30 @@ class SoundRecordingService {
         toFile: localPath,
       }).promise;
       if (res.statusCode >= 200 && res.statusCode < 300 && (await RNFS.exists(localPath))) {
-        return Platform.OS === "ios" ? `file://${localPath}` : localPath;
+        const stat = await RNFS.stat(localPath);
+        if (Number(stat.size) > 0) return toPlayableFileUri(localPath);
       }
       await RNFS.unlink(localPath).catch(() => undefined);
     } catch {
       await RNFS.unlink(localPath).catch(() => undefined);
     }
-    return trimmed;
+    // Remote MediaPlayer.prepare() has no app deadline. A failed cache download
+    // must surface to the card hook instead of streaming the original URL.
+    throw soundPlaybackError("Bird sound could not be downloaded");
+  }
+
+  private startPlayerOrThrow(uri: string): Promise<string> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(soundPlaybackError("Bird sound did not start"));
+      }, START_PLAYER_TIMEOUT_MS);
+    });
+    return Promise.race([AudioRecorderPlayer.startPlayer(uri), timeout]).finally(
+      () => {
+        if (timer) clearTimeout(timer);
+      }
+    );
   }
 
   async play(
@@ -243,7 +274,7 @@ class SoundRecordingService {
     if (session !== this.playbackSession) return;
     this.playerHeld = true;
     try {
-      await AudioRecorderPlayer.startPlayer(playableUri);
+      await this.startPlayerOrThrow(playableUri);
       try {
         await AudioRecorderPlayer.setVolume(1);
       } catch {
@@ -260,7 +291,11 @@ class SoundRecordingService {
         }
       }
     } catch (error) {
-      if (session === this.playbackSession) this.playerHeld = false;
+      if (session === this.playbackSession) {
+        this.playerHeld = false;
+        // A timed-out or rejected start can still begin after the card has given up.
+        void AudioRecorderPlayer.stopPlayer().catch(() => undefined);
+      }
       throw error;
     }
     if (session !== this.playbackSession) return;

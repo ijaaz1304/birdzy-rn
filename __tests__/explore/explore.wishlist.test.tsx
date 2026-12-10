@@ -43,6 +43,9 @@ jest.mock("../../src/features/explore/components/ExploreEmptyState", () => ({
 jest.mock("../../src/features/explore/components/ExploreFastPhoto", () => ({
   ExploreFastPhoto: "ExploreFastPhoto",
 }));
+jest.mock("../../src/features/catalogue/hooks/useCatalogueCardSound", () => ({
+  useCatalogueCardSound: () => ({ playingId: null, toggleSound: jest.fn() }),
+}));
 jest.mock("react-native-fast-image", () => ({
   __esModule: true,
   default: {
@@ -181,4 +184,18 @@ test("the actual Explore card retains its title, photo slot and direct star acti
   expect(card().props.imageSlot).toBeTruthy();
   await act(async () => card().props.onStarPress());
   expect(card().props.starred).toBe(true);
+});
+
+test("Explore cards enable the speaker only when a playback action is wired", async () => {
+  const soundPress = jest.fn();
+  await act(async () => {
+    tree = TestRenderer.create(
+      <ExploreResultCard item={{ ...item, soundUrls: ["https://cdn.example/bird.mp3"] }} onPress={jest.fn()} onSoundPress={soundPress} />
+    );
+  });
+  const card = tree!.root.findByType("AppCard" as never);
+  expect(card.props.showSoundButton).toBe(true);
+  expect(card.props.hasSound).toBe(true);
+  card.props.onSoundPress();
+  expect(soundPress).toHaveBeenCalledTimes(1);
 });

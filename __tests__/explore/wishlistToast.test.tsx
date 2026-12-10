@@ -21,6 +21,9 @@ jest.mock("../../src/atoms", () => ({ Text: "Text" }));
 jest.mock("../../src/features/explore/components/ExploreEmptyState", () => ({
   ExploreEmptyState: () => null,
 }));
+jest.mock("../../src/features/catalogue/hooks/useCatalogueCardSound", () => ({
+  useCatalogueCardSound: () => ({ playingId: null, toggleSound: jest.fn() }),
+}));
 jest.mock("../../src/features/catalogue/birds.store", () => ({
   useBirdsStore: Object.assign(
     (selector: any) =>

@@ -46,7 +46,13 @@ import { useAuthStore } from "../../auth/auth.store";
 import { getAccountSessionVersion } from "../../../services/session/accountSession";
 import { ExploreFastPhoto } from "../components/ExploreFastPhoto";
 import { useExploreStore } from "../explore.store";
-import { cardsForMapSelection } from "../exploreSelection";
+import {
+  cardsForMapSelection,
+  selectionPanelLoading,
+  selectionTabCounts,
+  shouldMoveSelectionToOtherTab,
+  shouldTopUpSelection,
+} from "../exploreSelection";
 import { useExploreLocation } from "../useExploreLocation";
 import { exploreService } from "@/features/explore/services/explore.service";
 import { reverseGeocodeAddress } from "../utils/geocodingApi";
@@ -98,6 +104,8 @@ export const ExploreMapScreen: React.FC = () => {
     mapDataError,
     retryMap,
     tabs,
+    pagination,
+    paginationStalled,
     isLoading,
     isLoadingMore,
     hasSearched,
@@ -125,7 +133,7 @@ export const ExploreMapScreen: React.FC = () => {
   const [selectedBirdsLifeIds, setSelectedBirdsLifeIds] = useState<
     string[] | null
   >(null);
-  const [clearSignal] = useState(0);
+  const [clearSignal, setClearSignal] = useState(0);
   const [selectedArea, setSelectedArea] = useState<ExploreSelectedArea | null>(
     null
   );
@@ -177,8 +185,110 @@ export const ExploreMapScreen: React.FC = () => {
     () => (!queryMatchesLocation ? [] : cardsForMapSelection(data, selection)),
     [data, selection, queryMatchesLocation]
   );
+  const hasMore =
+    !!pagination && !paginationStalled && data.length < pagination.totalCount;
+  const groupCounts =
+    selectedBirdsLifeIds && queryMatchesLocation
+      ? selectionTabCounts({
+          selectedCount: selectedBirdsLifeIds.length,
+          matched: displayedData,
+          complete: !hasMore && !isLoading && !isLoadingMore,
+        })
+      : null;
+  // While a group is selected, keep loading the active tab until some of its
+  // birds are on screen. The map stays the whole place; only these two tabs
+  // show the group's cards.
+  const autoLoaded = useRef({ selection: null as string[] | null, pages: 0 });
+  const tabSwitched = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (autoLoaded.current.selection !== selectedBirdsLifeIds)
+      autoLoaded.current = { selection: selectedBirdsLifeIds, pages: 0 };
+    if (
+      !shouldTopUpSelection({
+        selectedCount: selectedBirdsLifeIds?.length ?? 0,
+        matchedCount: displayedData.length,
+        hasMore,
+        busy: isLoading || isLoadingMore || !queryMatchesLocation,
+        failed: !!error,
+        pagesLoaded: autoLoaded.current.pages,
+      })
+    )
+      return;
+    autoLoaded.current.pages += 1;
+    void loadMore();
+  }, [
+    selectedBirdsLifeIds,
+    displayedData.length,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    queryMatchesLocation,
+    error,
+    loadMore,
+  ]);
+  useEffect(() => {
+    const otherTab = activeTab === "growingNow" ? "yearRound" : "growingNow";
+    const otherTabCount =
+      tabs == null
+        ? null
+        : otherTab === "growingNow"
+          ? tabs.spottedNowCount
+          : tabs.yearRoundCount;
+    if (
+      !shouldMoveSelectionToOtherTab({
+        selectedCount: selectedBirdsLifeIds?.length ?? 0,
+        matchedCount: displayedData.length,
+        hasMore,
+        busy: isLoading || isLoadingMore || !queryMatchesLocation,
+        failed: !!error,
+        pagesLoaded: autoLoaded.current.pages,
+        alreadyMoved: tabSwitched.current === selectedBirdsLifeIds,
+        otherTabCount,
+      })
+    )
+      return;
+    tabSwitched.current = selectedBirdsLifeIds;
+    void setTab(otherTab);
+  }, [
+    selectedBirdsLifeIds,
+    displayedData.length,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    queryMatchesLocation,
+    error,
+    activeTab,
+    tabs,
+    setTab,
+  ]);
+  const selectionTopUp = shouldTopUpSelection({
+    selectedCount: selectedBirdsLifeIds?.length ?? 0,
+    matchedCount: displayedData.length,
+    hasMore,
+    busy: isLoading || isLoadingMore || !queryMatchesLocation,
+    failed: !!error,
+    pagesLoaded: autoLoaded.current.pages,
+  });
   const latitude = location?.latitude;
   const longitude = location?.longitude;
+  const pinImages = useMemo(
+    () =>
+      queryMatchesLocation
+        ? Object.fromEntries(
+            data
+              .filter(
+                (card) =>
+                  card.birdsLifeId &&
+                  (card.defaultImageUrl || card.imageUrls?.[0])
+              )
+              .map((card) => [
+                card.birdsLifeId,
+                card.defaultImageUrl || card.imageUrls[0],
+              ])
+          )
+        : undefined,
+    [data, queryMatchesLocation]
+  );
   const mapCenter = useMemo<[number, number] | undefined>(
     () =>
       latitude != null && longitude != null ? [longitude, latitude] : undefined,
@@ -293,6 +403,7 @@ export const ExploreMapScreen: React.FC = () => {
           geoJSON={
             queryMatchesLocation && !isMapDataLoading ? geoJSON : undefined
           }
+          pinImages={pinImages}
           onSelectionChange={handleSelection}
           clearSelectionSignal={clearSignal}
           onPresentationChange={setMapExpanded}
@@ -306,11 +417,29 @@ export const ExploreMapScreen: React.FC = () => {
               onUseCurrentLocation={requestDeviceLocation}
             />
           }
-          selectionOverlay={
+          selectionOverlay={({ pending }) => {
+            const loading = selectionPanelLoading({
+              pending,
+              hasSelection: !!selectedBirdsLifeIds,
+              listUsable: queryMatchesLocation && !error,
+              matchedCards: displayedData.length,
+              fetching: isLoading || isLoadingMore,
+              topUpPending: selectionTopUp,
+            });
+            return (
             <View style={styles.selectionPanel}>
               <Text weight="semibold" style={styles.selectionPanelTitle}>
-                Birds in This Area ({displayedData.length})
+                {loading
+                  ? "Birds in This Area"
+                  : `Birds in This Area (${displayedData.length})`}
               </Text>
+              {loading ? (
+                <ActivityIndicator
+                  accessibilityLabel="Loading birds in this area"
+                  color={theme.colors.primary}
+                  style={styles.selectionPanelLoading}
+                />
+              ) : (
               <FlatList
                 data={displayedData}
                 keyExtractor={(item) => item.archetypeId}
@@ -350,8 +479,10 @@ export const ExploreMapScreen: React.FC = () => {
                   />
                 )}
               />
+              )}
             </View>
-          }
+            );
+          }}
         />
       </View>
       <View style={styles.legend}>
@@ -484,19 +615,32 @@ export const ExploreMapScreen: React.FC = () => {
         activeTab={activeTab}
         horizontalMargin={20}
         counts={{
-          growingNow:
-            tabs && queryMatchesLocation ? tabs.spottedNowCount : null,
-          yearRound: tabs && queryMatchesLocation ? tabs.yearRoundCount : null,
+          growingNow: groupCounts
+            ? groupCounts.spottedNowCount
+            : tabs && queryMatchesLocation
+              ? tabs.spottedNowCount
+              : null,
+          yearRound: groupCounts
+            ? groupCounts.yearRoundCount
+            : tabs && queryMatchesLocation
+              ? tabs.yearRoundCount
+              : null,
         }}
+        spottedNowIsMinimum={!!groupCounts && !groupCounts.spottedNowExact}
         onSelect={(tab) => {
           void setTab(tab);
         }}
       />
       {selectedBirdsLifeIds && queryMatchesLocation && (
         <View style={styles.selection}>
-          <Text variant="body" size="small" color="textSecondary">
-            {displayedData.length} loaded birds in selected group
-          </Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={EXPLORE_COPY.clearSelection}
+            onPress={() => setClearSignal((value) => value + 1)}
+            hitSlop={8}
+          >
+            <Text color="primary">{EXPLORE_COPY.clear}</Text>
+          </TouchableOpacity>
         </View>
       )}
       <View style={styles.container}>
@@ -528,13 +672,15 @@ export const ExploreMapScreen: React.FC = () => {
             isLoading={
               isLoading ||
               !queryMatchesLocation ||
-              (!!selectedArea && isMapDataLoading)
+              (!!selectedArea && isMapDataLoading) ||
+              (!!selectedBirdsLifeIds && (isLoadingMore || selectionTopUp))
             }
             isLoadingMore={isLoadingMore}
             hasSearched={hasSearched && queryMatchesLocation}
             error={queryMatchesLocation ? error : null}
             onRetry={retry}
             selectionActive={!!selectedBirdsLifeIds}
+            hasMore={hasMore}
             filtered={Object.keys(filters).length > 0}
             onEndReached={loadMore}
             onCardPress={(id) =>
@@ -624,6 +770,7 @@ const styles = StyleSheet.create({
   },
   mapDataError: { gap: 4 },
   selectionPanel: { maxHeight: 220, paddingBottom: 8 },
+  selectionPanelLoading: { paddingVertical: 28 },
   selectionPanelTitle: { paddingHorizontal: 16, paddingBottom: 8 },
   selectionPanelList: { paddingHorizontal: 16, gap: 12 },
   selectionPanelCard: { width: 140 },

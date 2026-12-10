@@ -70,3 +70,17 @@ GitHub previously rejected the personal mirror because commit `75d7054` contains
 ## eMudhra Firestore security release — 2026-11-04
 
 Follow [the app remediation guide](../firebase-emudhra.md). Verify both FirebaseFirestore and FirebaseFirestoreInternal resolve to 12.19.3 before archiving; an umbrella/Analytics version of 12.19.0 is expected for this backport approach. Native builds, TestFlight, real-device acceptance, store build-number selection and rollout remain with the release owner/user. Existing installed builds stay affected until users update.
+
+## Card audio release gate — 10 December 2026
+
+After installing dependencies, confirm `patch-package` applies `react-native-audio-recorder-player+4.5.0.patch` and build a fresh minified APK. Existing APKs do not acquire source ProGuard changes. The generated audio JNI code constructs `com/margelo/nitro/audiorecorderplayer/HybridAudioRecorderPlayer` by a literal name; R8 must retain that class and its no-arg constructor. The implementation is annotated `@DoNotStrip`/`@Keep`, and the package loads the native library through `NitroAudioRecorderPlayerOnLoad`. The 9 December dev-release APK still fails the checker below. A 10 December R8 seed report from an interrupted build already lists that class, its constructor, and the loader as kept; that report is not a finished APK.
+
+Inspect `android/app/build/outputs/mapping/<variant>/mapping.txt` and `usage.txt` after the build, then test card speakers on a real device without Metro. Check play/stop, switching cards, blur during loading and playback failure recovery. Do not infer production-certificate or iOS acceptance from a dev-release build. Automatic recording/report export remains gated by `__DEV__` and is disabled in release bundles.
+
+Run the delivered-APK guard (no Android tooling or network needed):
+
+```sh
+python3 scripts/check_android_audio_apk.py android/app/build/outputs/apk/dev/release/app-dev-release.apk
+```
+
+The check inspects DEX class definitions and the arm64 library in the final APK; it fails if R8 removes the implementation, even when source ProGuard rules look correct. The old local APK failed this check (native library present, implementation absent).

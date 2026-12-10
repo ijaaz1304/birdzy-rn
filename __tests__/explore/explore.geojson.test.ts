@@ -4,7 +4,13 @@ import {
   validateMapGeoJSON,
   mergeMapGeoJSON,
 } from "@/features/explore/services/exploreGeoJSON";
-import { cardsForMapSelection } from "@/features/explore/exploreSelection";
+import {
+  cardsForMapSelection,
+  selectionPanelLoading,
+  selectionTabCounts,
+  shouldMoveSelectionToOtherTab,
+  shouldTopUpSelection,
+} from "@/features/explore/exploreSelection";
 import type {
   ExploreArchetypeCard,
   ExploreMapGeoJSON,
@@ -55,6 +61,85 @@ test("habitat filters become scalar requests and always include explicit bounds"
   expect(queries.map((q) => q.habitat)).toEqual(["Forest", "Wetland"]);
   queries.forEach((query) => expect(query.bbox).toBeTruthy());
 });
+test("the area panel stays on its spinner only while the group is still being read", () => {
+  expect(
+    selectionPanelLoading({
+      pending: true,
+      hasSelection: false,
+      listUsable: true,
+      matchedCards: 0,
+      fetching: false,
+      topUpPending: false,
+    })
+  ).toBe(true);
+  expect(
+    selectionPanelLoading({
+      pending: false,
+      hasSelection: true,
+      listUsable: true,
+      matchedCards: 2,
+      fetching: true,
+      topUpPending: false,
+    })
+  ).toBe(false);
+});
+
+test("a picked group is counted on Spotted Now and Year-round, not as the whole area", () => {
+  const matched = [
+    { isSpottedNow: true },
+    { isSpottedNow: true },
+    { isSpottedNow: false },
+  ];
+  expect(
+    selectionTabCounts({ selectedCount: 3, matched, complete: true })
+  ).toEqual({
+    yearRoundCount: 3,
+    spottedNowCount: 2,
+    spottedNowExact: true,
+  });
+  expect(
+    selectionTabCounts({
+      selectedCount: 8,
+      matched: [{ isSpottedNow: true }],
+      complete: false,
+    }).spottedNowExact
+  ).toBe(false);
+  expect(
+    shouldTopUpSelection({
+      selectedCount: 8,
+      matchedCount: 1,
+      hasMore: true,
+      busy: false,
+      failed: false,
+      pagesLoaded: 0,
+    })
+  ).toBe(true);
+  expect(
+    shouldMoveSelectionToOtherTab({
+      selectedCount: 4,
+      matchedCount: 0,
+      hasMore: false,
+      busy: false,
+      failed: false,
+      pagesLoaded: 0,
+      alreadyMoved: false,
+      otherTabCount: 6,
+    })
+  ).toBe(true);
+  expect(
+    shouldMoveSelectionToOtherTab({
+      selectedCount: 4,
+      matchedCount: 1,
+      hasMore: false,
+      busy: false,
+      failed: false,
+      pagesLoaded: 0,
+      alreadyMoved: false,
+      otherTabCount: 6,
+    })
+  ).toBe(false);
+});
+
 test("map observations match list species by BirdLife ID rather than observation or archetype ID", () => {
   const cards = [
     { archetypeId: "123", birdsLifeId: "other" },

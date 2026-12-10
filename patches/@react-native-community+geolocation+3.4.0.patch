@@ -52,3 +52,15 @@ index 03df64d..85f3d6f 100644
  }
  
  
+diff --git a/node_modules/@react-native-community/geolocation/android/src/main/java/com/reactnativecommunity/geolocation/PlayServicesLocationManager.java b/node_modules/@react-native-community/geolocation/android/src/main/java/com/reactnativecommunity/geolocation/PlayServicesLocationManager.java
+--- a/node_modules/@react-native-community/geolocation/android/src/main/java/com/reactnativecommunity/geolocation/PlayServicesLocationManager.java
++++ b/node_modules/@react-native-community/geolocation/android/src/main/java/com/reactnativecommunity/geolocation/PlayServicesLocationManager.java
+@@ -170,2 +170,6 @@
+-                mFusedLocationClient.removeLocationUpdates(mSingleLocationCallback);
+-                mSingleLocationCallback = null;
++                // Each request owns this listener. The shared field may already
++                // be null (queued duplicate result) or point to a newer request.
++                mFusedLocationClient.removeLocationUpdates(this);
++                if (mSingleLocationCallback == this) {
++                    mSingleLocationCallback = null;
++                }

@@ -174,3 +174,16 @@ adb pull /sdcard/Android/data/com.trackzio.birds.dev/files/Birdzy ./birdzy-recor
 - [ ] Truncated, empty and unsupported audio must fail locally, with no upload.
 - [ ] AAC fallback is currently blocked (no transcoder); verify recovery via primary PCM recording.
 - [ ] Backend owner to reproduce with the saved WAV and confirm sample-rate requirements; do not assume a bit-depth issue from an embedding error.
+
+## Signed Android card playback — 10 December 2026
+
+The old local dev-release artifact’s R8 usage report removed the Nitro audio implementation and library loader. Source now keeps Nitro classes by name; a fresh minified build must be installed to apply this. The native Android start-promise patch must be applied by `patch-package` at dependency installation. Confirm the new R8 mapping retains `com.margelo.nitro.audiorecorderplayer.HybridAudioRecorderPlayer` and `NitroAudioRecorderPlayerOnLoad`, and `usage.txt` does not list either as a removed class.
+
+- [ ] On a physical phone with Metro unavailable, open Catalogue/Search and tap a card speaker: native media playback starts; tapping again stops. Repeat another card, rapid same-card taps, navigation away during load, and natural completion.
+- [ ] Repeat Explore list and top-match cards. No sound URL means no speaker; failed first URL can use a distinct next URL; all failures show Sound unavailable.
+- [ ] Signed build shows no stuck active icon when native start fails or does not begin within 12 seconds, including a failed sound download. Settings → App Logs can capture sanitized CardSound failure metadata if log capture is enabled; no recording files are exported automatically in release.
+- [ ] Verify device media volume and output route when native playback is active but audible output is uncertain.
+
+The signing certificate itself does not grant audio playback permissions; the critical debug/release difference here is R8 shrinking and the artifact contents. A dev-release check uses the configured dev certificate and does not establish production-keystore or iOS acceptance.
+
+Audit follow-up: the old release also crashed at startup with `Listener must not be null` in geolocation. The Android one-shot callback now unsubscribes itself instead of the shared mutable callback field; native rebuild/acceptance is pending. User requested that builds be left to them; no new signed APK playback pass is claimed.

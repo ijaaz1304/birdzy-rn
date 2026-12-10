@@ -332,3 +332,11 @@ Implementation and focused automated crop regression checks completed. Incoming 
 - [x] Retrieved exact failing WAV from connected Android device, inspected PCM header/signal and exported WAV + report manually to Downloads/Birdzy.
 - [ ] Backend owner (unassigned): reproduce 422 with supplied PCM16 WAV; verify required sample rate and empty embedding behavior.
 - [ ] QA owner (unassigned): install updated source and verify automatic raw/upload export and scoped-storage fallback; verify malformed audio errors and supported conversion on physical devices.
+
+## Signed card playback acceptance — 10 December 2026
+
+- [x] Audited old local dev-release R8 output: native Nitro audio implementation and loader removed; matched generated JNI literal class lookup.
+- [x] Source follow-up: cached `file://` playback, no remote fallback after a failed download, 12-second start deadline, and `@DoNotStrip`/`@Keep` plus a Java reference to the Nitro loader. The 9 December APK still lacks the player class.
+- [ ] QA/release owner (unassigned): verify fresh minified build retains implementation/loader, test catalogue/search/explore/match card playback without Metro, and record APK/signing variant/device evidence. Production-keystore/store and iOS device acceptance remain open.
+
+- 2026-12-10 signed-audio audit: user took over builds; fresh APK acceptance remains open. Temporary old-release test hit a separate geolocation null-listener startup crash; Android callback ownership patch added, native compilation pending. Original debug APK restoration is part of audit cleanup.

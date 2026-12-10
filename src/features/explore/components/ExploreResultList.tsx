@@ -35,6 +35,7 @@ type Props = {
   onCardPress: (archetypeId: string) => void;
   onEndReached?: () => Promise<void>;
   selectionActive?: boolean;
+  hasMore?: boolean;
   /** Filters are applied, so the empty state suggests changing them. */
   filtered?: boolean;
 };
@@ -76,6 +77,7 @@ export const ExploreResultCard = React.memo(function ExploreResultCard({
       enableImageCarousel={false}
       starred={starred}
       starDisabled={pending}
+      showSoundButton={onSoundPress != null}
       hasSound={hasSound}
       soundPlaying={soundPlaying}
       onSoundPress={hasSound ? onSoundPress : undefined}
@@ -102,6 +104,7 @@ export const ExploreResultList: React.FC<Props> = ({
   onCardPress,
   onEndReached,
   selectionActive,
+  hasMore,
   filtered = false,
 }) => {
   const theme = useTheme();
@@ -152,8 +155,15 @@ export const ExploreResultList: React.FC<Props> = ({
         !data.length && styles.emptyContent,
       ]}
       showsVerticalScrollIndicator={false}
+      style={isLoading && data.length ? styles.refreshing : undefined}
       ListHeaderComponent={
-        error ? (
+        isLoading && data.length ? (
+          <ActivityIndicator
+            accessibilityLabel={EXPLORE_COPY.loadingBirds}
+            style={styles.refreshIndicator}
+            color={theme.colors.primary}
+          />
+        ) : error ? (
           <View style={styles.message}>
             <Text accessibilityRole="alert" color="error">
               {error}
@@ -183,7 +193,9 @@ export const ExploreResultList: React.FC<Props> = ({
         )
       }
       onEndReached={
-        error || isLoading || isLoadingMore ? undefined : onEndReached
+        selectionActive || error || isLoading || isLoadingMore
+          ? undefined
+          : onEndReached
       }
       onEndReachedThreshold={0.5}
       ListFooterComponent={
@@ -193,6 +205,15 @@ export const ExploreResultList: React.FC<Props> = ({
             style={styles.footerLoader}
             color={theme.colors.primary}
           />
+        ) : selectionActive && hasMore && !error ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={EXPLORE_COPY.loadSelection}
+            style={styles.message}
+            onPress={() => void onEndReached?.()}
+          >
+            <Text color="primary">{EXPLORE_COPY.loadSelectionText}</Text>
+          </TouchableOpacity>
         ) : null
       }
       renderItem={renderCard}
@@ -207,6 +228,8 @@ const styles = StyleSheet.create({
   cellFiller: { flex: 1 },
   emptyContent: { flexGrow: 1, justifyContent: "center", paddingTop: 40 },
   footerLoader: { paddingVertical: 16 },
+  refreshing: { opacity: 0.5 },
+  refreshIndicator: { paddingVertical: 8 },
   card: { flex: 1 },
   message: { padding: 16, gap: 8, alignItems: "center" },
 });

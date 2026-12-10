@@ -107,7 +107,7 @@ Open Explore from the Home banner (whole panel tappable), the Spotted Now / Year
 
 Explore screen layout (Figma 9376:267165):
 - The location search and filter sit in a row above the map: 48 high, 20 side margins. Suggestions overlay the map. Focusing search keeps the current label and shows ✕; ✕ clears the draft and dismisses the field (target/recenter returns when unfocused).
-- The map is a 2:1 card with radius 12 and a Border-0 outline. Controls are 32px chips: +/− at the top left, locate/expand at the bottom right. The expanded full-screen map keeps its own overlaid search bar. Cluster markers show point counts; a selected cluster is solid orange with its count (not a translucent orange halo over green).
+- The map is a 2:1 card with radius 12 and a Border-0 outline. Controls are 32px chips: +/− at the top left, locate/expand at the bottom right. The expanded full-screen map keeps its own overlaid search bar. Cluster markers show point counts and shrink when zoomed out. A selected cluster removes its green sightings and shows only the translucent purple area. A lone bird shows its photo in that area. Spotted Now and Year-round then list only that group; Clear restores the place-wide lists.
 - Below the map: a centred legend with a dot separator, then the “Current Location:” card (value right-aligned). Selecting a cluster replaces the value with the reverse-geocoded place name for that area when available.
 - Spotted Now / Year-round result cards keep a fixed grid column width so a short list (for example three cards) does not stretch the last card full width. Scrolling to the last cards (including under a map selection) automatically loads the next page; there is no manual “Load more” control.
 - Cards show the common name as the title and the scientific name underneath. The previous radius note under the location card was removed to match Figma. Partial membership copy under the map is not shown.
@@ -271,13 +271,13 @@ Birdzy has an expanded selected-group preview and filtered Results, not Mushroom
 
 ## 2026-12-07 — Explore V1
 
-Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. As of 2026-12-08, Spotted Now and Year-round switch the nearby list and show that response’s two counts; the map stays on the selected place instead of being reduced to the active tab. Selected geographical bounds still filter the visible cards. The Current Location row describes that context; selection/legend are orange in both themes.
+Birdzy retains its location-only list endpoint, map-only traits, BirdLife IDs, selected-location 100 km data scope and existing Home/Catalogue entry flow. Spotted Now and Year-round switch the nearby list. The map stays the selected place and is not reduced to the active tab. While a cluster is selected, those two tabs show that group’s cards and counts (Year-round is the group size; Spotted Now is how many of its loaded birds are spotted). Clear, or tapping the purple area, restores the place-wide counts. The Current Location row describes that context; the selected area matches the purple legend swatch in both themes.
 
-Tapping the selected group deselects it; a different group replaces it. Tab changes retain geographical context, while camera gestures/cluster splits do not replace the grid. Taps no longer auto-zoom. Native clusters use the active tab dataset with point-count labels; selection is solid orange. V2 interaction guidance/directions are deferred. See CHANGELOG and the updated audit for validation/open native acceptance.
+Tapping the selected group deselects it; a different group replaces it. Tab changes retain geographical context, while camera gestures/cluster splits do not replace the grid. Taps no longer auto-zoom. The selected area keeps its ground size if the user zooms. Native clusters use point-count labels; the selected group’s green sightings are removed until it is cleared. V2 interaction guidance/directions are deferred. See CHANGELOG and the updated audit for validation/open native acceptance.
 
 ## 2026-12-08 — Explore map UI polish
 
-Header refresh “?” removed. Cluster counts restored; selected marker solid orange with count. Selected Current Location value uses reverse-geocoded place name. Search focus shows ✕ instead of auto-clearing; ✕ dismisses. Grid cards keep equal column width with few results. Partial “tab species resolved” line removed. Device acceptance remains open.
+Header refresh “?” removed. Cluster counts restored. As of 2026-12-10 the selected area is the translucent purple legend swatch and its green sightings are removed. Selected Current Location value uses reverse-geocoded place name. Search focus shows ✕ instead of auto-clearing; ✕ dismisses. Grid cards keep equal column width with few results. Partial “tab species resolved” line removed. Device acceptance remains open.
 
 ## Identification and recording updates — 8 December 2026
 
@@ -299,3 +299,7 @@ iOS camera identification uses Plantzy’s full-width photo viewport, measured b
 ### Sound upload format diagnostics — 10 December 2026
 
 Before identification, WAV header/data consistency and supported encoding are validated. Unsupported/non-WAV recordings are rejected locally; supported 8/24/32-bit integer and 32-bit float WAVs are converted to 16-bit PCM. The live capture path is mono at 22,050 Hz. Android debug builds attempt to save both raw and validated upload copies to `Download/Birdzy/`, falling back to `Android/data/<applicationId>/files/Birdzy/`. Upload copies use `birdzy-upload-*.wav` with `.wav.json` diagnostics. Saving is best effort and does not prevent identification; release builds do not export automatically. The newly added automatic export is pending device acceptance.
+
+### Card speaker recovery — 10 December 2026
+
+Catalogue, Search, Explore list and match-card speaker controls use the shared card playback hook. A second tap cancels the active/pending sound, switching cards starts the latest request, and blur invalidates late callbacks. Remote sounds are played from a cached file URI. A failed or empty download does not stream the original URL; distinct alternate URLs are tried, and total failure resets the icon and displays Sound unavailable. If the native player does not start within 12 seconds, the card gives up and stops the player. Explore list cards explicitly opt into AppCard’s speaker control. Android release playback requires rebuilding with Nitro JNI keep rules and the player start-promise patch; debug playback alone is insufficient acceptance.

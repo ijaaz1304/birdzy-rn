@@ -1,44 +1,74 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { Alert } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { soundRecordingService } from "../../../services/audio/soundRecording.service";
+import { useAppLogsStore } from "../../app-logs/app-logs.store";
 
 /** Play / stop the first bird sound on a catalogue card (Figma 8609:40912 speaker). */
 export function useCatalogueCardSound() {
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const activeId = useRef<string | null>(null);
+  const request = useRef(0);
 
   useFocusEffect(
     useCallback(() => {
       return () => {
+        request.current += 1;
+        activeId.current = null;
         void soundRecordingService.stopPlayback();
         setPlayingId(null);
       };
     }, [])
   );
 
-  const toggleSound = useCallback(
-    async (id: string, urls?: string[]) => {
-      if (playingId === id) {
-        setPlayingId(null);
-        void soundRecordingService.stopPlayback();
-        return;
-      }
-      const url = urls?.find(
-        (u) => typeof u === "string" && u.trim().length > 0
-      );
-      if (!url) return;
-      setPlayingId(id);
+  const toggleSound = useCallback(async (id: string, urls?: string[]) => {
+    const token = ++request.current;
+    if (activeId.current === id) {
+      activeId.current = null;
+      setPlayingId(null);
+      void soundRecordingService.stopPlayback();
+      return;
+    }
+    const candidates = [
+      ...new Set(
+        urls
+          ?.filter((u) => typeof u === "string" && u.trim().length > 0)
+          .map((u) => u.trim())
+      ),
+    ];
+    if (!candidates.length) return;
+    activeId.current = id;
+    setPlayingId(id);
+    for (const [index, url] of candidates.entries()) {
+      if (token !== request.current) return;
       try {
         await soundRecordingService.play(url, {
           onEnd: () => {
-            setPlayingId((current) => (current === id ? null : current));
+            if (token !== request.current) return;
+            activeId.current = null;
+            setPlayingId(null);
           },
         });
-      } catch {
-        setPlayingId((current) => (current === id ? null : current));
+        return;
+      } catch (error) {
+        if (token !== request.current) return;
+        // Available in signed builds through Settings → App Logs. Do not log
+        // signed URLs, tokens, or native exception strings containing URLs.
+        useAppLogsStore.getState().warn("[CardSound] Playback failed", {
+          cardId: id,
+          candidate: index + 1,
+          errorType: error instanceof Error ? error.name : "UnknownError",
+        });
       }
-    },
-    [playingId]
-  );
+    }
+    if (token !== request.current) return;
+    activeId.current = null;
+    setPlayingId(null);
+    Alert.alert(
+      "Sound unavailable",
+      "This bird sound could not be played. Check your connection and try again."
+    );
+  }, []);
 
   return { playingId, toggleSound };
 }

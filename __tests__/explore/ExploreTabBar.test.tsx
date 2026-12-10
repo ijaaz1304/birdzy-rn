@@ -58,6 +58,15 @@ test("shows Spotted Now and Year-round labels with counts", async () => {
   expect(labelText(1)).toContain("4");
 });
 
+test("Spotted Now shows a minimum marker while the selected group is still loading", async () => {
+  await render({
+    counts: { growingNow: 4, yearRound: 9 },
+    spottedNowIsMinimum: true,
+  });
+  expect(labelText(0)).toContain("Spotted Now (4+)");
+  expect(labelText(1)).toContain("Year-round (9)");
+});
+
 test("selecting a tab notifies the caller", async () => {
   const onSelect = await render();
   await act(async () => {

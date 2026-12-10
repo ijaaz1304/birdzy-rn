@@ -27,7 +27,13 @@
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn com.google.android.gms.**
 
-# Nitro Modules & Audio Recorder/Player (required for release audio playback)
+# Nitro constructors/loaders are looked up by literal JNI class names, not Java
+# references. R8 removed HybridAudioRecorderPlayer and NitroAudioRecorderPlayerOnLoad
+# in the old release APK; rebuilding is required after adding these rules.
+# The implementation class also carries @DoNotStrip/@Keep, matching its generated spec.
 -keep class com.margelo.nitro.** { *; }
+-keepclassmembers class com.margelo.nitro.audiorecorderplayer.HybridAudioRecorderPlayer {
+    <init>();
+}
 -keep class com.imxiqi.rnliveaudiostream.** { *; }
 -dontwarn com.margelo.nitro.**

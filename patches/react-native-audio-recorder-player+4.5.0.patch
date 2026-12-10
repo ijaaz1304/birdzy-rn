@@ -1,0 +1,51 @@
+diff --git a/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayer.kt b/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayer.kt
+index 856598e..06755d2 100644
+--- a/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayer.kt
++++ b/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayer.kt
+@@ -10,6 +10,8 @@ import android.os.Build
+ import android.os.Handler
+ import android.os.Looper
+ import android.content.Context
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
+ import com.facebook.react.bridge.ReactApplicationContext
+ import com.margelo.nitro.NitroModules
+ import com.margelo.nitro.core.Promise
+@@ -21,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+ import kotlin.math.log10
+ 
++@DoNotStrip
++@Keep
+ class HybridAudioRecorderPlayer : HybridAudioRecorderPlayerSpec() {
+     private var mediaRecorder: MediaRecorder? = null
+     private var mediaPlayer: MediaPlayer? = null
+@@ -420,10 +424,12 @@ class HybridAudioRecorderPlayer : HybridAudioRecorderPlayerSpec() {
+                     // Start playback on main thread
+                     handler.post {
+                         try {
+-                            if (isPromiseResolved.compareAndSet(false, true)) {
++                            if (!isPromiseResolved.get()) {
+                                 start()
+                                 startPlayTimer()
+-                                promise.resolve(uri)
++                                if (isPromiseResolved.compareAndSet(false, true)) {
++                                    promise.resolve(uri)
++                                }
+                             }
+                         } catch (e: Exception) {
+                             // If start() fails, make sure we don't leave promise unresolved
+diff --git a/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayerPackage.kt b/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayerPackage.kt
+index 785393b..1a5309a 100644
+--- a/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayerPackage.kt
++++ b/node_modules/react-native-audio-recorder-player/android/src/main/java/com/margelo/nitro/audiorecorderplayer/AudioRecorderPlayerPackage.kt
+@@ -19,7 +19,8 @@ class AudioRecorderPlayerPackage : BaseReactPackage() {
+ 
+     companion object {
+         init {
+-            System.loadLibrary("NitroAudioRecorderPlayer")
++            // Same-module reference so R8 keeps the JNI loader, then loads the library.
++            NitroAudioRecorderPlayerOnLoad.initializeNative()
+         }
+     }
+ }

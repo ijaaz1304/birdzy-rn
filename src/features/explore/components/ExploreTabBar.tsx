@@ -10,6 +10,8 @@ type Props = {
   activeTab: ExploreTab;
   /** The number shown after each label; null shows the label alone. */
   counts: Record<ExploreTab, number | null>;
+  /** Spotted Now is a lower bound ("12+"), because part of the group is still loading. */
+  spottedNowIsMinimum?: boolean;
   onSelect: (tab: ExploreTab) => void;
   /** Space left and right of the whole bar. */
   horizontalMargin?: number;
@@ -27,6 +29,7 @@ const TABS: { id: ExploreTab; label: string }[] = [
 export const ExploreTabBar: React.FC<Props> = ({
   activeTab,
   counts,
+  spottedNowIsMinimum = false,
   onSelect,
   horizontalMargin = 0,
 }) => {
@@ -62,7 +65,11 @@ export const ExploreTabBar: React.FC<Props> = ({
               ]}
             >
               {label}
-              {count != null ? ` (${count})` : ""}
+              {count != null
+                ? ` (${count}${
+                    id === "growingNow" && spottedNowIsMinimum ? "+" : ""
+                  })`
+                : ""}
             </Text>
           </TouchableOpacity>
         );

@@ -27,8 +27,11 @@ jest.mock("@rnmapbox/maps", () => {
     Camera,
     ShapeSource,
     CircleLayer: () => null,
+    FillLayer: () => null,
+    LineLayer: () => null,
     SymbolLayer: () => null,
     PointAnnotation: Passthrough,
+    MarkerView: Passthrough,
   };
 });
 jest.mock("../../src/features/explore/assets", () => {
@@ -60,6 +63,7 @@ jest.mock("../../src/atoms", () => {
 import { ShapeSource, SymbolLayer, CircleLayer } from "@rnmapbox/maps";
 import { Modal, TouchableOpacity } from "react-native";
 import { ExploreMapView } from "../../src/features/explore/components/ExploreMapView.nativeMap";
+import { activityCircleRadius } from "../../src/features/explore/components/activityCircleRadius";
 import { EXPLORE_COPY } from "../../src/features/explore/content/explore.strings";
 
 const button = (root: TestRenderer.ReactTestInstance, label: string) =>
@@ -140,11 +144,12 @@ test("cluster selection streams unique BirdLife IDs without replacing source geo
       center: expect.any(Array),
     })
   );
-  expect(source().props.shape).toBe(geoJSON);
+  expect(geoJSON.features).toHaveLength(2);
+  expect(source().props.shape.features).toEqual([]);
   await act(async () => renderer.unmount());
 });
 
-test("cluster labels show point counts on opaque activity circles", async () => {
+test("cluster labels show point counts and circles keep their ground size", async () => {
   let renderer!: TestRenderer.ReactTestRenderer;
   await act(async () => {
     renderer = TestRenderer.create(<ExploreMapView center={[1, 2]} />);
@@ -158,7 +163,7 @@ test("cluster labels show point counts on opaque activity circles", async () => 
   expect(
     circles.find((node) => node.props.id === "explore-points")!.props.style
       .circleRadius
-  ).toBe(10);
+  ).toEqual(activityCircleRadius(10));
   await act(async () => renderer.unmount());
 });
 
@@ -197,5 +202,55 @@ test("V1 tapping the same cluster deselects and tab data replacement does not se
   expect(selected).toHaveBeenCalledTimes(calls);
   await act(async () => source().props.onPress({ features: [point] }));
   expect(selected.mock.calls.at(-1)![0]).toBeNull();
+  await act(async () => renderer.unmount());
+});
+
+test("a selected cluster drops its green sightings and draws only the purple area", async () => {
+  const geoJSON = {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        id: "leaf",
+        geometry: { type: "Point", coordinates: [1, 2] },
+        properties: { birdsLifeId: "bird-1" },
+      },
+    ],
+  };
+  mockNativeLeaves.mockResolvedValue(geoJSON);
+  let renderer!: TestRenderer.ReactTestRenderer;
+  await act(async () => {
+    renderer = TestRenderer.create(
+      <ExploreMapView center={[1, 2]} geoJSON={geoJSON as never} />
+    );
+  });
+  const source = () => renderer.root.findByProps({ id: "explore-sightings" });
+  await act(async () =>
+    source().props.onPress({
+      features: [
+        {
+          type: "Feature",
+          id: 7,
+          geometry: { type: "Point", coordinates: [1, 2] },
+          properties: { point_count: 4, cluster_id: 7, birdsLifeId: "bird-1" },
+        },
+      ],
+    })
+  );
+  expect(source().props.shape.features).toEqual([]);
+  expect(geoJSON.features).toHaveLength(1);
+  expect(
+    renderer.root.findByProps({ id: "explore-selection-fill" }).props.style
+  ).toMatchObject({
+    fillColor: "#725481",
+    fillOpacity: 0.2,
+  });
+  expect(
+    renderer.root.findByProps({ id: "explore-selection-line" }).props.style
+  ).toMatchObject({ lineColor: "#785284" });
+  await act(async () =>
+    renderer.root.findByProps({ id: "explore-selection" }).props.onPress()
+  );
+  expect(source().props.shape).toBe(geoJSON);
   await act(async () => renderer.unmount());
 });
