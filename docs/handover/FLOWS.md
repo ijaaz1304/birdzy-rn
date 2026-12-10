@@ -199,7 +199,7 @@ Birdzy’s inline location suggestions occupy layout space beneath the input, ke
 
 ## 2026-12-02 — Sound recording window, compulsory crop, mute icons
 
-Sound identification allows up to **60 seconds** of recording. After stop, users must pick a **9 / 18 / 27s** crop (both themes default to the shortest available chip; clearing the chip is disabled). As of 2026-12-09 identify **does not send** `startTime` / `duration`; it uploads the full recorded WAV plus `userLocation`, so the chosen crop does not limit the audio the backend analyses (see [known gaps](KNOWN_GAPS.md)). Wizard Possible Matches no longer offers **Add bird manually**. Catalogue/search and Bird Details speaker controls start muted; tapping one unmutes it and mutes any other sound icon on that screen.
+Sound identification allows up to **60 seconds** of recording. After stop, users must pick a **9 / 18 / 27s** crop (both themes default to the shortest available chip; clearing the chip is disabled). As of 2026-12-09 identify **does not send** `startTime` / `duration`; it uploads the full recorded WAV plus `userLocation`, so the chosen crop does not limit the audio the backend analyses (see [known gaps](KNOWN_GAPS.md)). Wizard Possible Matches no longer offers **Add bird manually**. As a testing aid on Android debug builds (`__DEV__`), the raw recorded WAV is also copied to `Download/Birdzy/` (with an app-external fallback) when the crop step opens (`SAVE_RECORDINGS_FOR_TESTING`; not device-verified). Catalogue/search and Bird Details speaker controls start muted; tapping one unmutes it and mutes any other sound icon on that screen.
 
 ## 2026-12-01 — Sound recording maximum and crop markers
 
@@ -295,3 +295,7 @@ Design references: [Top 5](https://www.figma.com/design/wkpRZxcGSwbl6nOU2VvESd/B
 ## Full-stage iOS cropper — 9 December 2026
 
 iOS camera identification uses Plantzy’s full-width photo viewport, measured between the safe-area-aware title bar and bottom controls. The photo initially covers the stage without distortion. Pinch, move, corner resize, Confirm and Retake retain their existing contracts. Existing Android frame sizing is retained for Birdzy, Rockzy and Insecto; Shroomzy includes the pending Plantzy port.
+
+### Sound upload format diagnostics — 10 December 2026
+
+Before identification, WAV header/data consistency and supported encoding are validated. Unsupported/non-WAV recordings are rejected locally; supported 8/24/32-bit integer and 32-bit float WAVs are converted to 16-bit PCM. The live capture path is mono at 22,050 Hz. Android debug builds attempt to save both raw and validated upload copies to `Download/Birdzy/`, falling back to `Android/data/<applicationId>/files/Birdzy/`. Upload copies use `birdzy-upload-*.wav` with `.wav.json` diagnostics. Saving is best effort and does not prevent identification; release builds do not export automatically. The newly added automatic export is pending device acceptance.

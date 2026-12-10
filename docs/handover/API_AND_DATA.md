@@ -158,3 +158,7 @@ No new endpoint/schema fields. Native cluster point counts are not species count
 ## Identification data handling — 8 December 2026
 
 Possible Matches retains the complete fetched list; five-at-a-time See more is deferred. Top 5 details passes the archetype ID and identification context, and uses the details screen's existing archetype fetch instead of serializing match blobs into native navigation state. Sound library merges/deduplicates the returned identified/unknown file arrays by file ID and classifies by `specimen.specimenId`, the available collection-link field. No server API or schema was changed; backend ownership of that field and real collection-save refresh must be accepted on device.
+
+## Sound upload incident — 10 December 2026
+
+`POST /core/ai/identify-sound` returned 422: “Generated embedding dimension mismatch. Expected 1024, got 0.” The exact WAV retrieved from the connected Android device was valid format-1 signed little-endian PCM16, mono, 22,050 Hz, 14.675 seconds and non-silent. No backend request replay was performed. Backend owner (unassigned) must inspect decoder output/sample rate, model input requirements and empty-embedding handling using the original WAV; bit-depth conversion alone does not explain this incident. Client preflight now rejects malformed/unsupported audio instead of silently uploading it. AAC fallback recording is not transcoded and is rejected under the current PCM16-only contract.

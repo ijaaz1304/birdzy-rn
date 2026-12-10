@@ -1,5 +1,12 @@
 # Birdzy — handover change history
 
+## 2026-12-10 — Audit failing sound upload and retain diagnostic copies
+
+- Retrieved the exact WAV from the reported Android cache path using ADB. Python wave/header/signal inspection confirmed standard PCM format 1, 16-bit, mono, 22,050 Hz, 323,584 frames (14.675 seconds), 647,212 bytes; non-silent signal. Copied the original and JSON format report to the connected device’s `Download/Birdzy/`. The reported 422 empty embedding is not evidence of a bit-depth mismatch; backend decoding/resampling/model diagnosis remains open. No backend replay performed.
+- Removed best-effort validation bypass in `ai.service.ts`. WAV data/header lengths, byte rate, frame alignment and supported encodings are checked before upload; non-WAV fallback AAC is blocked with a recording error because backend currently accepts only PCM16 WAV. Supported integer/float WAV formats are converted to PCM16; no sample-rate conversion is assumed.
+- Extended existing local `saveRecordingForTesting.ts` work to retain the exact validated upload and a JSON report (format, duration, signal statistics, SHA-256) in Android debug builds, in addition to the raw copy. Downloads writes fall back to app-external storage under scoped storage. No automatic external saving in release builds. Reports exclude coordinates/authentication.
+- Updated sound QA, API/data guide, flows and handover follow-up. Validation: 13 WAV tests passed; TypeScript passed before final documentation edits. Focused regression: 3 suites / 20 tests passed; docs checker passed (14 pages / 353 local links); `git diff --check` passed. New automatic saving has not been installed/device-tested; manual ADB export of the existing file is verified. Backend/QA owners unassigned.
+
 ## 2026-12-09 — Match Plantzy’s full-stage iOS cropper
 
 - The iOS photo cropper uses the full screen width and measured space between the 68pt header and 104pt toolbar. Initial zoom covers the stage without stretching; selection and export coordinates follow layout changes. App-specific export modules, quality settings and dismissal handling are retained.
@@ -1154,3 +1161,9 @@ Single selection toggles on repeat, survives tab/cluster-source changes and no l
 Validation: Dec 4: 25 Explore suites / 145 tests passed; final targeted 3 suites / 33 tests passed. Changed-file lint: zero errors / 10 warnings; changed JS/TS parsed. Final changed-file parse/lint and documentation checks only; no native build/app launch or whole-app verification after the credit-limit request. Live backend/native/map-performance acceptance remains open, owner unassigned. Unrelated work in the original checkouts is excluded.
 
 Finalization note (2026-12-07): no native app/build was run. Retained targeted 3 suites / 33 passing tests; changed-file lint had zero errors / 10 warnings and JS/TS parsed. No new full-suite/typecheck pass is claimed.
+
+## 2026-12-09 — Save raw recorded WAV to Android device in debug builds
+
+Problem/change: testers had no way to retrieve the bird-sound WAV produced after recording. On Android debug builds (`__DEV__` only), when the crop step opens, the raw uncropped WAV is now also copied (fire-and-forget, never blocks identification) to `Download/Birdzy/` with an app-external fallback. Files are named `birdzy-recording-YYYYMMDD-HHMMSS.wav`. The upload path is unchanged; release builds and iOS are unaffected.
+
+Validation: `npx tsc --noEmit` passed. No device run, native build, or Android storage check was performed; the Android Downloads write may fall back to the app-external folder depending on OS version. Open, owner unassigned: confirm the Android path on a physical device.

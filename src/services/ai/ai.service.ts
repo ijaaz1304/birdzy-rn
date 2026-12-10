@@ -9,6 +9,7 @@ import type { BirdIdentifyResponse } from "../api/features/bird.api.types";
 import { ApiException, normalizeError } from "../api/errors";
 import RNFS from "react-native-fs";
 import { ensurePcm16WavFile } from "../../features/camera/utils/writePcmWav";
+import { saveRecordingForTesting } from "../../features/camera/utils/saveRecordingForTesting";
 import {
   processImage,
   DEFAULT_CONFIG,
@@ -225,29 +226,15 @@ class AIService {
   }> {
     try {
       let localUri = await ensureLocalAudioUri(audioUri);
+      // Check bytes, not just the suffix. Never upload an unreadable/unsupported
+      // recording when the backend accepts only PCM16 WAV.
+      localUri = await ensurePcm16WavFile(localUri);
       const cleanPath = localUri.split("?")[0]?.split("#")[0] ?? localUri;
-      const name = cleanPath.split("/").pop() || "recording.m4a";
-      const ext = name.split(".").pop()?.toLowerCase();
-      if (ext === "wav") {
-        try {
-          localUri = await ensurePcm16WavFile(localUri);
-        } catch {
-          // Best-effort conversion; fall back to original file if unreadable
-        }
-      }
-      const type =
-        ext === "wav"
-          ? "audio/wav"
-          : ext === "ogg"
-          ? "audio/ogg"
-          : ext === "mp3"
-          ? "audio/mpeg"
-          : ext === "mp4"
-          ? "audio/mp4"
-          : "audio/m4a";
+      const name = cleanPath.split("/").pop() || "recording.wav";
+      await saveRecordingForTesting(localUri, "upload");
       const response = await coreApi.identifySound({
         uri: localUri,
-        type,
+        type: "audio/wav",
         name,
         userLocation,
       });

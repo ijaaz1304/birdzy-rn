@@ -51,6 +51,7 @@ import { useBirdRecording } from "../hooks/useBirdRecording";
 import { soundIdentifyRecordingService } from "../../../services/audio/soundIdentifyRecording.service";
 import { formatMinRecordingLengthMessage } from "../constants/soundRecording.constants";
 import { logSoundRecord, logSoundRenderCount } from "../utils/soundRecordLog";
+import { saveRecordingForTesting } from "../utils/saveRecordingForTesting";
 import {
   SoundRecordingCropContent,
   type SoundCropSession,
@@ -115,6 +116,7 @@ export const SoundIdentifyScreen: React.FC = () => {
         durationSec: Math.max(1, Math.round(durationSec)),
         recordedAt,
       });
+      void saveRecordingForTesting(uri);
       setPhase("crop");
     },
     [recordedAt]

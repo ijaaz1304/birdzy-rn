@@ -326,3 +326,9 @@ Validation: Five focused Jest suites passed (26 tests), including existing match
 ## iOS cropper parity acceptance — 9 December 2026
 
 Implementation and focused automated crop regression checks completed. Incoming owner and physical-iPhone visual acceptance are unassigned/open; follow the iOS cropper parity checklist in QA_AND_OPERATIONS.md before a store release.
+
+## Sound incident acceptance — 10 December 2026
+
+- [x] Retrieved exact failing WAV from connected Android device, inspected PCM header/signal and exported WAV + report manually to Downloads/Birdzy.
+- [ ] Backend owner (unassigned): reproduce 422 with supplied PCM16 WAV; verify required sample rate and empty embedding behavior.
+- [ ] QA owner (unassigned): install updated source and verify automatic raw/upload export and scoped-storage fallback; verify malformed audio errors and supported conversion on physical devices.

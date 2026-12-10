@@ -39,6 +39,7 @@ Simulator/emulator mic behavior is not sufficient.
 
 - [ ] Stop shows "Processing recording…" / "Finalizing audio…"
 - [ ] Navigates to crop screen with valid duration
+- [ ] Testing copy saved on Android debug builds (`__DEV__` via `SAVE_RECORDINGS_FOR_TESTING` in `src/features/camera/utils/saveRecordingForTesting.ts`): `Download/Birdzy/` (or the app external folder fallback). File is `birdzy-recording-YYYYMMDD-HHMMSS.wav`, raw and uncropped, and plays back with the expected duration. Not yet device-verified.
 - [ ] Crop → Identify → loading → results (or expected error modals)
 - [ ] Identification does **not** run before processing overlay completes
 
@@ -154,3 +155,22 @@ Automated checks cover repeated sessions/60-second finalization, cancellation wh
 - [ ] Scroll long sound/wizard results while images load: no automatic image paging during drag/momentum, no blank cards, and responsive details/player/wishlist actions. Measure release FPS on a mid-range phone; source-level bounds do not establish an FPS result.
 
 Available target inventory on 2026-12-01: one Android phone was connected, but its installed app list contained no Birdzy package; no iOS simulator was booted. The existing dev-release APK was not installed as evidence for these source edits. Native build/install, screenshots, microphone behavior and backend mutation acceptance remain open; QA owner unassigned.
+
+## PCM16 incident audit and file retrieval — 10 December 2026
+
+The reported `bird-sound-1796875629673.wav` was retrieved from the physical Android device and checked with Python `wave` plus direct sample inspection: PCM format 1, 16-bit little-endian, mono, 22,050 Hz, 14.675 seconds, 647,212 bytes, peak 3,635 and RMS 630.05. This is valid non-silent PCM16. WAV and JSON report were manually copied to Files → Downloads → Birdzy. The backend 422 empty embedding remains unresolved; request replay and backend/model inspection were not performed.
+
+Android debug builds attempt raw copies at stop and exact validated upload copies before the request. Upload copies include a `.wav.json` report; look for `[SoundRecord] saved recording for testing` in Metro to find the actual destination. Scoped storage can deny direct Downloads writes; fallback is the app’s external files directory. Automatic export is not enabled in release. Source changes require installing/reloading an updated build and remain device-unverified.
+
+Retrieve a cached file from a debuggable build if Downloads is unavailable (substitute the actual filename/package):
+
+```sh
+adb exec-out run-as com.trackzio.birds.dev cat cache/bird-sound-1796875629673.wav > recording.wav
+adb pull /sdcard/Android/data/com.trackzio.birds.dev/files/Birdzy ./birdzy-recordings
+```
+
+- [ ] Record then identify; verify raw copy, upload copy and report, including fallback on scoped-storage devices.
+- [ ] Verify upload report SHA-256 matches the saved WAV; listen to the file and compare duration.
+- [ ] Truncated, empty and unsupported audio must fail locally, with no upload.
+- [ ] AAC fallback is currently blocked (no transcoder); verify recovery via primary PCM recording.
+- [ ] Backend owner to reproduce with the saved WAV and confirm sample-rate requirements; do not assume a bit-depth issue from an embedding error.

@@ -107,11 +107,11 @@ export async function ensurePcm16WavFile(localUri: string): Promise<string> {
     : localUri;
   const base64 = await RNFS.readFile(fsPath, "base64");
   const buffer = base64ToArrayBuffer(base64);
-  if (buffer.byteLength < 44) return localUri;
+  if (buffer.byteLength < 44) throw new Error("Recording is empty or has an invalid WAV header. Please record again.");
 
   const view = new DataView(buffer);
   if (readFourCC(view, 0) !== "RIFF" || readFourCC(view, 8) !== "WAVE") {
-    return localUri;
+    throw new Error("Sound identification requires a 16-bit PCM WAV recording.");
   }
 
   let audioFormat = 0;
@@ -120,33 +120,42 @@ export async function ensurePcm16WavFile(localUri: string): Promise<string> {
   let bitsPerSample = 0;
   let dataOffset = -1;
   let dataSize = 0;
+  let blockAlign = 0;
+  let byteRate = 0;
+  if (view.getUint32(4, true) + 8 !== buffer.byteLength) {
+    throw new Error("Recording WAV size is inconsistent. Please record again.");
+  }
 
   let offset = 12;
   while (offset + 8 <= buffer.byteLength) {
     const chunkId = readFourCC(view, offset);
     const chunkSize = view.getUint32(offset + 4, true);
     const bodyStart = offset + 8;
-    if (chunkId === "fmt " && bodyStart + 16 <= buffer.byteLength) {
+    if (bodyStart + chunkSize > buffer.byteLength) {
+      throw new Error("Recording WAV is truncated. Please record again.");
+    }
+    if (chunkId === "fmt " && chunkSize >= 16) {
       audioFormat = view.getUint16(bodyStart, true);
       channels = view.getUint16(bodyStart + 2, true);
       sampleRate = view.getUint32(bodyStart + 4, true);
       bitsPerSample = view.getUint16(bodyStart + 14, true);
+      byteRate = view.getUint32(bodyStart + 8, true);
+      blockAlign = view.getUint16(bodyStart + 12, true);
     } else if (chunkId === "data") {
       dataOffset = bodyStart;
       dataSize = Math.min(chunkSize, buffer.byteLength - bodyStart);
-      break;
     }
     offset = bodyStart + chunkSize + (chunkSize % 2);
   }
 
-  // Already 16-bit PCM — nothing to convert.
-  if (audioFormat === 1 && bitsPerSample === 16) {
-    return localUri;
+  if (dataOffset < 0 || dataSize <= 0 || channels < 1 || sampleRate <= 0 ||
+      blockAlign !== channels * bitsPerSample / 8 || blockAlign <= 0 ||
+      byteRate !== sampleRate * blockAlign || dataSize % blockAlign !== 0) {
+    throw new Error("Recording WAV contains no complete audio frames or has invalid format metadata. Please record again.");
   }
 
-  if (dataOffset < 0 || dataSize <= 0 || channels < 1 || sampleRate <= 0) {
-    return localUri;
-  }
+  // Return only after validating the data chunk and frame alignment as well.
+  if (audioFormat === 1 && bitsPerSample === 16) return localUri;
 
   let pcm16: Int16Array | null = null;
   if (audioFormat === 3 && bitsPerSample === 32) {
@@ -182,7 +191,7 @@ export async function ensurePcm16WavFile(localUri: string): Promise<string> {
     }
   }
 
-  if (!pcm16) return localUri;
+  if (!pcm16) throw new Error("Unsupported WAV encoding. Please record a new 16-bit PCM WAV in the app.");
 
   const convertedPath = await writePcmChunksToWavFile(
     [pcm16],
@@ -193,4 +202,43 @@ export async function ensurePcm16WavFile(localUri: string): Promise<string> {
   return convertedPath.startsWith("file://")
     ? convertedPath
     : `file://${convertedPath}`;
+}
+
+/** Diagnostic metadata for an already validated PCM16 upload; no location/auth data. */
+export async function pcm16WavReport(uri: string): Promise<Record<string, unknown>> {
+  const path = uri.replace(/^file:\/\//, "");
+  const buffer = base64ToArrayBuffer(await RNFS.readFile(path, "base64"));
+  const view = new DataView(buffer);
+  let sampleRate = 0;
+  let channels = 0;
+  let dataBytes = 0;
+  let peak = 0;
+  let squares = 0;
+  let zeroSamples = 0;
+  for (let offset = 12; offset + 8 <= buffer.byteLength;) {
+    const id = readFourCC(view, offset);
+    const size = view.getUint32(offset + 4, true);
+    const body = offset + 8;
+    if (id === "fmt ") {
+      channels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+    }
+    if (id === "data") {
+      dataBytes = size;
+      for (let i = body; i < body + size; i += 2) {
+        const sample = view.getInt16(i, true);
+        peak = Math.max(peak, Math.abs(sample));
+        squares += sample * sample;
+        if (sample === 0) zeroSamples += 1;
+      }
+    }
+    offset = body + size + size % 2;
+  }
+  return {
+    audioFormat: 1, bitsPerSample: 16, channels, sampleRate,
+    fileBytes: buffer.byteLength, dataBytes,
+    durationSeconds: dataBytes / (2 * channels * sampleRate),
+    peak, rms: Math.sqrt(squares / (dataBytes / 2)), zeroSamples,
+    sha256: await RNFS.hash(path, "sha256"),
+  };
 }
